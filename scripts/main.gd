@@ -120,6 +120,7 @@ func _setup_visuals() -> void:
 	hero.vframes = HERO_FRAME_TOTAL
 	hero.frame = 0
 	hero.centered = false
+	hero.z_index = 20
 	hero.visible = false
 
 	jupiter.texture = tex_jupiter
