@@ -1,0 +1,298 @@
+extends RefCounted
+class_name Paths
+
+const C = preload("res://scripts/config.gd")
+
+# Path registry. Add a new path by adding a function and registering it in PATHS.
+# Each point is a Vector3(x, y, r_degrees). r = NAN means "no rotation".
+
+static var _registry: Dictionary = {}
+
+static func build_path(path_name: String, ctx: Dictionary) -> Array[Vector3]:
+	if _registry.is_empty():
+		_registry = path_registry()
+	var fn = _registry.get(path_name, null)
+	if fn == null:
+		return []
+	return fn.call(ctx)
+
+static func _step(name: String, x: float, y: float, unity: float) -> Dictionary:
+	match name:
+		"U": return _u(x, y, unity)
+		"UR": return _ur(x, y, unity)
+		"RD": return _rd(x, y, unity)
+		"D": return _d(x, y, unity)
+		"DL": return _dl(x, y, unity)
+		"LU": return _lu(x, y, unity)
+		_: return {"x": x, "y": y, "r": 0.0}
+
+static func build_curve(curve_name: String, x: float, y: float, unity: float, no_rotate: bool = false) -> Array[Vector3]:
+	var pattern: Array = []
+	match curve_name:
+		"3-6":
+			pattern = ["DL","DL","DL","DL","DL","DL","DL","DL","DL","DL","DL","DL","DL","DL","DL"]
+		"6-9":
+			pattern = ["LU","LU","LU","LU","LU","LU","LU","LU","LU","LU","LU","LU","LU","LU","LU"]
+		"12-3-6":
+			pattern = ["RD","RD","RD","RD","D","D","D","D","D","D","DL","DL","DL","DL"]
+		"6-9-12":
+			pattern = ["LU","LU","LU","LU","U","U","U","U","U","U","UR","UR","UR","UR"]
+		"zigzag-down-right":
+			pattern = [
+				"RD","RD","RD","RD","RD","RD","RD","RD",
+				"RD","RD","RD","RD","RD","RD","RD","RD",
+				"DL","DL","DL","DL","DL","DL","DL","DL",
+				"DL","DL","DL","DL","DL","DL","DL","DL"
+			]
+		"zigzag-down-left":
+			pattern = [
+				"DL","DL","DL","DL","DL","DL","DL","DL",
+				"DL","DL","DL","DL","DL","DL","DL","DL",
+				"RD","RD","RD","RD","RD","RD","RD","RD",
+				"RD","RD","RD","RD","RD","RD","RD","RD"
+			]
+		_:
+			pattern = []
+	var positions: Array[Vector3] = []
+	var ax := x
+	var ay := y
+	for p in pattern:
+		var pos: Dictionary = _step(p, ax, ay, unity)
+		ax = pos.x
+		ay = pos.y
+		var r := NAN if no_rotate else float(pos.r)
+		positions.append(Vector3(ax, ay, r))
+	return positions
+
+static func _u(x: float, y: float, unity: float) -> Dictionary:
+	return {"x": x, "y": y - unity / 2.0, "r": 0.0}
+
+static func _ur(x: float, y: float, unity: float) -> Dictionary:
+	return {"x": x + unity / 4.0, "y": y - unity / 4.0, "r": 45.0}
+
+static func _rd(x: float, y: float, unity: float) -> Dictionary:
+	return {"x": x + unity / 4.0, "y": y + unity / 4.0, "r": 135.0}
+
+static func _d(x: float, y: float, unity: float) -> Dictionary:
+	return {"x": x, "y": y + unity / 2.0, "r": 180.0}
+
+static func _dl(x: float, y: float, unity: float) -> Dictionary:
+	return {"x": x - unity / 4.0, "y": y + unity / 4.0, "r": 225.0}
+
+static func _lu(x: float, y: float, unity: float) -> Dictionary:
+	return {"x": x - unity / 4.0, "y": y - unity / 4.0, "r": 315.0}
+
+# --- Path implementations (ctx: x,y,w,h,s,type) ---
+
+static func path_zigzag_down_right(ctx: Dictionary) -> Array[Vector3]:
+	var positions: Array[Vector3] = []
+	var ex: float = ctx.x
+	var ey: float = ctx.y
+	for i in range(8):
+		var curve = build_curve("zigzag-down-right", ex, ey, C.BLOCK_UNITY)
+		for pos in curve:
+			ex = pos.x
+			ey = pos.y
+			positions.append(pos)
+	return positions
+
+static func path_zigzag_down_left(ctx: Dictionary) -> Array[Vector3]:
+	var positions: Array[Vector3] = []
+	var ex: float = ctx.x
+	var ey: float = ctx.y
+	for i in range(8):
+		var curve = build_curve("zigzag-down-left", ex, ey, C.BLOCK_UNITY)
+		for pos in curve:
+			ex = pos.x
+			ey = pos.y
+			positions.append(pos)
+	return positions
+
+static func path_right_then_curve_to_down_then_to_left(ctx: Dictionary) -> Array[Vector3]:
+	var positions: Array[Vector3] = []
+	var ex: float = ctx.x
+	var ey: float = ctx.y
+	var speed: float = float(ctx.get("s", C.ENEMY_SPEED))
+	var i := 0.0
+	while i < C.GAME_WIDTH - (C.GAME_WIDTH / 10.0):
+		ex = ex + speed
+		positions.append(Vector3(ex, ey, 90.0))
+		i = i + speed
+	var curve = build_curve("12-3-6", ex, ey, C.BLOCK_UNITY)
+	for pos in curve:
+		ex = pos.x
+		ey = pos.y
+		positions.append(pos)
+	i = 0.0
+	while i < C.GAME_WIDTH - (C.GAME_WIDTH / 10.0):
+		ex = ex - speed
+		positions.append(Vector3(ex, ey, 270.0))
+		i = i + speed
+	return positions
+
+static func path_left_then_curve_to_up_then_to_right(ctx: Dictionary) -> Array[Vector3]:
+	var positions: Array[Vector3] = []
+	var ex: float = ctx.x
+	var ey: float = ctx.y
+	var speed: float = float(ctx.get("s", C.ENEMY_SPEED))
+	var i := 0.0
+	while i < C.GAME_WIDTH - (C.GAME_WIDTH / 10.0):
+		ex = ex - speed
+		positions.append(Vector3(ex, ey, 270.0))
+		i = i + speed
+	var curve = build_curve("6-9-12", ex, ey, C.BLOCK_UNITY)
+	for pos in curve:
+		ex = pos.x
+		ey = pos.y
+		positions.append(pos)
+	i = 0.0
+	while i < C.GAME_WIDTH - (C.GAME_WIDTH / 10.0):
+		ex = ex + speed
+		positions.append(Vector3(ex, ey, 90.0))
+		i = i + speed
+	return positions
+
+static func path_top_down(ctx: Dictionary) -> Array[Vector3]:
+	var positions: Array[Vector3] = []
+	var ey: float = ctx.y
+	var speed: float = float(ctx.get("s", C.ENEMY_SPEED))
+	var i := 0.0
+	while i < C.GAME_HEIGHT:
+		ey = ey + speed
+		positions.append(Vector3(float(ctx.x), ey, 0.0))
+		i = i + speed
+	return positions
+
+static func path_top_down_random(ctx: Dictionary) -> Array[Vector3]:
+	var target_x := float(C.randi_limit(max(1, C.GAME_WIDTH)))
+	return path_linear({"x": ctx.x, "y": ctx.y}, {"x": target_x, "y": float(C.GAME_HEIGHT)}, float(ctx.get("s", C.ENEMY_SPEED)))
+
+static func path_linear(origin: Dictionary, target: Dictionary, speed: float) -> Array[Vector3]:
+	var distance_x: float = target.x - origin.x
+	var distance_y: float = target.y - origin.y
+	var y_steps: float = distance_y / speed
+	var x_steps: float = abs(distance_x / (speed / 4.0))
+	var x_steps_in_y_distance: float = 0.0
+	if x_steps != 0:
+		x_steps_in_y_distance = y_steps / x_steps
+	var y_steps_limit: float = (C.GAME_HEIGHT - target.y) / speed
+	var current_x_serie := 0
+	var count_series := 0.0
+	var positions: Array[Vector3] = []
+	var total := int(y_steps + y_steps_limit)
+	for idx in range(total):
+		if x_steps_in_y_distance != 0 and count_series >= x_steps_in_y_distance:
+			current_x_serie += 1
+			count_series = 0.0
+		var py: float
+		if target.y < origin.y:
+			py = origin.y - (speed * idx)
+		else:
+			py = origin.y + (speed * idx)
+		var px: float
+		if target.x < C.GAME_WIDTH / 2.0:
+			px = origin.x - (speed / 4.0 * current_x_serie)
+		else:
+			px = origin.x + (speed / 4.0 * current_x_serie)
+		positions.append(Vector3(px, py, 0.0))
+		count_series += 1.0
+	return positions
+
+static func path_linear_segment(origin: Dictionary, target: Dictionary, speed: float) -> Array[Vector3]:
+	var distance_x: float = target.x - origin.x
+	var distance_y: float = target.y - origin.y
+	var y_steps: int = int(round(abs(distance_y) / speed))
+	var x_speed: float = 0.0
+	if y_steps != 0:
+		x_speed = distance_x / y_steps
+	var positions: Array[Vector3] = []
+	var y: float = origin.y
+	var x: float = origin.x
+	var r: float = float(target.get("r", 0.0))
+	for i in range(y_steps):
+		y = y + speed
+		x = x + x_speed
+		positions.append(Vector3(x, y, r))
+	return positions
+
+static func path_linear_segment_h(origin: Dictionary, target: Dictionary, speed: float) -> Array[Vector3]:
+	var distance_x: float = target.x - origin.x
+	var distance_y: float = target.y - origin.y
+	var x_steps: int = int(round(abs(distance_x) / speed))
+	var y_speed: float = 0.0
+	if x_steps != 0:
+		y_speed = distance_y / x_steps
+	var positions: Array[Vector3] = []
+	var y: float = origin.y
+	var x: float = origin.x
+	var r: float = float(target.get("r", 0.0))
+	for i in range(x_steps):
+		if origin.x < target.x:
+			x = x + speed
+		else:
+			x = x - speed
+		if origin.y < target.y:
+			y = y + y_speed
+		else:
+			y = y - y_speed
+		positions.append(Vector3(x, y, r))
+	return positions
+
+static func path_boss1(ctx: Dictionary) -> Array[Vector3]:
+	var speed: float = float(ctx.get("s", 12))
+	var to_right = path_linear_segment_h(ctx, {"x": C.GAME_WIDTH - float(ctx.w), "y": float(ctx.y)}, speed)
+	var to_right_last: Vector3 = to_right[to_right.size() - 1]
+	var to_down = build_curve("3-6", to_right_last.x, to_right_last.y, speed * 2.0, true)
+	var to_down_last: Vector3 = to_down[to_down.size() - 1]
+	var to_left = path_linear_segment_h({"x": to_down_last.x - C.BLOCK_UNITY, "y": to_down_last.y}, {"x": float(ctx.x) + C.BLOCK_UNITY * 9, "y": to_down_last.y}, speed)
+	var to_left_last: Vector3 = to_left[to_left.size() - 1]
+	var to_up = build_curve("6-9", to_left_last.x, to_left_last.y, speed * 2.0, true)
+	var steps: Array[Vector3] = []
+	steps.append_array(to_right)
+	steps.append_array(to_down)
+	steps.append_array(to_left)
+	steps.append_array(to_up)
+	return steps
+
+static func path_angular_left(ctx: Dictionary) -> Array[Vector3]:
+	# shape: <
+	var step1 = path_linear_segment(ctx, {"x": 0.0, "y": float(C.GAME_HEIGHT) / 2.0, "r": 45.0}, C.ENEMY_SPEED)
+	var step2 = path_linear_segment({"x": step1[step1.size() - 1].x, "y": step1[step1.size() - 1].y}, {"x": float(C.GAME_WIDTH), "y": float(C.GAME_HEIGHT), "r": 315.0}, C.ENEMY_SPEED)
+	var out: Array[Vector3] = []
+	out.append_array(step1)
+	out.append_array(step2)
+	return out
+
+static func path_angular_right(ctx: Dictionary) -> Array[Vector3]:
+	# shape: >
+	var step1 = path_linear_segment(ctx, {"x": float(C.GAME_WIDTH - C.ENEMY_SIZE), "y": float(C.GAME_HEIGHT) / 2.0, "r": 315.0}, C.ENEMY_SPEED)
+	var step2 = path_linear_segment({"x": step1[step1.size() - 1].x, "y": step1[step1.size() - 1].y}, {"x": 0.0, "y": float(C.GAME_HEIGHT), "r": 45.0}, C.ENEMY_SPEED)
+	var out: Array[Vector3] = []
+	out.append_array(step1)
+	out.append_array(step2)
+	return out
+
+static func path_left_to_right(ctx: Dictionary) -> Array[Vector3]:
+	var target_y := float(C.randi_limit(max(1, int(C.GAME_HEIGHT / 2.0))))
+	return path_linear_segment_h(ctx, {"x": float(C.GAME_WIDTH), "y": target_y}, float(ctx.get("s", C.ENEMY_SPEED)))
+
+static func path_right_to_left(ctx: Dictionary) -> Array[Vector3]:
+	var target_y := float(C.randi_limit(max(1, int(C.GAME_HEIGHT / 2.0))))
+	return path_linear_segment_h(ctx, {"x": float(-C.ENEMY_SIZE), "y": target_y}, float(ctx.get("s", C.ENEMY_SPEED)))
+
+static func path_registry() -> Dictionary:
+	return {
+		"right_curve_down_left": path_right_then_curve_to_down_then_to_left,
+		"left_curve_up_right": path_left_then_curve_to_up_then_to_right,
+		"top_down": path_top_down,
+		"top_down_random": path_top_down_random,
+		"zigzag_down_right": path_zigzag_down_right,
+		"zigzag_down_left": path_zigzag_down_left,
+		"angular_left": path_angular_left,
+		"angular_right": path_angular_right,
+		"left_to_right": path_left_to_right,
+		"right_to_left": path_right_to_left,
+		"boss1": path_boss1,
+	}
+
+const PATHS := {} # unused; kept for compatibility if referenced

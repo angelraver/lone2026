@@ -1,0 +1,125 @@
+extends RefCounted
+class_name EnemyDefs
+
+const C = preload("res://scripts/config.gd")
+
+# Single source of truth for enemies. To add a new enemy:
+# 1) add its texture to assets/images
+# 2) add an entry here (type -> texture/frames/size/hp/speed/path/shoot)
+static func get_def(type: String) -> Dictionary:
+	return defs().get(type, defs()["topDownRandom"]).duplicate(true)
+
+static func defs() -> Dictionary:
+	return {
+	"topLeftTrain": {
+		"type": "topLeftTrain",
+		"texture": "res://assets/images/enemy1-2.png",
+		"frames": 2,
+		"w": C.ENEMY_SIZE,
+		"h": C.ENEMY_SIZE,
+		"hp": 2,
+		"speed": C.ENEMY_SPEED,
+		"shoot": false,
+		"path": "right_curve_down_left",
+	},
+	"topDownRandom": {
+		"type": "topDownRandom",
+		"texture": "res://assets/images/enemy4-2.png",
+		"frames": 2,
+		"w": C.ENEMY_SIZE,
+		"h": C.ENEMY_SIZE,
+		"hp": 2,
+		"speed": C.ENEMY_SPEED,
+		"shoot": false,
+		"path": "top_down_random",
+	},
+	"topRightTrain": {
+		"type": "topRightTrain",
+		"texture": "res://assets/images/enemy1-2.png",
+		"frames": 2,
+		"w": C.ENEMY_SIZE,
+		"h": C.ENEMY_SIZE,
+		"hp": 2,
+		"speed": C.ENEMY_SPEED,
+		"shoot": false,
+		"path": "left_curve_up_right",
+	},
+	"zigZagDown1": {
+		"type": "zigZagDown1",
+		"texture": "res://assets/images/enemy1-2.png",
+		"frames": 2,
+		"w": C.ENEMY_SIZE,
+		"h": C.ENEMY_SIZE,
+		"hp": 2,
+		"speed": C.ENEMY_SPEED,
+		"shoot": false,
+		"path": "zigzag_down_right",
+	},
+	"zigZagDown2": {
+		"type": "zigZagDown2",
+		"texture": "res://assets/images/enemy1-2.png",
+		"frames": 2,
+		"w": C.ENEMY_SIZE,
+		"h": C.ENEMY_SIZE,
+		"hp": 2,
+		"speed": C.ENEMY_SPEED,
+		"shoot": false,
+		"path": "zigzag_down_left",
+	},
+	"pathAngular": {
+		"type": "pathAngular",
+		"texture": "res://assets/images/enemy2-4.png",
+		"frames": 4,
+		"w": C.ENEMY_SIZE,
+		"h": C.ENEMY_SIZE,
+		"hp": 2,
+		"speed": C.ENEMY_SPEED,
+		"shoot": false,
+		"path": "angular_left",
+	},
+	"pathAngular2": {
+		"type": "pathAngular2",
+		"texture": "res://assets/images/enemy2-4.png",
+		"frames": 4,
+		"w": C.ENEMY_SIZE,
+		"h": C.ENEMY_SIZE,
+		"hp": 2,
+		"speed": C.ENEMY_SPEED,
+		"shoot": false,
+		"path": "angular_right",
+	},
+	"randomLeftToRight": {
+		"type": "randomLeftToRight",
+		"texture": "res://assets/images/enemy7-18.png",
+		"frames": 18,
+		"w": C.ENEMY_SIZE,
+		"h": C.ENEMY_SIZE,
+		"hp": 2,
+		"speed": C.ENEMY_SPEED,
+		"shoot": false,
+		"path": "left_to_right",
+	},
+	"randomRightToLeft": {
+		"type": "randomRightToLeft",
+		"texture": "res://assets/images/enemy7-18.png",
+		"frames": 18,
+		"w": C.ENEMY_SIZE,
+		"h": C.ENEMY_SIZE,
+		"hp": 2,
+		"speed": C.ENEMY_SPEED,
+		"shoot": false,
+		"path": "right_to_left",
+	},
+	"boss1": {
+		"type": "boss1",
+		"texture": "res://assets/images/boss1-1.png",
+		"frames": 1,
+		"w": 120,
+		"h": 85,
+		"hp": 2,
+		"speed": 12,
+		"shoot": true,
+		"shoot_every_x": 14,
+		"path": "boss1",
+	},
+}
