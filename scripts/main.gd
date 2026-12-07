@@ -7,7 +7,7 @@ const E = preload("res://scripts/enemy_defs.gd")
 
 @onready var stars_node: Node2D = $Background/Stars
 @onready var jupiter: Sprite2D = $Background/Jupiter
-@onready var hero: Sprite2D = $World/Hero
+@onready var hero: AnimatedSprite2D = $World/Hero
 @onready var enemies_node: Node2D = $World/Enemies
 @onready var player_shots_node: Node2D = $World/PlayerShots
 @onready var enemy_shots_node: Node2D = $World/EnemyShots
@@ -22,7 +22,7 @@ const E = preload("res://scripts/enemy_defs.gd")
 @onready var lbl_center_bottom: Label = $HUD/CenterBottom
 @onready var lbl_press_enter: Label = $HUD/PressEnter
 @onready var lbl_copyr: Label = $HUD/Copyr
-@onready var lbl_game_name: Sprite2D = $HUD/GameName
+@onready var lbl_game_name: AnimatedSprite2D = $HUD/GameName
 
 @onready var snd_start: AudioStreamPlayer = $Audio/Start
 @onready var snd_shoot: AudioStreamPlayer = $Audio/Shoot1
@@ -50,15 +50,12 @@ var shoot_count: int = 0
 var shoots: Array = []
 var enemys: Array = []
 var enemy_shoots: Array = []
-var explosions: Array = []
 
 var star_lines: Array = []
 var star_pool: Array[Sprite2D] = []
 var star_scroll_accum: float = 0.0
-var anim_accum: float = 0.0
 
 var hero_hit: bool = false
-var hero_frame: int = 0
 const HERO_FRAME_TOTAL: int = 6
 var hero_size: Vector2 = Vector2(C.HERO_W, C.HERO_H)
 
@@ -76,7 +73,12 @@ var tex_hero: Texture2D
 var tex_jupiter: Texture2D
 var tex_title: Texture2D
 var font_arcade: Font
-var enemy_tex_cache: Dictionary = {} # type -> {tex, frames, def}
+var sf_hero: SpriteFrames
+var sf_shoot: SpriteFrames
+var sf_shoot2: SpriteFrames
+var sf_explosion: SpriteFrames
+var sf_title: SpriteFrames
+var enemy_tex_cache: Dictionary = {} # type -> {sprite_frames, w, h, hp, speed, shoot, path}
 
 func _ready() -> void:
 	randomize()
@@ -103,33 +105,6 @@ func _process(delta: float) -> void:
 		if not game_over:
 			_update_player_shots(delta)
 			_update_hero(delta)
-	if screen_name in ["title", "levelStart", "action"]:
-		_advance_animation(delta)
-
-func _advance_animation(delta: float) -> void:
-	anim_accum += delta
-	while anim_accum >= C.ANIM_FRAME_TIME:
-		anim_accum -= C.ANIM_FRAME_TIME
-		_step_frames()
-
-func _step_frames() -> void:
-	match screen_name:
-		"title":
-			lbl_game_name.frame = (lbl_game_name.frame + 1) % 3
-		"action":
-			if not game_over and hero.visible:
-				hero.frame = hero_frame
-				hero_frame = (hero_frame + 1) % HERO_FRAME_TOTAL
-			for s in shoots:
-				s.frame = (int(s.frame) + 1) % int(s.total_frames)
-				(s.node as Sprite2D).frame = int(s.frame)
-			for s in enemy_shoots:
-				s.frame = (int(s.frame) + 1) % int(s.total_frames)
-				(s.node as Sprite2D).frame = int(s.frame)
-			for e in enemys:
-				e.frame = (int(e.frame) + 1) % max(1, int(e.total_frames))
-				(e.node as Sprite2D).frame = int(e.frame)
-			_advance_explosions()
 
 func _load_assets() -> void:
 	tex_star = load("res://assets/images/star.png")
@@ -140,12 +115,19 @@ func _load_assets() -> void:
 	tex_jupiter = load("res://assets/images/jupiter.png")
 	tex_title = load("res://assets/images/gamename.png")
 	font_arcade = load("res://assets/fonts/arcadeClassic.ttf")
-	# Cache enemy textures/defs once
-	for t in E.defs().keys():
-		var d: Dictionary = E.defs()[t]
+	# Build shared sprite-frame animations once
+	sf_hero = _make_sprite_frames(tex_hero, HERO_FRAME_TOTAL)
+	sf_shoot = _make_sprite_frames(tex_shoot, 2)
+	sf_shoot2 = _make_sprite_frames(tex_shoot2, 2)
+	sf_explosion = _make_sprite_frames(tex_explosion, 5, -1.0, false)
+	sf_title = _make_sprite_frames(tex_title, 3)
+
+	# Cache enemy sprite frames/defs once
+	var defs := E.defs()
+	for t in defs.keys():
+		var d: Dictionary = defs[t]
 		enemy_tex_cache[t] = {
-			"tex": load(d.texture),
-			"frames": int(d.frames),
+			"sprite_frames": _make_sprite_frames(load(d.texture), int(d.frames), float(d.get("anim_fps", C.ANIM_FPS))),
 			"w": int(d.w),
 			"h": int(d.h),
 			"hp": int(d.get("hp", 1)),
@@ -156,13 +138,11 @@ func _load_assets() -> void:
 		}
 
 func _setup_visuals() -> void:
-	hero.texture = tex_hero
-	hero.hframes = 1
-	hero.vframes = HERO_FRAME_TOTAL
-	hero.frame = 0
+	hero.sprite_frames = sf_hero
 	hero.centered = false
 	hero.z_index = 20
 	hero.visible = false
+	hero.play(&"move")
 
 	jupiter.texture = tex_jupiter
 	jupiter.centered = false
@@ -170,13 +150,11 @@ func _setup_visuals() -> void:
 	jupiter.z_index = 1
 	jupiter.visible = false
 
-	lbl_game_name.texture = tex_title
+	lbl_game_name.sprite_frames = sf_title
 	lbl_game_name.centered = false
-	lbl_game_name.hframes = 1
-	lbl_game_name.vframes = 3
-	lbl_game_name.frame = 0
 	lbl_game_name.position = Vector2((C.GAME_WIDTH / 2.0) - 150, C.GAME_HEIGHT / 4.0)
 	lbl_game_name.visible = false
+	lbl_game_name.play(&"move")
 
 	_style_label(lbl_level, 20)
 	_style_label(lbl_lives, 20)
@@ -258,7 +236,6 @@ func _clear_world() -> void:
 	shoots.clear()
 	enemys.clear()
 	enemy_shoots.clear()
-	explosions.clear()
 
 func _clear_nodes(node: Node) -> void:
 	for c in node.get_children():
@@ -277,7 +254,6 @@ func _new_game() -> void:
 	game_over = false
 	set_new_game = false
 	hero_hit = false
-	hero_frame = 0
 	key_left = false
 	key_right = false
 	key_up = false
@@ -291,6 +267,7 @@ func _new_game() -> void:
 	hero.scale = Vector2.ONE
 	hero.visible = true
 	hero.frame = 0
+	hero.play(&"move")
 	jupiter.position = Vector2(C.GAME_WIDTH / 3.0, -C.GAME_HEIGHT)
 	jupiter.visible = true
 
@@ -383,6 +360,7 @@ func _handle_enter() -> void:
 			set_new_game = true
 		"action":
 			pause = not pause
+			_set_anim_paused(pause)
 			snd_start.play()
 			if pause:
 				tick_timer.stop()
@@ -540,7 +518,7 @@ func _draw_hero() -> void:
 func _draw_shoots() -> void:
 	if shoot_pressed and hero.visible and not game_over:
 		var spawn_pos := Vector2(hero.position.x + hero_size.x / 3.0, hero.position.y)
-		var node := _make_sprite(tex_shoot, 1, 2, spawn_pos, 20)
+		var node := _make_animated(sf_shoot, spawn_pos, 20)
 		player_shots_node.add_child(node)
 		shoots.append({
 			"x": spawn_pos.x,
@@ -548,8 +526,6 @@ func _draw_shoots() -> void:
 			"w": float(C.BLOCK_UNITY),
 			"h": float(C.BLOCK_UNITY),
 			"hit": false,
-			"frame": 0,
-			"total_frames": 2,
 			"node": node,
 		})
 		snd_shoot.play()
@@ -573,7 +549,7 @@ func _update_player_shots(delta: float) -> void:
 		if float(s.y) < 0.0:
 			_free_shot(i)
 			continue
-		var node: Sprite2D = s.node
+		var node: AnimatedSprite2D = s.node
 		node.position = Vector2(float(s.x), float(s.y))
 
 func _free_shot(index: int) -> void:
@@ -583,16 +559,36 @@ func _free_shot(index: int) -> void:
 		node.queue_free()
 	shoots.remove_at(index)
 
-func _make_sprite(tex: Texture2D, hframes: int, vframes: int, pos: Vector2, z: int) -> Sprite2D:
-	var sp := Sprite2D.new()
-	sp.texture = tex
-	sp.centered = false
-	sp.hframes = hframes
-	sp.vframes = vframes
-	sp.frame = 0
-	sp.position = pos
-	sp.z_index = z
-	return sp
+func _make_sprite_frames(tex: Texture2D, frames: int, fps: float = -1.0, loop: bool = true) -> SpriteFrames:
+	var sf := SpriteFrames.new()
+	sf.remove_animation(&"default")
+	sf.add_animation(&"move")
+	sf.set_animation_speed(&"move", C.ANIM_FPS if fps <= 0.0 else fps)
+	sf.set_animation_loop(&"move", loop)
+	var n := maxi(1, frames)
+	if tex.get_height() % n != 0:
+		push_warning("Sprite strip %s height %d not divisible by %d frames" % [tex.resource_path, tex.get_height(), n])
+	var fh := float(tex.get_height()) / float(n)
+	for i in range(n):
+		var at := AtlasTexture.new()
+		at.atlas = tex
+		at.region = Rect2(0.0, float(i) * fh, float(tex.get_width()), fh)
+		sf.add_frame(&"move", at)
+	return sf
+
+func _make_animated(frames: SpriteFrames, pos: Vector2, z: int) -> AnimatedSprite2D:
+	var a := AnimatedSprite2D.new()
+	a.sprite_frames = frames
+	a.centered = false
+	a.position = pos
+	a.z_index = z
+	a.play(&"move")
+	return a
+
+func _set_anim_paused(p: bool) -> void:
+	var s := 0.0 if p else 1.0
+	for n in find_children("*", "AnimatedSprite2D", true, false):
+		(n as AnimatedSprite2D).speed_scale = s
 
 # -------------------------
 # Background
@@ -691,7 +687,7 @@ func _load_level_enemys() -> void:
 			"type": etype,
 		}
 		var path_points := _enemy_path(etype, String(enemy.get("path", "")), ctx)
-		var node := _make_sprite(def.tex, 1, int(def.frames), Vector2(ctx.x, ctx.y), 20)
+		var node := _make_animated(def.sprite_frames, Vector2(ctx.x, ctx.y), 20)
 		enemies_node.add_child(node)
 		enemys.append({
 			"type": etype,
@@ -707,8 +703,6 @@ func _load_level_enemys() -> void:
 			"hp": int(enemy.get("hp", def.hp)),
 			"loops": int(enemy.loops),
 			"current_loop": 0,
-			"frame": 0,
-			"total_frames": int(def.frames),
 			"shoot": bool(def.get("shoot", false)),
 			"shoot_every_x": int(def.get("shoot_every_x", 14)),
 			"last_shot_bucket": -999999,
@@ -755,7 +749,7 @@ func _update_enemies(delta: float) -> void:
 		e.x = pos.x
 		e.y = pos.y
 		e.r = pos.z
-		var node: Sprite2D = e.node
+		var node: AnimatedSprite2D = e.node
 		node.position = Vector2(pos.x, pos.y)
 		var r = pos.z
 		node.rotation_degrees = 0.0 if (typeof(r) == TYPE_FLOAT and is_nan(r)) else float(r)
@@ -801,15 +795,13 @@ func _spawn_enemy_shoot(enemy: Dictionary) -> void:
 	if dir.length() < 0.001:
 		dir = Vector2(0.0, 1.0)
 	dir = dir.normalized()
-	var node := _make_sprite(tex_shoot2, 1, 2, origin, 20)
+	var node := _make_animated(sf_shoot2, origin, 20)
 	enemy_shots_node.add_child(node)
 	enemy_shoots.append({
 		"x": origin.x,
 		"y": origin.y,
 		"w": float(C.BLOCK_UNITY),
 		"h": float(C.BLOCK_UNITY),
-		"frame": 0,
-		"total_frames": 2,
 		"dir": dir,
 		"hit": false,
 		"node": node,
@@ -834,7 +826,7 @@ func _update_enemy_shots(delta: float) -> void:
 				or float(s.y) < -20.0 or float(s.y) > C.GAME_HEIGHT + 20.0:
 			_free_enemy_shot(i)
 			continue
-		var node: Sprite2D = s.node
+		var node: AnimatedSprite2D = s.node
 		node.position = Vector2(float(s.x), float(s.y))
 
 func _free_enemy_shot(index: int) -> void:
@@ -845,31 +837,14 @@ func _free_enemy_shot(index: int) -> void:
 	enemy_shoots.remove_at(index)
 
 func _spawn_explosion(pos: Vector2, size: Vector2) -> void:
-	var node := _make_sprite(tex_explosion, 1, 5, pos, 30)
+	var node := _make_animated(sf_explosion, pos, 30)
 	node.scale = Vector2(size.x / 40.0, size.y / 40.0)
+	node.animation_finished.connect(_on_explosion_finished.bind(node))
 	explosions_node.add_child(node)
-	explosions.append({
-		"node": node,
-		"frame": 0,
-		"total_frames": 5,
-		"loops": 1,
-		"current_loop": 0,
-	})
 
-func _advance_explosions() -> void:
-	for i in range(explosions.size() - 1, -1, -1):
-		var ex = explosions[i]
-		if int(ex.current_loop) < int(ex.loops):
-			if int(ex.frame) == int(ex.total_frames) - 1:
-				ex.current_loop = int(ex.current_loop) + 1
-			ex.frame = (int(ex.frame) + 1) % int(ex.total_frames)
-			var node: Sprite2D = ex.node
-			node.frame = int(ex.frame)
-		else:
-			var node = ex.get("node")
-			if is_instance_valid(node):
-				node.queue_free()
-			explosions.remove_at(i)
+func _on_explosion_finished(node: AnimatedSprite2D) -> void:
+	if is_instance_valid(node):
+		node.queue_free()
 
 # -------------------------
 # Collisions

@@ -30,7 +30,6 @@ const JUPITER_SPEED_PX := JUPITER_SPEED / GAME_SPEED
 
 # Sprite frame animation rate, shared by all animated sprites (independent of movement)
 const ANIM_FPS := 15.0
-const ANIM_FRAME_TIME := 1.0 / ANIM_FPS
 
 static func rects_collide(a_pos: Vector2, a_size: Vector2, b_pos: Vector2, b_size: Vector2) -> bool:
 	return a_pos.x + a_size.x > b_pos.x \

@@ -36,12 +36,12 @@ centered = false
 
 [node name="Explosions" type="Node2D" parent="World" unique_id=780263210]
 
-[node name="Hero" type="Sprite2D" parent="World" unique_id=752435956]
+[node name="Hero" type="AnimatedSprite2D" parent="World" unique_id=752435956]
 centered = false
 
 [node name="HUD" type="CanvasLayer" parent="." unique_id=1995749498]
 
-[node name="GameName" type="Sprite2D" parent="HUD" unique_id=608524641]
+[node name="GameName" type="AnimatedSprite2D" parent="HUD" unique_id=608524641]
 centered = false
 
 [node name="Level" type="Label" parent="HUD" unique_id=2047475161]
