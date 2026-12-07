@@ -54,7 +54,7 @@ var explosions: Array = []
 
 var star_lines: Array = []
 var star_pool: Array[Sprite2D] = []
-var add_star_line: bool = false
+var star_scroll_accum: float = 0.0
 
 var hero_hit: bool = false
 var hero_frame: int = 0
@@ -89,6 +89,19 @@ func _ready() -> void:
 	time_timer.timeout.connect(_on_time_tick)
 	tick_timer.start()
 	time_timer.start()
+
+func _process(delta: float) -> void:
+	if pause:
+		return
+	if screen_name in ["title", "levelStart", "action"]:
+		_update_stars(delta)
+	if screen_name == "action":
+		_update_planet(delta)
+		_update_enemy_shots(delta)
+		_update_enemies(delta)
+		if not game_over:
+			_update_player_shots(delta)
+			_update_hero(delta)
 
 func _load_assets() -> void:
 	tex_star = load("res://assets/images/star.png")
@@ -191,8 +204,8 @@ func _reset_stars() -> void:
 		{"blocks": "                       8        6               ", "y": 170.0},
 		{"blocks": "               861          6                   ", "y": 70.0},
 	]
-	add_star_line = false
-	# Pool star sprites (reused each tick)
+	star_scroll_accum = 0.0
+	# Pool star sprites (reused each frame)
 	for s in star_pool:
 		if is_instance_valid(s):
 			s.visible = false
@@ -369,7 +382,6 @@ func _handle_enter() -> void:
 
 func _title_screen() -> void:
 	lbl_game_name.frame = (lbl_game_name.frame + 1) % 3
-	_draw_stars(2.0)
 
 func _level_start_screen() -> void:
 	if set_new_game:
@@ -385,7 +397,6 @@ func _level_start_screen() -> void:
 	lbl_center_mid.text = "GET READY!"
 	lbl_center_mid.position = Vector2(0, C.GAME_HEIGHT / 2.0 - 50)
 	lbl_center_bottom.visible = false
-	_draw_stars(5.0)
 
 	if is_equal_approx(global_time - mark_time, 3.0):
 		screen_name = "action"
@@ -397,8 +408,6 @@ func _level_start_screen() -> void:
 func _action_screen() -> void:
 	_check_collisions()
 	_show_action_hud()
-	_draw_stars(5.0)
-	_draw_planet(1.5)
 	_draw_enemy_shoots()
 	_draw_enemys()
 	_draw_explosions()
@@ -462,21 +471,24 @@ func _game_over_screen() -> void:
 # Hero / player shots
 # -------------------------
 
-func _draw_hero() -> void:
-	var move_y := 0.0
+func _update_hero(delta: float) -> void:
+	if game_over or not hero.visible:
+		return
+
 	hero.rotation_degrees = 0.0
 	hero.scale = Vector2.ONE
 
+	var move_y := 0.0
 	if key_up:
-		move_y = 0.0 if C.top_limit(hero.position) else -C.PLAYER_SPEED
+		move_y = 0.0 if C.top_limit(hero.position) else -C.PLAYER_SPEED_PX * delta
 	if key_down:
-		move_y = 0.0 if C.bottom_limit(hero.position, hero_size) else C.PLAYER_SPEED
+		move_y = 0.0 if C.bottom_limit(hero.position, hero_size) else C.PLAYER_SPEED_PX * delta
 
 	var move_x := 0.0
 	if key_right:
-		move_x = 0.0 if C.right_limit(hero.position, hero_size) else C.PLAYER_SPEED
+		move_x = 0.0 if C.right_limit(hero.position, hero_size) else C.PLAYER_SPEED_PX * delta
 	if key_left:
-		move_x = 0.0 if C.left_limit(hero.position) else -C.PLAYER_SPEED
+		move_x = 0.0 if C.left_limit(hero.position) else -C.PLAYER_SPEED_PX * delta
 
 	if key_up and key_right:
 		hero.rotation_degrees = 5.0
@@ -486,6 +498,8 @@ func _draw_hero() -> void:
 		hero.scale.x = 0.92
 
 	hero.position += Vector2(move_x, move_y)
+
+func _draw_hero() -> void:
 	hero.frame = hero_frame
 	hero_frame = (hero_frame + 1) % HERO_FRAME_TOTAL
 
@@ -526,13 +540,19 @@ func _draw_shoots() -> void:
 		if s.hit:
 			_free_shot(i)
 			continue
-		s.y = float(s.y) - C.SHOOT_SPEED
+		s.frame = (int(s.frame) + 1) % int(s.total_frames)
+		(s.node as Sprite2D).frame = int(s.frame)
+
+func _update_player_shots(delta: float) -> void:
+	for i in range(shoots.size() - 1, -1, -1):
+		var s = shoots[i]
+		if bool(s.hit):
+			continue
+		s.y = float(s.y) - C.SHOOT_SPEED_PX * delta
 		if float(s.y) < 0.0:
 			_free_shot(i)
 			continue
-		s.frame = (int(s.frame) + 1) % int(s.total_frames)
 		var node: Sprite2D = s.node
-		node.frame = s.frame
 		node.position = Vector2(float(s.x), float(s.y))
 
 func _free_shot(index: int) -> void:
@@ -557,14 +577,33 @@ func _make_sprite(tex: Texture2D, hframes: int, vframes: int, pos: Vector2, z: i
 # Background
 # -------------------------
 
-func _draw_stars(speed: float) -> void:
-	if add_star_line:
-		star_lines.append(_new_star_line())
-		add_star_line = false
-	if star_lines.size() == 8:
-		star_lines.pop_front()
+func _update_stars(delta: float) -> void:
+	var speed := C.STAR_SPEED_SLOW if screen_name == "title" else C.STAR_SPEED_FAST
+	var amount := speed * delta
+	star_scroll_accum += amount
 
-	# compute visible stars and move pooled nodes (no per-tick allocations)
+	for line in star_lines:
+		line.y = float(line.y) + amount
+
+	# Spawn new rows so vertical spacing stays even while scrolling.
+	while star_scroll_accum >= C.STAR_LINE_SPACING:
+		star_scroll_accum -= C.STAR_LINE_SPACING
+		var min_y := float(star_lines[0].y) if not star_lines.is_empty() else 0.0
+		for line in star_lines:
+			min_y = minf(min_y, float(line.y))
+		var new_line := _new_star_line()
+		new_line.y = min_y - C.STAR_LINE_SPACING
+		star_lines.append(new_line)
+
+	# Drop rows once they are fully past the bottom edge.
+	for i in range(star_lines.size() - 1, -1, -1):
+		if float(star_lines[i].y) > C.GAME_HEIGHT + C.STAR_MAX_OFFSET:
+			star_lines.remove_at(i)
+
+	_place_stars()
+
+func _place_stars() -> void:
+	# Count visible stars and place pooled nodes at sub-pixel positions.
 	var needed := 0
 	for line in star_lines:
 		var blocks: String = line.blocks
@@ -575,8 +614,6 @@ func _draw_stars(speed: float) -> void:
 
 	var idx := 0
 	for line in star_lines:
-		line.y = float(line.y) + speed
-		add_star_line = (C.GAME_HEIGHT / 6.0 - float(line.y)) < 3.0
 		var blocks: String = line.blocks
 		for i in range(blocks.length()):
 			var ch := blocks[i]
@@ -599,9 +636,9 @@ func _new_star_line() -> Dictionary:
 		blocks = blocks + block
 	return {"blocks": blocks, "y": 0.0}
 
-func _draw_planet(speed: float) -> void:
+func _update_planet(delta: float) -> void:
 	jupiter.visible = true
-	jupiter.position.y += speed
+	jupiter.position.y += C.JUPITER_SPEED_PX * delta
 
 # -------------------------
 # Enemies
@@ -643,7 +680,7 @@ func _load_level_enemys() -> void:
 			"h": float(enemy.h),
 			"r": 0.0,
 			"path": path_points,
-			"path_index": 0,
+			"path_f": 0.0,
 			"hit": false,
 			"hits": 0,
 			"hp": int(enemy.get("hp", def.hp)),
@@ -653,7 +690,7 @@ func _load_level_enemys() -> void:
 			"total_frames": int(def.frames),
 			"shoot": bool(def.get("shoot", false)),
 			"shoot_every_x": int(def.get("shoot_every_x", 14)),
-			"last_shot_x": -999999,
+			"last_shot_bucket": -999999,
 			"node": node,
 		})
 		enemy.spawned = true
@@ -663,51 +700,70 @@ func _draw_enemys() -> void:
 
 	for i in range(enemys.size() - 1, -1, -1):
 		var e = enemys[i]
-		var path: Array = e.path
-		if int(e.path_index) >= path.size():
-			_free_enemy(i)
-			continue
-
-		var pos: Vector3 = path[int(e.path_index)]
-		e.x = pos.x
-		e.y = pos.y
-		e.r = pos.z
 
 		if bool(e.hit):
 			e.hit = false
 			e.hits = int(e.hits) + 1
 			if int(e.hits) >= int(e.hp):
-				_spawn_explosion(Vector2(e.x, e.y), Vector2(e.w, e.h))
+				_spawn_explosion(Vector2(float(e.x), float(e.y)), Vector2(float(e.w), float(e.h)))
 				snd_explosion2.play()
 				_free_enemy(i)
 				continue
-			# hit but alive: keep moving this tick (faithful)
 
-		# loop/bounds check (legacy)
-		if float(e.x) + C.BLOCK_UNITY * 4 <= 0 or float(e.x) >= C.GAME_WIDTH or float(e.y) >= C.GAME_HEIGHT - C.BLOCK_UNITY:
-			e.current_loop = int(e.current_loop) + 1
+		if bool(e.get("shoot", false)):
+			var every := maxi(1, int(e.get("shoot_every_x", 14)))
+			var bucket := int(floor(float(e.x) / float(every)))
+			if bucket != int(e.get("last_shot_bucket", -999999)):
+				e.last_shot_bucket = bucket
+				_spawn_enemy_shoot(e)
 
-		if int(e.current_loop) < int(e.loops):
-			_update_enemy_node(e)
-			if bool(e.get("shoot", false)):
-				var xi := int(round(float(e.x)))
-				var every := maxi(1, int(e.get("shoot_every_x", 14)))
-				if xi % every == 0:
-					if xi != int(e.get("last_shot_x", -999999)):
-						_spawn_enemy_shoot(e)
-						e.last_shot_x = xi
-				else:
-					e.last_shot_x = -999999
-		else:
-			_free_enemy(i)
+		e.frame = (int(e.frame) + 1) % max(1, int(e.total_frames))
+		(e.node as Sprite2D).frame = int(e.frame)
+
+func _update_enemies(delta: float) -> void:
+	var step := delta / C.GAME_SPEED
+	for i in range(enemys.size() - 1, -1, -1):
+		var e = enemys[i]
+		var path: Array = e.path
+		if path.size() < 2:
 			continue
-
-		e.path_index = int(e.path_index) + 1
-		if int(e.path_index) >= path.size():
-			if int(e.current_loop) < int(e.loops):
-				e.path_index = 0
-			else:
+		var last := float(path.size() - 1)
+		var f := float(e.get("path_f", 0.0)) + step
+		# Loop the path while the enemy is still on screen (e.g. bosses patrol).
+		while f >= last:
+			f -= last
+		e.path_f = f
+		var pos := _sample_path(path, f)
+		e.x = pos.x
+		e.y = pos.y
+		e.r = pos.z
+		var node: Sprite2D = e.node
+		node.position = Vector2(pos.x, pos.y)
+		var r = pos.z
+		node.rotation_degrees = 0.0 if (typeof(r) == TYPE_FLOAT and is_nan(r)) else float(r)
+		node.visible = true
+		# Lifetime: count frames off-screen; free after `loops` passes.
+		if float(e.x) + C.BLOCK_UNITY * 4 <= 0 or float(e.x) >= C.GAME_WIDTH \
+				or float(e.y) >= C.GAME_HEIGHT - C.BLOCK_UNITY:
+			e.current_loop = int(e.current_loop) + 1
+			if int(e.current_loop) >= int(e.loops):
 				_free_enemy(i)
+
+func _sample_path(path: Array, f: float) -> Vector3:
+	var n := path.size()
+	if n == 0:
+		return Vector3.ZERO
+	var i0 := clampi(int(floor(f)), 0, n - 1)
+	var i1 := mini(i0 + 1, n - 1)
+	var t := clampf(f - float(i0), 0.0, 1.0)
+	var a: Vector3 = path[i0]
+	var b: Vector3 = path[i1]
+	var x := lerpf(a.x, b.x, t)
+	var y := lerpf(a.y, b.y, t)
+	var r := NAN
+	if not is_nan(a.z) and not is_nan(b.z):
+		r = rad_to_deg(lerp_angle(deg_to_rad(a.z), deg_to_rad(b.z), t))
+	return Vector3(x, y, r)
 
 func _free_enemy(index: int) -> void:
 	var e = enemys[index]
@@ -716,15 +772,6 @@ func _free_enemy(index: int) -> void:
 		node.queue_free()
 	enemys.remove_at(index)
 
-func _update_enemy_node(e: Dictionary) -> void:
-	var node: Sprite2D = e.node
-	node.position = Vector2(float(e.x), float(e.y))
-	var r = e.r
-	node.rotation_degrees = 0.0 if (typeof(r) == TYPE_FLOAT and is_nan(r)) else float(r)
-	e.frame = (int(e.frame) + 1) % max(1, int(e.total_frames))
-	node.frame = int(e.frame)
-	node.visible = true
-
 # -------------------------
 # Enemy shots / explosions
 # -------------------------
@@ -732,7 +779,10 @@ func _update_enemy_node(e: Dictionary) -> void:
 func _spawn_enemy_shoot(enemy: Dictionary) -> void:
 	var origin := Vector2(float(enemy.x) + float(enemy.w) / 2.0, float(enemy.y) + float(enemy.h))
 	var target := Vector2(hero.position.x, hero.position.y)
-	var path: Array[Vector3] = P.path_linear({"x": origin.x, "y": origin.y}, {"x": target.x, "y": target.y}, C.ENEMY_SHOOT_SPEED)
+	var dir := target - origin
+	if dir.length() < 0.001:
+		dir = Vector2(0.0, 1.0)
+	dir = dir.normalized()
 	var node := _make_sprite(tex_shoot2, 1, 2, origin, 20)
 	enemy_shots_node.add_child(node)
 	enemy_shoots.append({
@@ -742,8 +792,7 @@ func _spawn_enemy_shoot(enemy: Dictionary) -> void:
 		"h": float(C.BLOCK_UNITY),
 		"frame": 0,
 		"total_frames": 2,
-		"path": path,
-		"path_index": 0,
+		"dir": dir,
 		"hit": false,
 		"node": node,
 	})
@@ -751,20 +800,27 @@ func _spawn_enemy_shoot(enemy: Dictionary) -> void:
 func _draw_enemy_shoots() -> void:
 	for i in range(enemy_shoots.size() - 1, -1, -1):
 		var s = enemy_shoots[i]
-		var path: Array = s.path
-		if bool(s.hit) or int(s.path_index) >= path.size():
+		if bool(s.hit):
 			_free_enemy_shot(i)
 			continue
-		var pos: Vector3 = path[int(s.path_index)]
-		s.x = pos.x
-		s.y = pos.y
 		s.frame = (int(s.frame) + 1) % int(s.total_frames)
-		var node: Sprite2D = s.node
-		node.frame = int(s.frame)
-		node.position = Vector2(float(s.x), float(s.y))
-		s.path_index = int(s.path_index) + 1
-		if bool(s.hit) or int(s.path_index) >= path.size():
+		(s.node as Sprite2D).frame = int(s.frame)
+
+func _update_enemy_shots(delta: float) -> void:
+	var step := C.ENEMY_SHOOT_SPEED_PX * delta
+	for i in range(enemy_shoots.size() - 1, -1, -1):
+		var s = enemy_shoots[i]
+		if bool(s.hit):
+			continue
+		var dir: Vector2 = s.dir
+		s.x = float(s.x) + dir.x * step
+		s.y = float(s.y) + dir.y * step
+		if float(s.x) < -20.0 or float(s.x) > C.GAME_WIDTH + 20.0 \
+				or float(s.y) < -20.0 or float(s.y) > C.GAME_HEIGHT + 20.0:
 			_free_enemy_shot(i)
+			continue
+		var node: Sprite2D = s.node
+		node.position = Vector2(float(s.x), float(s.y))
 
 func _free_enemy_shot(index: int) -> void:
 	var s = enemy_shoots[index]

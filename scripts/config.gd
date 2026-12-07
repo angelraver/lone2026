@@ -15,6 +15,19 @@ const PLAYER_SPEED := 5
 const HERO_W := BLOCK_UNITY * 4
 const HERO_H := BLOCK_UNITY * 4
 
+# Star background (pixels per second, independent of the logic tick)
+const STAR_SPEED_SLOW := 45.0
+const STAR_SPEED_FAST := 110.0
+const STAR_LINE_SPACING := 100.0
+const STAR_MAX_OFFSET := 80.0
+
+# Motion speeds in pixels per second (derived from the original per-tick values)
+const PLAYER_SPEED_PX := PLAYER_SPEED / GAME_SPEED
+const SHOOT_SPEED_PX := SHOOT_SPEED / GAME_SPEED
+const ENEMY_SHOOT_SPEED_PX := ENEMY_SHOOT_SPEED / GAME_SPEED
+const JUPITER_SPEED := 1.5
+const JUPITER_SPEED_PX := JUPITER_SPEED / GAME_SPEED
+
 static func rects_collide(a_pos: Vector2, a_size: Vector2, b_pos: Vector2, b_size: Vector2) -> bool:
 	return a_pos.x + a_size.x > b_pos.x \
 		and a_pos.y + a_size.y > b_pos.y \
