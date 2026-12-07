@@ -1,0 +1,302 @@
+# lone — Project Context for AI Agents
+
+Read this file first to get oriented before making changes. It describes what the
+project is, how the game loop works, where things live, and the conventions to follow.
+
+## What this is
+
+`lone` is a small 2D arcade space shooter built with **Godot 4.7.1** (mobile renderer).
+It is a re-imagining of a 2019 JS arcade game ("raver games"). Port fidelity is not a
+goal: the game is being rebuilt step by step with idiomatic Godot nodes, prioritizing
+smooth, time-based visuals over the original fixed-tick rendering.
+
+- Engine: Godot 4.7.1 (features `4.7`, `Mobile`)
+- Main scene: `res://scenes/main.tscn`
+- Viewport: 480 x 720, stretch mode `canvas_items`, aspect `keep_width`
+- Window override at 2x (960 x 1440)
+- Everything is drawn from code; there are almost no editor-authored resources.
+
+## How to run / verify
+
+Godot binary used on this machine (adjust if different):
+
+```
+C:\Users\angelraver\Downloads\Godot_v4.7.1-stable_win64_console.exe
+```
+
+```powershell
+$godot = "C:\Users\angelraver\Downloads\Godot_v4.7.1-stable_win64_console.exe"
+
+# Run the game
+& $godot --path .
+
+# Open the editor
+& $godot --path . -e
+
+# Parse/type-check a script
+& $godot --headless --check-only --script "res://scripts/main.gd" --path .
+& $godot --headless --check-only --script "res://scripts/config.gd" --path .
+
+# Headless smoke test (loads main scene, drives ticks, quits)
+& $godot --headless --path . res://_t3.tscn
+```
+
+`_t3.tscn` / `_t3.gd` is a throwaway smoke harness: instantiate `main.tscn`, call
+`_handle_enter()` / `_on_tick()` manually, print state, then `get_tree().quit()`.
+Temporary `_*_check.gd` harnesses are created for verification and deleted afterward.
+
+Do not commit unless explicitly asked.
+
+## Controls
+
+Input actions are defined in `project.godot` (`[input]`), not in code:
+
+- Move: Arrow keys **or** WASD (`move_left` = Left/A, `move_right` = Right/D,
+  `move_up` = Up/W, `move_down` = Down/S)
+- Shoot: **X** (`shoot`)
+- Enter / pause: **Enter** (`start_pause`) — starts game, toggles pause in action,
+  advances level-complete / game-over screens
+
+Key events use `physical_keycode` (layout independent): A=65, D=68, W=87, S=83,
+X=88, Enter=4194309, arrows 4194319..4194322.
+
+## Scene tree (`scenes/main.tscn`)
+
+```
+Main (Node2D, script scripts/main.gd)
+├─ Background (Node2D)
+│  ├─ BG (ColorRect, black)
+│  ├─ Stars (Node2D)            # pooled Sprite2D stars, created at runtime
+│  └─ Jupiter (Sprite2D)        # scrolling background planet
+├─ World (Node2D)
+│  ├─ Enemies (Node2D)          # runtime AnimatedSprite2D enemies
+│  ├─ PlayerShots (Node2D)      # runtime AnimatedSprite2D
+│  ├─ EnemyShots (Node2D)       # runtime AnimatedSprite2D
+│  ├─ Explosions (Node2D)       # runtime AnimatedSprite2D, self-freeing
+│  └─ Hero (AnimatedSprite2D)   # the player ship
+├─ HUD (CanvasLayer)
+│  ├─ GameName (AnimatedSprite2D)  # title logo animation
+│  └─ Level, Lives, Kills, KillCount, CenterTop, CenterMid, CenterBottom,
+│     PressEnter, Copyr (Label)
+├─ Audio (Node)
+│  ├─ Start, Shoot1, Explosion1, Explosion2 (AudioStreamPlayer)
+├─ TickTimer (Timer)            # wait_time = GAME_SPEED = 0.045
+└─ TimeTimer (Timer)            # wait_time = 0.5
+```
+
+Hero and GameName are `AnimatedSprite2D` scene nodes. Everything else animated
+(enemies, both bullet types, explosions) is created at runtime as `AnimatedSprite2D`.
+Stars and Jupiter remain plain `Sprite2D`.
+
+## Scripts
+
+| File | Responsibility |
+| --- | --- |
+| `scripts/main.gd` | All game logic, state machine, spawning, movement, collisions, rendering setup |
+| `scripts/config.gd` | Global constants, limits, collision/random helpers (`C`) |
+| `scripts/enemy_defs.gd` | Single source of truth for enemy types (`E`) |
+| `scripts/levels.gd` | Declarative level waves and spawn index (`L`) |
+| `scripts/paths.gd` | Path registry/builders returning `Array[Vector3]` (`P`) |
+
+All are preloaded in `main.gd` as `C`, `P`, `L`, `E`.
+
+## Two clocks: logic tick vs continuous motion
+
+This is the most important architectural detail.
+
+1. **Logic tick** — `TickTimer` fires every `GAME_SPEED = 0.045` s (`_on_tick`).
+   Drives screen state transitions, spawning, collisions, hit resolution, HUD, and
+   level/game-over timing. `TimeTimer` fires every 0.5 s and advances `global_time`
+   (except during action while paused).
+2. **Continuous motion** — `_process(delta)` moves things in **pixels per second**:
+   stars, Jupiter, hero, enemies, and both bullet types. This is independent of the
+   tick, so movement is smooth.
+3. **Sprite animation** — `AnimatedSprite2D` nodes animate on their own internal
+   clock at `C.ANIM_FPS` (15 fps). There is no manual frame stepping anymore.
+
+Derived speeds in `config.gd` = original per-tick value / `GAME_SPEED`, e.g.
+`PLAYER_SPEED_PX = PLAYER_SPEED / GAME_SPEED`.
+
+`_process` outline:
+
+```gdscript
+if pause: return
+if screen in [title, levelStart, action]: _update_stars(delta)
+if screen == action:
+    _update_planet(delta)
+    _update_enemy_shots(delta)
+    _update_enemies(delta)
+    if not game_over:
+        _update_player_shots(delta)
+        _update_hero(delta)
+```
+
+Pausing (`pause == true`) stops `_process` and the timers. Because `AnimatedSprite2D`
+keeps animating on its own, `_set_anim_paused()` sets `speed_scale` to 0/1 on every
+`AnimatedSprite2D` found via `find_children()` when pause is toggled.
+
+## Screens / state machine
+
+`screen_name` holds one of: `title`, `levelStart`, `action`, `gameOver`,
+`levelCompleted`. `_on_tick` dispatches to `_title_screen`, `_level_start_screen`,
+`_action_screen`, `_game_over_screen`, `_level_completed_screen`.
+
+- **title**: animated logo, slow stars. Enter -> `levelStart` (`set_new_game = true`).
+- **levelStart**: shows "LEVEL n / GET READY!". After 3.0 s of `global_time` ->
+  `action` (times reset to 0). `_new_game()` builds level + spawn index on first tick.
+- **action**: collisions, HUD, spawning, free/cleanup. Hero has 1 life; on hit it
+  explodes and is hidden, `lives` -> 0. When `global_time - mark_time == 5.0` after
+  death -> `gameOver`. When `global_time > level.time` and no enemies remain ->
+  `levelCompleted`. Enter toggles pause.
+- **gameOver**: shows text; Enter -> `title`.
+- **levelCompleted**: shows kills/accuracy; Enter -> next level (wraps 1..4) or title.
+
+`global_time` step size is 0.5 s. `L.time_key(t) = round(t * 2)` converts a time to an
+integer bucket used to look up spawns.
+
+## Coordinate conventions
+
+- Origin is top-left. All sprites use `centered = false`; positions are top-left and
+  collision rects use `(x, y, w, h)` directly.
+- z-order: background 0/1, hero and enemies 20, explosions 30, HUD via CanvasLayer.
+- `C.BLOCK_UNITY = 10` is the grid unit. `C.ENEMY_SIZE = 40`, hero 40x40.
+
+## Enemies (data-driven)
+
+`enemy_defs.gd` maps `type -> {texture, frames, w, h, hp, speed, shoot, path}` plus
+optional `shoot_every_x` (boss) and optional `anim_fps`. `frames` = number of vertical
+slices in the PNG strip. `E.get_def(type)` returns a deep copy.
+
+Registered types: `topLeftTrain` (2), `topDownRandom` (2), `topRightTrain` (2),
+`zigZagDown1/2` (2), `pathAngular`/`pathAngular2` (4), `randomLeftToRight`/
+`randomRightToLeft` (18), `boss1` (1 frame, 120x85). Only `boss1` has `shoot: true`.
+
+### Add a new enemy
+
+1. Put a **vertical strip** PNG in `assets/images/` (frame width = texture width,
+   frame height = texture height / frames).
+2. Add an entry in `enemy_defs.gd`:
+   ```gdscript
+   "enemyNew": {
+       "type": "enemyNew",
+       "texture": "res://assets/images/enemyNew.png",
+       "frames": 3,
+       "w": C.ENEMY_SIZE, "h": C.ENEMY_SIZE,
+       "hp": 1, "speed": C.ENEMY_SPEED,
+       "shoot": false,
+       "path": "top_down",
+       # "anim_fps": 22.0,  # optional override of C.ANIM_FPS
+   },
+   ```
+3. Reference `"enemyNew"` from a wave in `levels.gd` (see below).
+
+No editor resource work is needed; `SpriteFrames` are built at runtime from the strip.
+
+## Sprite / animation system
+
+`main.gd` builds shared `SpriteFrames` once in `_load_assets`:
+
+- `_make_sprite_frames(tex, frames, fps = C.ANIM_FPS, loop = true)` creates the
+  `"move"` animation and one `AtlasTexture` per vertical slice. It warns if
+  `tex.height % frames != 0`. `frames == 1` uses the whole texture (boss).
+- `_make_animated(sprite_frames, pos, z)` creates an `AnimatedSprite2D`
+  (`centered = false`, `play("move")`).
+- Shared per-type `SpriteFrames` live in `enemy_tex_cache` (enemies) and
+  `sf_hero`/`sf_shoot`/`sf_shoot2`/`sf_explosion`/`sf_title`.
+- `sf_explosion` is `loop = false`; `_spawn_explosion` connects
+  `animation_finished` to `_on_explosion_finished()`, which `queue_free()`s the node.
+  Explosions are not stored in an array.
+
+Sprite strips currently in use: `shipHero.png` (6 frames), `gamename.png` (3),
+`explosion1.png` (5), `shoot.png` (2), `shoot2.png` (2), plus enemy strips.
+Several other images exist but are not wired yet (`enemy3`, `enemy23-28`,
+`enemy5-3`, `enemy6-4`, `enemy8-28`, `boss22-24`, `boos25`, `blackhole`,
+`explosion0`).
+
+## Levels
+
+`levels.gd` declares 4 levels, each `{time, enemys}`. Waves are appended with:
+
+```gdscript
+train(time_start, time_gap, units, enemy_type, x, y, loops, path_override = "")
+```
+
+`x`/`y` may be `null` for random placement (see `_spawn_y`). `loops` is how many
+off-screen passes before the enemy is freed. `build_spawn_index` groups entries by
+`L.time_key(spawnAt)`. Level 4 adds `boss()` at t=0. To add a wave, append a `train(...)`
+to the desired level's array.
+
+## Paths
+
+`paths.gd` returns `Array[Vector3]` where `Vector3(x, y, r_degrees)`;
+`r = NAN` means "no rotation". `P.build_path(name, ctx)` looks the name up in
+`path_registry()`. `ctx = {x, y, w, h, s, type}` (`s` = enemy speed).
+
+Registry names: `right_curve_down_left`, `left_curve_up_right`, `top_down`,
+`top_down_random`, `zigzag_down_right`, `zigzag_down_left`, `angular_left`,
+`angular_right`, `left_to_right`, `right_to_left`, `boss1`. To add one, write a
+`static func path_x(ctx) -> Array[Vector3]` and register it in `path_registry()`.
+
+## Movement and lifetime details
+
+- **Hero**: `_update_hero` moves at `PLAYER_SPEED_PX`, clamped by
+  `C.top_limit/left_limit/right_limit/bottom_limit`. Diagonal up banking sets
+  `rotation_degrees = ±5` and `scale.x = 0.92`.
+- **Enemies**: `_update_enemies` advances a fractional path index
+  `path_f += delta / GAME_SPEED` (one path point per original tick), samples with
+  `_sample_path` (linear position + `lerp_angle` rotation), sets `node.position` and
+  `node.rotation_degrees`, then loops the path while on screen. Off-screen frames are
+  counted; when `current_loop >= loops` the enemy is freed.
+- **Enemy shooting**: only when `shoot` is true. Uses an x-bucket
+  `floor(x / shoot_every_x)`; when the bucket changes it fires toward the hero.
+- **Player shots**: move up at `SHOOT_SPEED_PX`, freed at `y < 0`.
+- **Enemy shots**: spawn with a normalized direction toward the hero, move at
+  `ENEMY_SHOOT_SPEED_PX`, freed when far off-screen.
+- **Collisions** (`_check_collisions`): enemy vs player shot (`kill_count++`, mark
+  `hit`), enemy vs hero, enemy shot vs hero. On enemy death, spawn explosion, play
+  sound, free. `hits` accumulate until `hp`.
+- **Stars**: `_update_stars` scrolls row strings at px/s (slow on title, fast
+  otherwise), spawns rows by distance (`STAR_LINE_SPACING`) and recycles pooled
+  `Sprite2D`s at sub-pixel positions.
+- **Jupiter**: background `Sprite2D` scrolling down at `JUPITER_SPEED_PX`.
+
+## Key constants (`config.gd`)
+
+```
+BLOCK_UNITY = 10        GAME_WIDTH = 480       GAME_HEIGHT = 720
+GAME_SPEED = 0.045      ENEMY_SPEED = 6        PLAYER_SPEED = 5
+SHOOT_SPEED = 20        ENEMY_SHOOT_SPEED = 10 ENEMY_SIZE = 40
+HERO_W = HERO_H = 40    JUPITER_SPEED = 1.5    ANIM_FPS = 15
+STAR_SPEED_SLOW = 45    STAR_SPEED_FAST = 110  STAR_LINE_SPACING = 100
+# derived px/s: PLAYER_SPEED_PX, SHOOT_SPEED_PX, ENEMY_SHOOT_SPEED_PX, JUPITER_SPEED_PX
+```
+
+Helpers: `rects_collide`, `top_limit`, `right_limit`, `bottom_limit`, `left_limit`,
+`randi_limit`.
+
+## Gotchas / conventions
+
+- `AnimatedSprite2D` is **not** a `Sprite2D`. Use `AnimatedSprite2D` (or `Node2D`) for
+  typed variables that point at animated nodes; a `Sprite2D` annotation will fail at
+  runtime.
+- Keep `centered = false`; collisions and spawn positions assume top-left.
+- Motion belongs in `_process` in px/s; spawning/collisions/state changes belong in
+  `_on_tick`. Don't reintroduce manual frame stepping.
+- Shared `SpriteFrames` resources are safe to reuse across instances.
+- Deleting nodes that are still referenced in `shoots`/`enemys`/`enemy_shoots`
+  arrays requires removing the matching dict entry (see `_free_*` helpers).
+- `_clear_world()` frees all runtime nodes and clears the arrays (title/restart).
+- `.godot/` is generated; ignore it. Stray `.DS_Store` files exist and are noise.
+- No tests framework; verify with `--check-only` and headless harness scenes.
+
+## Fast file map
+
+- Entry point / everything gameplay: `scripts/main.gd`
+- Tunables & math helpers: `scripts/config.gd`
+- Enemy catalog: `scripts/enemy_defs.gd`
+- Waves/levels: `scripts/levels.gd`
+- Motion paths: `scripts/paths.gd`
+- Scene: `scenes/main.tscn`
+- Smoke harness: `_t3.gd` / `_t3.tscn`
+- Art: `assets/images/` (vertical strips), Fonts: `assets/fonts/`,
+  Audio: `assets/sounds/`
