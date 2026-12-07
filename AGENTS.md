@@ -237,6 +237,12 @@ Registry names: `right_curve_down_left`, `left_curve_up_right`, `top_down`,
 `angular_right`, `left_to_right`, `right_to_left`, `boss1`. To add one, write a
 `static func path_x(ctx) -> Array[Vector3]` and register it in `path_registry()`.
 
+`right_curve_down_left` / `left_curve_up_right` are the train hairpins: a straight
+run, a tangent semicircular 180° turn, then a straight return. They are sampled at
+~`s` spacing along the whole path (`_train_hairpin` / `_append_straight`), so speed
+stays constant through the turn. Geometry is tunable via `C.TRAIN_RUN` and
+`C.TRAIN_TURN_RADIUS` (return lane offset = `2 * radius`).
+
 ## Movement and lifetime details
 
 - **Hero**: `_update_hero` moves at `PLAYER_SPEED_PX`, clamped by

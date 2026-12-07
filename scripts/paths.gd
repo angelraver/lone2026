@@ -108,49 +108,49 @@ static func path_zigzag_down_left(ctx: Dictionary) -> Array[Vector3]:
 			positions.append(pos)
 	return positions
 
-static func path_right_then_curve_to_down_then_to_left(ctx: Dictionary) -> Array[Vector3]:
+# Train hairpin: straight run, smooth tangent 180-degree turn, straight return.
+# dir = +1 moves right, turns down and returns left; dir = -1 is the mirror
+# (moves left, turns up and returns right). Points are sampled at ~speed spacing
+# along the travel path so the enemy keeps a constant speed through the curve.
+static func _train_hairpin(ctx: Dictionary, dir: int) -> Array[Vector3]:
 	var positions: Array[Vector3] = []
-	var ex: float = ctx.x
-	var ey: float = ctx.y
-	var speed: float = float(ctx.get("s", C.ENEMY_SPEED))
-	var i := 0.0
-	while i < C.GAME_WIDTH - (C.GAME_WIDTH / 10.0):
-		ex = ex + speed
-		positions.append(Vector3(ex, ey, 90.0))
-		i = i + speed
-	var curve = build_curve("12-3-6", ex, ey, C.BLOCK_UNITY)
-	for pos in curve:
-		ex = pos.x
-		ey = pos.y
-		positions.append(pos)
-	i = 0.0
-	while i < C.GAME_WIDTH - (C.GAME_WIDTH / 10.0):
-		ex = ex - speed
-		positions.append(Vector3(ex, ey, 270.0))
-		i = i + speed
+	var spacing := maxf(1.0, float(ctx.get("s", C.ENEMY_SPEED)))
+	var s := float(dir)
+	var x := float(ctx.x)
+	var y := float(ctx.y)
+	var run := C.TRAIN_RUN
+	var radius := C.TRAIN_TURN_RADIUS
+
+	var h0 := 90.0 * s
+	var out_end := _append_straight(positions, Vector2(x, y), Vector2(s, 0.0), run, h0, spacing)
+
+	var center := out_end + radius * Vector2(cos(deg_to_rad(h0)), sin(deg_to_rad(h0)))
+	var steps := maxi(1, int(round(PI * radius / spacing)))
+	for i in range(1, steps + 1):
+		var h := h0 + 180.0 * float(i) / float(steps)
+		var rad := deg_to_rad(h)
+		var pos := center - radius * Vector2(cos(rad), sin(rad))
+		positions.append(Vector3(pos.x, pos.y, h))
+
+	var h1 := h0 + 180.0
+	var arc_end := center - radius * Vector2(cos(deg_to_rad(h1)), sin(deg_to_rad(h1)))
+	var in_dir := Vector2(sin(deg_to_rad(h1)), -cos(deg_to_rad(h1)))
+	_append_straight(positions, arc_end, in_dir, run, h1, spacing)
 	return positions
 
+static func _append_straight(positions: Array[Vector3], from: Vector2, dir: Vector2, length: float, rot: float, spacing: float) -> Vector2:
+	var steps := maxi(1, int(round(length / spacing)))
+	var step := length / float(steps)
+	for i in range(1, steps + 1):
+		var p := from + dir * (step * float(i))
+		positions.append(Vector3(p.x, p.y, rot))
+	return from + dir * length
+
+static func path_right_then_curve_to_down_then_to_left(ctx: Dictionary) -> Array[Vector3]:
+	return _train_hairpin(ctx, 1)
+
 static func path_left_then_curve_to_up_then_to_right(ctx: Dictionary) -> Array[Vector3]:
-	var positions: Array[Vector3] = []
-	var ex: float = ctx.x
-	var ey: float = ctx.y
-	var speed: float = float(ctx.get("s", C.ENEMY_SPEED))
-	var i := 0.0
-	while i < C.GAME_WIDTH - (C.GAME_WIDTH / 10.0):
-		ex = ex - speed
-		positions.append(Vector3(ex, ey, 270.0))
-		i = i + speed
-	var curve = build_curve("6-9-12", ex, ey, C.BLOCK_UNITY)
-	for pos in curve:
-		ex = pos.x
-		ey = pos.y
-		positions.append(pos)
-	i = 0.0
-	while i < C.GAME_WIDTH - (C.GAME_WIDTH / 10.0):
-		ex = ex + speed
-		positions.append(Vector3(ex, ey, 90.0))
-		i = i + speed
-	return positions
+	return _train_hairpin(ctx, -1)
 
 static func path_top_down(ctx: Dictionary) -> Array[Vector3]:
 	var positions: Array[Vector3] = []

@@ -28,6 +28,12 @@ const ENEMY_SHOOT_SPEED_PX := ENEMY_SHOOT_SPEED / GAME_SPEED
 const JUPITER_SPEED := 1.5
 const JUPITER_SPEED_PX := JUPITER_SPEED / GAME_SPEED
 
+# Train hairpin geometry (see paths.gd). Semicircular turn of this radius,
+# so the return lane sits TRAIN_TURN_RADIUS * 2 pixels from the outbound lane.
+# TRAIN_RUN leaves room for the arc radius plus the sprite at the screen edge.
+const TRAIN_TURN_RADIUS := 40.0
+const TRAIN_RUN := GAME_WIDTH - TRAIN_TURN_RADIUS - ENEMY_SIZE
+
 # Sprite frame animation rate, shared by all animated sprites (independent of movement)
 const ANIM_FPS := 15.0
 
