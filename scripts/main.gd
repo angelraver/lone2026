@@ -107,7 +107,7 @@ func _load_assets() -> void:
 			"frames": int(d.frames),
 			"w": int(d.w),
 			"h": int(d.h),
-			"hp": int(d.get("hp", 2)),
+			"hp": int(d.get("hp", 1)),
 			"speed": float(d.speed),
 			"shoot": bool(d.get("shoot", false)),
 			"shoot_every_x": int(d.get("shoot_every_x", 14)),

@@ -1,101 +1,101 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene format=3 uid="uid://dbnido5wj346g"]
 
-[ext_resource type="Script" path="res://scripts/main.gd" id="1"]
-[ext_resource type="AudioStream" path="res://assets/sounds/start.mp3" id="2"]
-[ext_resource type="AudioStream" path="res://assets/sounds/shoot1.mp3" id="3"]
-[ext_resource type="AudioStream" path="res://assets/sounds/explosion1.mp3" id="4"]
-[ext_resource type="AudioStream" path="res://assets/sounds/explosion2.mp3" id="5"]
-[ext_resource type="Texture2D" path="res://assets/images/jupiter.png" id="6"]
+[ext_resource type="Script" uid="uid://bu4h475s255uj" path="res://scripts/main.gd" id="1"]
+[ext_resource type="AudioStream" uid="uid://dg2kq8skguhak" path="res://assets/sounds/start.mp3" id="2"]
+[ext_resource type="AudioStream" uid="uid://dvw1tu7pf4b0p" path="res://assets/sounds/shoot1.mp3" id="3"]
+[ext_resource type="AudioStream" uid="uid://b6gs7wants7gc" path="res://assets/sounds/explosion1.mp3" id="4"]
+[ext_resource type="AudioStream" uid="uid://ccog8se3eln33" path="res://assets/sounds/explosion2.mp3" id="5"]
+[ext_resource type="Texture2D" uid="uid://cv6vqwcctxqj4" path="res://assets/images/jupiter.png" id="6"]
 
-[node name="Main" type="Node2D"]
+[node name="Main" type="Node2D" unique_id=2055792451]
 script = ExtResource("1")
+metadata/_edit_vertical_guides_ = [479.0, 1.0]
+metadata/_edit_horizontal_guides_ = [-1.0, 721.0]
 
-[node name="Background" type="Node2D" parent="."]
+[node name="Background" type="Node2D" parent="." unique_id=1489123960]
 
-[node name="BG" type="ColorRect" parent="Background"]
+[node name="BG" type="ColorRect" parent="Background" unique_id=536041565]
 z_index = -10
 offset_right = 480.0
 offset_bottom = 720.0
 color = Color(0, 0, 0, 1)
 
-[node name="Stars" type="Node2D" parent="Background"]
+[node name="Stars" type="Node2D" parent="Background" unique_id=914938934]
 
-[node name="Jupiter" type="Sprite2D" parent="Background"]
+[node name="Jupiter" type="Sprite2D" parent="Background" unique_id=722695571]
 texture = ExtResource("6")
 centered = false
 
-[node name="World" type="Node2D" parent="."]
+[node name="World" type="Node2D" parent="." unique_id=1955384423]
 
-[node name="Enemies" type="Node2D" parent="World"]
+[node name="Enemies" type="Node2D" parent="World" unique_id=986936168]
 
-[node name="PlayerShots" type="Node2D" parent="World"]
+[node name="PlayerShots" type="Node2D" parent="World" unique_id=1928096125]
 
-[node name="EnemyShots" type="Node2D" parent="World"]
+[node name="EnemyShots" type="Node2D" parent="World" unique_id=31645810]
 
-[node name="Explosions" type="Node2D" parent="World"]
+[node name="Explosions" type="Node2D" parent="World" unique_id=780263210]
 
-[node name="Hero" type="Sprite2D" parent="World"]
+[node name="Hero" type="Sprite2D" parent="World" unique_id=752435956]
 centered = false
 
-[node name="HUD" type="CanvasLayer" parent="."]
+[node name="HUD" type="CanvasLayer" parent="." unique_id=1995749498]
 
-[node name="GameName" type="Sprite2D" parent="HUD"]
+[node name="GameName" type="Sprite2D" parent="HUD" unique_id=608524641]
 centered = false
 
-[node name="Level" type="Label" parent="HUD"]
+[node name="Level" type="Label" parent="HUD" unique_id=2047475161]
 offset_right = 100.0
 offset_bottom = 24.0
 
-[node name="Lives" type="Label" parent="HUD"]
+[node name="Lives" type="Label" parent="HUD" unique_id=1661460337]
 offset_right = 100.0
 offset_bottom = 24.0
 
-[node name="Kills" type="Label" parent="HUD"]
+[node name="Kills" type="Label" parent="HUD" unique_id=1704283864]
 offset_right = 100.0
 offset_bottom = 24.0
 
-[node name="KillCount" type="Label" parent="HUD"]
+[node name="KillCount" type="Label" parent="HUD" unique_id=1925912884]
 offset_right = 100.0
 offset_bottom = 24.0
 
-[node name="CenterTop" type="Label" parent="HUD"]
+[node name="CenterTop" type="Label" parent="HUD" unique_id=797569143]
 offset_right = 480.0
 offset_bottom = 30.0
 
-[node name="CenterMid" type="Label" parent="HUD"]
+[node name="CenterMid" type="Label" parent="HUD" unique_id=1029054621]
 offset_right = 480.0
 offset_bottom = 30.0
 
-[node name="CenterBottom" type="Label" parent="HUD"]
+[node name="CenterBottom" type="Label" parent="HUD" unique_id=31913733]
 offset_right = 480.0
 offset_bottom = 40.0
 
-[node name="PressEnter" type="Label" parent="HUD"]
+[node name="PressEnter" type="Label" parent="HUD" unique_id=1909018172]
 offset_right = 480.0
 offset_bottom = 30.0
 
-[node name="Copyr" type="Label" parent="HUD"]
+[node name="Copyr" type="Label" parent="HUD" unique_id=755404817]
 offset_right = 480.0
 offset_bottom = 20.0
 
-[node name="Audio" type="Node" parent="."]
+[node name="Audio" type="Node" parent="." unique_id=826490328]
 
-[node name="Start" type="AudioStreamPlayer" parent="Audio"]
+[node name="Start" type="AudioStreamPlayer" parent="Audio" unique_id=911715569]
 stream = ExtResource("2")
 
-[node name="Shoot1" type="AudioStreamPlayer" parent="Audio"]
+[node name="Shoot1" type="AudioStreamPlayer" parent="Audio" unique_id=1126071250]
 stream = ExtResource("3")
 
-[node name="Explosion1" type="AudioStreamPlayer" parent="Audio"]
+[node name="Explosion1" type="AudioStreamPlayer" parent="Audio" unique_id=125489953]
 stream = ExtResource("4")
 
-[node name="Explosion2" type="AudioStreamPlayer" parent="Audio"]
+[node name="Explosion2" type="AudioStreamPlayer" parent="Audio" unique_id=366529808]
 stream = ExtResource("5")
 
-[node name="TickTimer" type="Timer" parent="."]
+[node name="TickTimer" type="Timer" parent="." unique_id=1116098320]
 wait_time = 0.045
-autostart = false
 
-[node name="TimeTimer" type="Timer" parent="."]
+[node name="TimeTimer" type="Timer" parent="." unique_id=707527585]
 wait_time = 0.5
-autostart = false

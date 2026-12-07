@@ -41,7 +41,7 @@ static func train(time_start: float, time_gap: float, units: int, enemy_type: St
 			"x": ex,
 			"y": ey,
 			"s": float(def.get("speed", C.ENEMY_SPEED)),
-			"hp": int(def.get("hp", 2)),
+			"hp": int(def.get("hp", 1)),
 			"loops": loops,
 			"spawned": false,
 		})
@@ -59,7 +59,7 @@ static func boss() -> Dictionary:
 		"x": 0.0,
 		"y": float(C.BLOCK_UNITY * 10),
 		"s": float(def.get("speed", 12)),
-		"hp": int(def.get("hp", 2)),
+		"hp": int(def.get("hp", 1)),
 		"loops": 1,
 		"spawned": false,
 	}
