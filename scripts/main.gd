@@ -55,6 +55,7 @@ var explosions: Array = []
 var star_lines: Array = []
 var star_pool: Array[Sprite2D] = []
 var star_scroll_accum: float = 0.0
+var anim_accum: float = 0.0
 
 var hero_hit: bool = false
 var hero_frame: int = 0
@@ -102,6 +103,33 @@ func _process(delta: float) -> void:
 		if not game_over:
 			_update_player_shots(delta)
 			_update_hero(delta)
+	if screen_name in ["title", "levelStart", "action"]:
+		_advance_animation(delta)
+
+func _advance_animation(delta: float) -> void:
+	anim_accum += delta
+	while anim_accum >= C.ANIM_FRAME_TIME:
+		anim_accum -= C.ANIM_FRAME_TIME
+		_step_frames()
+
+func _step_frames() -> void:
+	match screen_name:
+		"title":
+			lbl_game_name.frame = (lbl_game_name.frame + 1) % 3
+		"action":
+			if not game_over and hero.visible:
+				hero.frame = hero_frame
+				hero_frame = (hero_frame + 1) % HERO_FRAME_TOTAL
+			for s in shoots:
+				s.frame = (int(s.frame) + 1) % int(s.total_frames)
+				(s.node as Sprite2D).frame = int(s.frame)
+			for s in enemy_shoots:
+				s.frame = (int(s.frame) + 1) % int(s.total_frames)
+				(s.node as Sprite2D).frame = int(s.frame)
+			for e in enemys:
+				e.frame = (int(e.frame) + 1) % max(1, int(e.total_frames))
+				(e.node as Sprite2D).frame = int(e.frame)
+			_advance_explosions()
 
 func _load_assets() -> void:
 	tex_star = load("res://assets/images/star.png")
@@ -381,7 +409,7 @@ func _handle_enter() -> void:
 # -------------------------
 
 func _title_screen() -> void:
-	lbl_game_name.frame = (lbl_game_name.frame + 1) % 3
+	pass
 
 func _level_start_screen() -> void:
 	if set_new_game:
@@ -410,7 +438,6 @@ func _action_screen() -> void:
 	_show_action_hud()
 	_draw_enemy_shoots()
 	_draw_enemys()
-	_draw_explosions()
 
 	if not game_over:
 		_draw_shoots()
@@ -500,9 +527,6 @@ func _update_hero(delta: float) -> void:
 	hero.position += Vector2(move_x, move_y)
 
 func _draw_hero() -> void:
-	hero.frame = hero_frame
-	hero_frame = (hero_frame + 1) % HERO_FRAME_TOTAL
-
 	if hero_hit:
 		if lives > 0:
 			lives -= 1
@@ -539,9 +563,6 @@ func _draw_shoots() -> void:
 		var s = shoots[i]
 		if s.hit:
 			_free_shot(i)
-			continue
-		s.frame = (int(s.frame) + 1) % int(s.total_frames)
-		(s.node as Sprite2D).frame = int(s.frame)
 
 func _update_player_shots(delta: float) -> void:
 	for i in range(shoots.size() - 1, -1, -1):
@@ -717,9 +738,6 @@ func _draw_enemys() -> void:
 				e.last_shot_bucket = bucket
 				_spawn_enemy_shoot(e)
 
-		e.frame = (int(e.frame) + 1) % max(1, int(e.total_frames))
-		(e.node as Sprite2D).frame = int(e.frame)
-
 func _update_enemies(delta: float) -> void:
 	var step := delta / C.GAME_SPEED
 	for i in range(enemys.size() - 1, -1, -1):
@@ -802,9 +820,6 @@ func _draw_enemy_shoots() -> void:
 		var s = enemy_shoots[i]
 		if bool(s.hit):
 			_free_enemy_shot(i)
-			continue
-		s.frame = (int(s.frame) + 1) % int(s.total_frames)
-		(s.node as Sprite2D).frame = int(s.frame)
 
 func _update_enemy_shots(delta: float) -> void:
 	var step := C.ENEMY_SHOOT_SPEED_PX * delta
@@ -841,7 +856,7 @@ func _spawn_explosion(pos: Vector2, size: Vector2) -> void:
 		"current_loop": 0,
 	})
 
-func _draw_explosions() -> void:
+func _advance_explosions() -> void:
 	for i in range(explosions.size() - 1, -1, -1):
 		var ex = explosions[i]
 		if int(ex.current_loop) < int(ex.loops):
