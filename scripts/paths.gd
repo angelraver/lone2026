@@ -198,23 +198,6 @@ static func path_linear(origin: Dictionary, target: Dictionary, speed: float) ->
 		count_series += 1.0
 	return positions
 
-static func path_linear_segment(origin: Dictionary, target: Dictionary, speed: float) -> Array[Vector3]:
-	var distance_x: float = target.x - origin.x
-	var distance_y: float = target.y - origin.y
-	var y_steps: int = int(round(abs(distance_y) / speed))
-	var x_speed: float = 0.0
-	if y_steps != 0:
-		x_speed = distance_x / y_steps
-	var positions: Array[Vector3] = []
-	var y: float = origin.y
-	var x: float = origin.x
-	var r: float = float(target.get("r", 0.0))
-	for i in range(y_steps):
-		y = y + speed
-		x = x + x_speed
-		positions.append(Vector3(x, y, r))
-	return positions
-
 static func path_linear_segment_h(origin: Dictionary, target: Dictionary, speed: float) -> Array[Vector3]:
 	var distance_x: float = target.x - origin.x
 	var distance_y: float = target.y - origin.y
@@ -254,23 +237,47 @@ static func path_boss1(ctx: Dictionary) -> Array[Vector3]:
 	steps.append_array(to_up)
 	return steps
 
+# Angular bounce: a 45-degree descent that reflects off a side border with an
+# equal, opposite angle, then keeps falling to the bottom. start_dir = -1 starts
+# down-left (bounces off the left border); +1 starts down-right (right border).
+# The corner is chamfered so the direction/rotation change reads as a smooth turn.
+static func _angular_bounce(ctx: Dictionary, start_dir: int) -> Array[Vector3]:
+	var positions: Array[Vector3] = []
+	var spacing := maxf(1.0, float(ctx.get("s", C.ENEMY_SPEED)))
+	var w := float(ctx.get("w", C.ENEMY_SIZE))
+	var x := float(ctx.x)
+	var y := float(ctx.y)
+	var down_left := Vector2(-1.0, 1.0).normalized()
+	var down_right := Vector2(1.0, 1.0).normalized()
+	var dir := down_left if start_dir < 0 else down_right
+	var rot := 45.0 if start_dir < 0 else 315.0
+	var dir2 := down_right if start_dir < 0 else down_left
+	var rot2 := 315.0 if start_dir < 0 else 45.0
+	var border_x := 0.0 if start_dir < 0 else float(C.GAME_WIDTH) - w
+	var leg1 := absf(border_x - x) / absf(dir.x)
+	var bounce := _append_straight(positions, Vector2(x, y), dir, leg1, rot, spacing)
+	# Snap exactly to the border to avoid a visible gap/overshoot.
+	bounce.x = border_x
+	if not positions.is_empty():
+		positions[positions.size() - 1].x = border_x
+		positions[positions.size() - 1].z = rot
+	# Chamfer: go straight down at the wall, then ease into the reflected direction.
+	var turn := spacing
+	var mid := Vector2(border_x, bounce.y + turn)
+	var r_mid := rad_to_deg(lerp_angle(deg_to_rad(rot), deg_to_rad(rot2), 0.5))
+	positions.append(Vector3(mid.x, mid.y, r_mid))
+	var after := Vector2(border_x + dir2.x * turn, mid.y + dir2.y * turn)
+	after.x = clampf(after.x, 0.0, float(C.GAME_WIDTH) - w)
+	positions.append(Vector3(after.x, after.y, rot2))
+	var leg2 := maxf(0.0, (float(C.GAME_HEIGHT) - after.y) / dir2.y)
+	_append_straight(positions, after, dir2, leg2, rot2, spacing)
+	return positions
+
 static func path_angular_left(ctx: Dictionary) -> Array[Vector3]:
-	# shape: <
-	var step1 = path_linear_segment(ctx, {"x": 0.0, "y": float(C.GAME_HEIGHT) / 2.0, "r": 45.0}, C.ENEMY_SPEED)
-	var step2 = path_linear_segment({"x": step1[step1.size() - 1].x, "y": step1[step1.size() - 1].y}, {"x": float(C.GAME_WIDTH), "y": float(C.GAME_HEIGHT), "r": 315.0}, C.ENEMY_SPEED)
-	var out: Array[Vector3] = []
-	out.append_array(step1)
-	out.append_array(step2)
-	return out
+	return _angular_bounce(ctx, -1)
 
 static func path_angular_right(ctx: Dictionary) -> Array[Vector3]:
-	# shape: >
-	var step1 = path_linear_segment(ctx, {"x": float(C.GAME_WIDTH - C.ENEMY_SIZE), "y": float(C.GAME_HEIGHT) / 2.0, "r": 315.0}, C.ENEMY_SPEED)
-	var step2 = path_linear_segment({"x": step1[step1.size() - 1].x, "y": step1[step1.size() - 1].y}, {"x": 0.0, "y": float(C.GAME_HEIGHT), "r": 45.0}, C.ENEMY_SPEED)
-	var out: Array[Vector3] = []
-	out.append_array(step1)
-	out.append_array(step2)
-	return out
+	return _angular_bounce(ctx, 1)
 
 static func path_left_to_right(ctx: Dictionary) -> Array[Vector3]:
 	var target_y := float(C.randi_limit(max(1, int(C.GAME_HEIGHT / 2.0))))

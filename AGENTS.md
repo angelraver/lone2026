@@ -243,6 +243,10 @@ run, a tangent semicircular 180° turn, then a straight return. They are sampled
 stays constant through the turn. Geometry is tunable via `C.TRAIN_RUN` and
 `C.TRAIN_TURN_RADIUS` (return lane offset = `2 * radius`).
 
+`angular_left` / `angular_right` are 45° descents that reflect off the left/right
+screen border with an equal, opposite angle, then continue to the bottom
+(`_angular_bounce`, also sampled with `_append_straight`).
+
 ## Movement and lifetime details
 
 - **Hero**: `_update_hero` moves at `PLAYER_SPEED_PX`, clamped by
