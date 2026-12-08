@@ -1,0 +1,113 @@
+﻿{
+  "topLeftTrain": {
+    "type": "topLeftTrain",
+    "texture": "enemy1-2.png",
+    "frames": 2,
+    "w": 40,
+    "h": 40,
+    "hp": 1,
+    "speed": 6,
+    "shoot": false,
+    "path": "right_curve_down_left"
+  },
+  "topDownRandom": {
+    "type": "topDownRandom",
+    "texture": "enemy4-2.png",
+    "frames": 2,
+    "w": 40,
+    "h": 40,
+    "hp": 1,
+    "speed": 6,
+    "shoot": false,
+    "path": "top_down_random"
+  },
+  "topRightTrain": {
+    "type": "topRightTrain",
+    "texture": "enemy1-2.png",
+    "frames": 2,
+    "w": 40,
+    "h": 40,
+    "hp": 1,
+    "speed": 6,
+    "shoot": false,
+    "path": "left_curve_up_right"
+  },
+  "zigZagDown1": {
+    "type": "zigZagDown1",
+    "texture": "enemy1-2.png",
+    "frames": 2,
+    "w": 40,
+    "h": 40,
+    "hp": 1,
+    "speed": 6,
+    "shoot": false,
+    "path": "zigzag_down_right"
+  },
+  "zigZagDown2": {
+    "type": "zigZagDown2",
+    "texture": "enemy1-2.png",
+    "frames": 2,
+    "w": 40,
+    "h": 40,
+    "hp": 1,
+    "speed": 6,
+    "shoot": false,
+    "path": "zigzag_down_left"
+  },
+  "pathAngular": {
+    "type": "pathAngular",
+    "texture": "enemy2-4.png",
+    "frames": 4,
+    "w": 40,
+    "h": 40,
+    "hp": 1,
+    "speed": 6,
+    "shoot": false,
+    "path": "angular_left"
+  },
+  "pathAngular2": {
+    "type": "pathAngular2",
+    "texture": "enemy2-4.png",
+    "frames": 4,
+    "w": 40,
+    "h": 40,
+    "hp": 1,
+    "speed": 6,
+    "shoot": false,
+    "path": "angular_right"
+  },
+  "randomLeftToRight": {
+    "type": "randomLeftToRight",
+    "texture": "enemy7-18.png",
+    "frames": 18,
+    "w": 40,
+    "h": 40,
+    "hp": 1,
+    "speed": 6,
+    "shoot": false,
+    "path": "left_to_right"
+  },
+  "randomRightToLeft": {
+    "type": "randomRightToLeft",
+    "texture": "enemy7-18.png",
+    "frames": 18,
+    "w": 40,
+    "h": 40,
+    "hp": 1,
+    "speed": 6,
+    "shoot": false,
+    "path": "right_to_left"
+  },
+  "boss1": {
+    "type": "boss1",
+    "texture": "boss1-1.png",
+    "frames": 1,
+    "w": 120,
+    "h": 85,
+    "hp": 1,
+    "speed": 12,
+    "shoot": true,
+    "shoot_every_x": 14,
+    "path": "boss1"
+  }
+}

@@ -127,7 +127,7 @@ func _load_assets() -> void:
 	for t in defs.keys():
 		var d: Dictionary = defs[t]
 		enemy_tex_cache[t] = {
-			"sprite_frames": _make_sprite_frames(load(d.texture), int(d.frames), float(d.get("anim_fps", C.ANIM_FPS))),
+			"sprite_frames": _make_sprite_frames(load(E.texture_path(d)), int(d.frames), float(d.get("anim_fps", C.ANIM_FPS))),
 			"w": int(d.w),
 			"h": int(d.h),
 			"hp": int(d.get("hp", 1)),

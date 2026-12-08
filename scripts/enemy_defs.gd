@@ -2,124 +2,31 @@ extends RefCounted
 class_name EnemyDefs
 
 const C = preload("res://scripts/config.gd")
+const DATA_PATH := "res://data/enemies.json"
+const ASSETS_IMAGES_PATH := "res://assets/images/"
 
-# Single source of truth for enemies. To add a new enemy:
+static var _defs_cache: Dictionary = {}
+
+# Single source of truth for enemies lives in data/enemies.json.
+# To add a new enemy:
 # 1) add its texture to assets/images
-# 2) add an entry here (type -> texture/frames/size/hp/speed/path/shoot)
+# 2) add an entry in data/enemies.json (type -> texture/frames/size/hp/speed/path/shoot)
 static func get_def(type: String) -> Dictionary:
 	return defs().get(type, defs()["topDownRandom"]).duplicate(true)
 
 static func defs() -> Dictionary:
-	return {
-	"topLeftTrain": {
-		"type": "topLeftTrain",
-		"texture": "res://assets/images/enemy1-2.png",
-		"frames": 2,
-		"w": C.ENEMY_SIZE,
-		"h": C.ENEMY_SIZE,
-		"hp": 1,
-		"speed": C.ENEMY_SPEED,
-		"shoot": false,
-		"path": "right_curve_down_left",
-	},
-	"topDownRandom": {
-		"type": "topDownRandom",
-		"texture": "res://assets/images/enemy4-2.png",
-		"frames": 2,
-		"w": C.ENEMY_SIZE,
-		"h": C.ENEMY_SIZE,
-		"hp": 1,
-		"speed": C.ENEMY_SPEED,
-		"shoot": false,
-		"path": "top_down_random",
-	},
-	"topRightTrain": {
-		"type": "topRightTrain",
-		"texture": "res://assets/images/enemy1-2.png",
-		"frames": 2,
-		"w": C.ENEMY_SIZE,
-		"h": C.ENEMY_SIZE,
-		"hp": 1,
-		"speed": C.ENEMY_SPEED,
-		"shoot": false,
-		"path": "left_curve_up_right",
-	},
-	"zigZagDown1": {
-		"type": "zigZagDown1",
-		"texture": "res://assets/images/enemy1-2.png",
-		"frames": 2,
-		"w": C.ENEMY_SIZE,
-		"h": C.ENEMY_SIZE,
-		"hp": 1,
-		"speed": C.ENEMY_SPEED,
-		"shoot": false,
-		"path": "zigzag_down_right",
-	},
-	"zigZagDown2": {
-		"type": "zigZagDown2",
-		"texture": "res://assets/images/enemy1-2.png",
-		"frames": 2,
-		"w": C.ENEMY_SIZE,
-		"h": C.ENEMY_SIZE,
-		"hp": 1,
-		"speed": C.ENEMY_SPEED,
-		"shoot": false,
-		"path": "zigzag_down_left",
-	},
-	"pathAngular": {
-		"type": "pathAngular",
-		"texture": "res://assets/images/enemy2-4.png",
-		"frames": 4,
-		"w": C.ENEMY_SIZE,
-		"h": C.ENEMY_SIZE,
-		"hp": 1,
-		"speed": C.ENEMY_SPEED,
-		"shoot": false,
-		"path": "angular_left",
-	},
-	"pathAngular2": {
-		"type": "pathAngular2",
-		"texture": "res://assets/images/enemy2-4.png",
-		"frames": 4,
-		"w": C.ENEMY_SIZE,
-		"h": C.ENEMY_SIZE,
-		"hp": 1,
-		"speed": C.ENEMY_SPEED,
-		"shoot": false,
-		"path": "angular_right",
-	},
-	"randomLeftToRight": {
-		"type": "randomLeftToRight",
-		"texture": "res://assets/images/enemy7-18.png",
-		"frames": 18,
-		"w": C.ENEMY_SIZE,
-		"h": C.ENEMY_SIZE,
-		"hp": 1,
-		"speed": C.ENEMY_SPEED,
-		"shoot": false,
-		"path": "left_to_right",
-	},
-	"randomRightToLeft": {
-		"type": "randomRightToLeft",
-		"texture": "res://assets/images/enemy7-18.png",
-		"frames": 18,
-		"w": C.ENEMY_SIZE,
-		"h": C.ENEMY_SIZE,
-		"hp": 1,
-		"speed": C.ENEMY_SPEED,
-		"shoot": false,
-		"path": "right_to_left",
-	},
-	"boss1": {
-		"type": "boss1",
-		"texture": "res://assets/images/boss1-1.png",
-		"frames": 1,
-		"w": 120,
-		"h": 85,
-		"hp": 1,
-		"speed": 12,
-		"shoot": true,
-		"shoot_every_x": 14,
-		"path": "boss1",
-	},
-}
+	if not _defs_cache.is_empty():
+		return _defs_cache
+	var file := FileAccess.open(DATA_PATH, FileAccess.READ)
+	if file == null:
+		push_error("EnemyDefs: could not open %s" % DATA_PATH)
+		return {}
+	var parsed = JSON.parse_string(file.get_as_text())
+	if typeof(parsed) != TYPE_DICTIONARY:
+		push_error("EnemyDefs: invalid JSON in %s" % DATA_PATH)
+		return {}
+	_defs_cache = parsed
+	return _defs_cache
+
+static func texture_path(def: Dictionary) -> String:
+	return ASSETS_IMAGES_PATH + String(def.get("texture", ""))
