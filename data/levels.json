@@ -5,16 +5,16 @@
       {
         "at": 1,
         "gap": 0.5,
-        "count": 5,
+        "count": 51,
         "type": "zigZagDown1",
         "x": 50,
-        "y": 0,
+        "y": -50,
         "loops": 1
       },
       {
         "at": 1,
         "gap": 0.5,
-        "count": 5,
+        "count": 51,
         "type": "zigZagDown2",
         "x": ["max", -50],
         "y": 0,

@@ -597,11 +597,15 @@ func _make_sprite_frames(tex: Texture2D, frames: int, fps: float = -1.0, loop: b
 		sf.add_frame(&"move", at)
 	return sf
 
-func _make_animated(frames: SpriteFrames, pos: Vector2, z: int) -> AnimatedSprite2D:
+func _make_animated(frames: SpriteFrames, pos: Vector2, z: int, size: Vector2 = Vector2.ZERO) -> AnimatedSprite2D:
 	var a := AnimatedSprite2D.new()
 	a.sprite_frames = frames
-	a.centered = false
-	a.position = pos
+	if size != Vector2.ZERO:
+		a.centered = true
+		a.position = pos + size / 2.0
+	else:
+		a.centered = false
+		a.position = pos
 	a.z_index = z
 	a.play(&"move")
 	return a
@@ -708,7 +712,7 @@ func _load_level_enemys() -> void:
 			"type": etype,
 		}
 		var path_points := _enemy_path(etype, String(enemy.get("path", "")), ctx)
-		var node := _make_animated(def.sprite_frames, Vector2(ctx.x, ctx.y), 20)
+		var node := _make_animated(def.sprite_frames, Vector2(ctx.x, ctx.y), 20, Vector2(float(enemy.w), float(enemy.h)))
 		enemies_node.add_child(node)
 		enemys.append({
 			"type": etype,
@@ -779,7 +783,7 @@ func _update_enemies(delta: float) -> void:
 		e.y = pos.y
 		e.r = pos.z
 		var node: AnimatedSprite2D = e.node
-		node.position = Vector2(pos.x, pos.y)
+		node.position = Vector2(pos.x + float(e.w) / 2.0, pos.y + float(e.h) / 2.0)
 		var r = pos.z
 		node.rotation_degrees = 0.0 if (typeof(r) == TYPE_FLOAT and is_nan(r)) else float(r)
 		node.visible = true
@@ -925,7 +929,7 @@ func _spawn_level_powerups() -> void:
 		var h := float(def.get("h", C.ENEMY_SIZE))
 		var cx := C.GAME_WIDTH / 2.0 + (float(i) * spacing) - total_w / 2.0
 		var pos := Vector2(cx - w / 2.0, (C.GAME_HEIGHT - h) / 2.0)
-		var node := _make_animated(def.sprite_frames, pos, 20)
+		var node := _make_animated(def.sprite_frames, pos, 20, Vector2(w, h))
 		powerups_node.add_child(node)
 		powerups.append({
 			"type": type,
@@ -946,7 +950,7 @@ func _update_powerups(delta: float) -> void:
 			_free_powerup(i)
 			continue
 		var node: AnimatedSprite2D = p.node
-		node.position = Vector2(float(p.x), float(p.y))
+		node.position = Vector2(float(p.x) + float(p.w) / 2.0, float(p.y) + float(p.h) / 2.0)
 
 func _check_powerup_collisions() -> void:
 	if not hero.visible or game_over or hero_hit:

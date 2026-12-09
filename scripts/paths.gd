@@ -92,26 +92,37 @@ static func _zigzag_down(ctx: Dictionary, start_dir: int) -> Array[Vector3]:
 	var dir := start_dir # +1 = down-right, -1 = down-left
 	var amplitude := C.BLOCK_UNITY * 4.0
 	var leg_steps := maxi(2, int(round(amplitude / (spacing * 0.70710678))))
-	var turn_steps := 4
+	var turn_radius := spacing * 4.0
+	var turn_angle := PI * 0.5
+	var turn_steps := maxi(4, int(round((turn_angle * turn_radius) / spacing)))
+	var angle_step := turn_angle / float(turn_steps)
 	var cycles := 12
 	for _c in range(cycles):
-		var dx := float(dir)
-		var move := Vector2(dx, 1.0).normalized()
-		var rot := 135.0 if dir > 0 else 225.0
+		var h0 := 135.0 if dir > 0 else 225.0
+		var move := Vector2(sin(deg_to_rad(h0)), -cos(deg_to_rad(h0)))
 		for _i in range(leg_steps):
 			x += move.x * spacing
 			y += move.y * spacing
-			positions.append(Vector3(x, y, rot))
-		var dir2 := -dir
-		var rot2 := 135.0 if dir2 > 0 else 225.0
+			positions.append(Vector3(x, y, h0))
+		# Smooth 90-degree arc through straight-down (180) to the opposite diagonal.
+		var turn_sign := 1.0 if dir > 0 else -1.0 # +1 clockwise, -1 counter-clockwise
+		var h0r := deg_to_rad(h0)
+		var normal := Vector2(cos(h0r), sin(h0r)) * turn_sign
+		var center := Vector2(x, y) + normal * turn_radius
 		for i in range(1, turn_steps + 1):
-			var t := float(i) / float(turn_steps)
-			var d := Vector2(lerpf(float(dir), float(dir2), t), 1.0).normalized()
-			var r := rad_to_deg(lerp_angle(deg_to_rad(rot), deg_to_rad(rot2), t))
-			x += d.x * spacing
-			y += d.y * spacing
-			positions.append(Vector3(x, y, r))
-		dir = dir2
+			var a := angle_step * float(i)
+			var h := h0 + turn_sign * rad_to_deg(a)
+			var hr := deg_to_rad(h)
+			var nh := Vector2(cos(hr), sin(hr)) * turn_sign
+			var p := center - nh * turn_radius
+			positions.append(Vector3(p.x, p.y, h))
+		dir = -dir
+		var h1 := 135.0 if dir > 0 else 225.0
+		var h1r := deg_to_rad(h1)
+		var end_nh := Vector2(cos(h1r), sin(h1r)) * turn_sign
+		var end_p := center - end_nh * turn_radius
+		x = end_p.x
+		y = end_p.y
 	return positions
 
 static func path_zigzag_down_right(ctx: Dictionary) -> Array[Vector3]:
