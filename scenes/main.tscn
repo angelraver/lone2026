@@ -30,6 +30,8 @@ centered = false
 
 [node name="Enemies" type="Node2D" parent="World" unique_id=986936168]
 
+[node name="Powerups" type="Node2D" parent="World" unique_id=986936169]
+
 [node name="PlayerShots" type="Node2D" parent="World" unique_id=1928096125]
 
 [node name="EnemyShots" type="Node2D" parent="World" unique_id=31645810]

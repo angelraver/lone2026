@@ -4,11 +4,13 @@ const C = preload("res://scripts/config.gd")
 const P = preload("res://scripts/paths.gd")
 const L = preload("res://scripts/levels.gd")
 const E = preload("res://scripts/enemy_defs.gd")
+const PW = preload("res://scripts/powerup_defs.gd")
 
 @onready var stars_node: Node2D = $Background/Stars
 @onready var jupiter: Sprite2D = $Background/Jupiter
 @onready var hero: AnimatedSprite2D = $World/Hero
 @onready var enemies_node: Node2D = $World/Enemies
+@onready var powerups_node: Node2D = $World/Powerups
 @onready var player_shots_node: Node2D = $World/PlayerShots
 @onready var enemy_shots_node: Node2D = $World/EnemyShots
 @onready var explosions_node: Node2D = $World/Explosions
@@ -50,6 +52,7 @@ var shoot_count: int = 0
 var shoots: Array = []
 var enemys: Array = []
 var enemy_shoots: Array = []
+var powerups: Array = []
 
 var star_lines: Array = []
 var star_pool: Array[Sprite2D] = []
@@ -79,6 +82,7 @@ var sf_shoot2: SpriteFrames
 var sf_explosion: SpriteFrames
 var sf_title: SpriteFrames
 var enemy_tex_cache: Dictionary = {} # type -> {sprite_frames, w, h, hp, speed, shoot, path}
+var powerup_tex_cache: Dictionary = {} # type -> {sprite_frames, w, h}
 
 func _ready() -> void:
 	randomize()
@@ -102,6 +106,7 @@ func _process(delta: float) -> void:
 		_update_planet(delta)
 		_update_enemy_shots(delta)
 		_update_enemies(delta)
+		_update_powerups(delta)
 		if not game_over:
 			_update_player_shots(delta)
 			_update_hero(delta)
@@ -135,6 +140,18 @@ func _load_assets() -> void:
 			"shoot": bool(d.get("shoot", false)),
 			"shoot_every_x": int(d.get("shoot_every_x", 14)),
 			"path": String(d.path),
+		}
+
+	# Cache powerup sprite frames/defs once
+	var pdefs := PW.defs()
+	for t in pdefs.keys():
+		var d: Dictionary = pdefs[t]
+		powerup_tex_cache[t] = {
+			"sprite_frames": _make_sprite_frames(load(PW.texture_path(d)), int(d.frames), float(d.get("anim_fps", C.ANIM_FPS))),
+			"w": int(d.get("w", C.ENEMY_SIZE)),
+			"h": int(d.get("h", C.ENEMY_SIZE)),
+			"speed": float(d.get("speed", C.POWERUP_SPEED)),
+			"type": String(d.get("type", t)),
 		}
 
 func _setup_visuals() -> void:
@@ -230,12 +247,14 @@ func _ensure_star_pool(n: int) -> void:
 
 func _clear_world() -> void:
 	_clear_nodes(enemies_node)
+	_clear_nodes(powerups_node)
 	_clear_nodes(player_shots_node)
 	_clear_nodes(enemy_shots_node)
 	_clear_nodes(explosions_node)
 	shoots.clear()
 	enemys.clear()
 	enemy_shoots.clear()
+	powerups.clear()
 
 func _clear_nodes(node: Node) -> void:
 	for c in node.get_children():
@@ -410,9 +429,11 @@ func _level_start_screen() -> void:
 		global_time = 0.0
 		_hide_center_texts()
 		_show_action_hud()
+		_spawn_level_powerups()
 
 func _action_screen() -> void:
 	_check_collisions()
+	_check_powerup_collisions()
 	_show_action_hud()
 	_draw_enemy_shoots()
 	_draw_enemys()
@@ -881,3 +902,68 @@ func _check_collisions() -> void:
 			hero_hit = true
 			s.hit = true
 			return
+
+# -------------------------
+# Powerups
+# -------------------------
+
+func _spawn_level_powerups() -> void:
+	# Level 1: show available powerups side by side for visual testing.
+	if current_level != 1:
+		return
+	var types := ["power", "energy", "speed"]
+	var spacing := 56.0
+	var total_w := (types.size() - 1) * spacing
+	for i in range(types.size()):
+		var type := String(types[i])
+		var def: Dictionary = powerup_tex_cache.get(type, {})
+		if def.is_empty():
+			continue
+		var w := float(def.get("w", C.ENEMY_SIZE))
+		var h := float(def.get("h", C.ENEMY_SIZE))
+		var cx := C.GAME_WIDTH / 2.0 + (float(i) * spacing) - total_w / 2.0
+		var pos := Vector2(cx - w / 2.0, (C.GAME_HEIGHT - h) / 2.0)
+		var node := _make_animated(def.sprite_frames, pos, 20)
+		powerups_node.add_child(node)
+		powerups.append({
+			"type": type,
+			"x": pos.x,
+			"y": pos.y,
+			"w": w,
+			"h": h,
+			"speed": float(def.get("speed", C.POWERUP_SPEED)),
+			"node": node,
+		})
+
+func _update_powerups(delta: float) -> void:
+	for i in range(powerups.size() - 1, -1, -1):
+		var p = powerups[i]
+		var speed := float(p.get("speed", C.POWERUP_SPEED))
+		p.y = float(p.y) + speed / C.GAME_SPEED * delta
+		if float(p.y) > C.GAME_HEIGHT:
+			_free_powerup(i)
+			continue
+		var node: AnimatedSprite2D = p.node
+		node.position = Vector2(float(p.x), float(p.y))
+
+func _check_powerup_collisions() -> void:
+	if not hero.visible or game_over or hero_hit:
+		return
+	for i in range(powerups.size() - 1, -1, -1):
+		var p = powerups[i]
+		var ppos := Vector2(float(p.x), float(p.y))
+		var psize := Vector2(float(p.w), float(p.h))
+		if C.rects_collide(ppos, psize, hero.position, hero_size):
+			_apply_powerup(String(p.type))
+			_free_powerup(i)
+
+func _apply_powerup(_type: String) -> void:
+	# Hook for future powerup effects by type.
+	pass
+
+func _free_powerup(index: int) -> void:
+	var p = powerups[index]
+	var node = p.get("node")
+	if is_instance_valid(node):
+		node.queue_free()
+	powerups.remove_at(index)

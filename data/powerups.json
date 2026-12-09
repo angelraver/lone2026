@@ -1,0 +1,26 @@
+﻿{
+  "power": {
+    "texture": "power.png",
+    "frames": 4,
+    "frame_w": 40,
+    "frame_h": 40,
+    "w": 40,
+    "h": 40
+  },
+  "energy": {
+    "texture": "energy.png",
+    "frames": 4,
+    "frame_w": 40,
+    "frame_h": 42,
+    "w": 40,
+    "h": 40
+  },
+    "speed": {
+    "texture": "speed.png",
+    "frames": 4,
+    "frame_w": 40,
+    "frame_h": 40,
+    "w": 40,
+    "h": 40
+  }
+}

@@ -27,6 +27,8 @@ const SHOOT_SPEED_PX := SHOOT_SPEED / GAME_SPEED
 const ENEMY_SHOOT_SPEED_PX := ENEMY_SHOOT_SPEED / GAME_SPEED
 const JUPITER_SPEED := 1.5
 const JUPITER_SPEED_PX := JUPITER_SPEED / GAME_SPEED
+const POWERUP_SPEED := 3
+const POWERUP_SPEED_PX := POWERUP_SPEED / GAME_SPEED
 
 # Train hairpin geometry (see paths.gd). Semicircular turn of this radius,
 # so the return lane sits TRAIN_TURN_RADIUS * 2 pixels from the outbound lane.

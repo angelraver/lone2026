@@ -217,7 +217,8 @@ Several other images exist but are not wired yet (`enemy3`, `enemy23-28`,
 
 ## Levels
 
-`data/levels.json` is an array of levels, each `{ "time": <seconds>, "waves": [...] }`.
+`data/levels.json` is an object keyed by level number:
+`{ "1": { "time": 70, "waves": [ ... ] }, "2": { ... } }`.
 Each wave:
 
 ```json

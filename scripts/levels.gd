@@ -5,23 +5,23 @@ const C = preload("res://scripts/config.gd")
 const E = preload("res://scripts/enemy_defs.gd")
 const DATA_PATH := "res://data/levels.json"
 
-static var _levels_cache: Array = []
+static var _levels_cache: Dictionary = {}
 
 # Levels are declarative in data/levels.json.
-# Each level: { "time": <seconds>, "waves": [ { "at","gap","count","type","x","y","loops","path"? } ] }
+# Format: { "1": { "time": <seconds>, "waves": [ ... ] }, ... }
 # x/y accept numbers, "rand", "rand_half", or null (type-based default).
 
-static func _load_levels() -> Array:
+static func _load_levels() -> Dictionary:
 	if not _levels_cache.is_empty():
 		return _levels_cache
 	var file := FileAccess.open(DATA_PATH, FileAccess.READ)
 	if file == null:
 		push_error("Levels: could not open %s" % DATA_PATH)
-		return []
+		return {}
 	var parsed = JSON.parse_string(file.get_as_text())
-	if typeof(parsed) != TYPE_ARRAY:
+	if typeof(parsed) != TYPE_DICTIONARY:
 		push_error("Levels: invalid JSON in %s" % DATA_PATH)
-		return []
+		return {}
 	_levels_cache = parsed
 	return _levels_cache
 
@@ -75,8 +75,14 @@ static func _expand_wave(wave: Dictionary) -> Array:
 
 static func level_config(n: int) -> Dictionary:
 	var levels := _load_levels()
-	var idx := clampi(n - 1, 0, maxi(0, levels.size() - 1))
-	var src: Dictionary = levels[idx] if levels.size() > 0 else {"time": 70.0, "waves": []}
+	var key := str(n)
+	var src: Dictionary = levels.get(key, {})
+	if src.is_empty() and not levels.is_empty():
+		var keys := levels.keys()
+		keys.sort()
+		src = levels.get(str(keys[0]), {})
+	if src.is_empty():
+		src = {"time": 70.0, "waves": []}
 	var enemys: Array = []
 	for w in src.get("waves", []):
 		if typeof(w) == TYPE_DICTIONARY:

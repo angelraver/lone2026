@@ -84,29 +84,41 @@ static func _lu(x: float, y: float, unity: float) -> Dictionary:
 
 # --- Path implementations (ctx: x,y,w,h,s,type) ---
 
-static func path_zigzag_down_right(ctx: Dictionary) -> Array[Vector3]:
+static func _zigzag_down(ctx: Dictionary, start_dir: int) -> Array[Vector3]:
 	var positions: Array[Vector3] = []
-	var ex: float = ctx.x
-	var ey: float = ctx.y
-	for i in range(8):
-		var curve = build_curve("zigzag-down-right", ex, ey, C.BLOCK_UNITY)
-		for pos in curve:
-			ex = pos.x
-			ey = pos.y
-			positions.append(pos)
+	var spacing := maxf(1.0, float(ctx.get("s", C.ENEMY_SPEED)))
+	var x := float(ctx.x)
+	var y := float(ctx.y)
+	var dir := start_dir # +1 = down-right, -1 = down-left
+	var amplitude := C.BLOCK_UNITY * 4.0
+	var leg_steps := maxi(2, int(round(amplitude / (spacing * 0.70710678))))
+	var turn_steps := 4
+	var cycles := 12
+	for _c in range(cycles):
+		var dx := float(dir)
+		var move := Vector2(dx, 1.0).normalized()
+		var rot := 135.0 if dir > 0 else 225.0
+		for _i in range(leg_steps):
+			x += move.x * spacing
+			y += move.y * spacing
+			positions.append(Vector3(x, y, rot))
+		var dir2 := -dir
+		var rot2 := 135.0 if dir2 > 0 else 225.0
+		for i in range(1, turn_steps + 1):
+			var t := float(i) / float(turn_steps)
+			var d := Vector2(lerpf(float(dir), float(dir2), t), 1.0).normalized()
+			var r := rad_to_deg(lerp_angle(deg_to_rad(rot), deg_to_rad(rot2), t))
+			x += d.x * spacing
+			y += d.y * spacing
+			positions.append(Vector3(x, y, r))
+		dir = dir2
 	return positions
 
+static func path_zigzag_down_right(ctx: Dictionary) -> Array[Vector3]:
+	return _zigzag_down(ctx, 1)
+
 static func path_zigzag_down_left(ctx: Dictionary) -> Array[Vector3]:
-	var positions: Array[Vector3] = []
-	var ex: float = ctx.x
-	var ey: float = ctx.y
-	for i in range(8):
-		var curve = build_curve("zigzag-down-left", ex, ey, C.BLOCK_UNITY)
-		for pos in curve:
-			ex = pos.x
-			ey = pos.y
-			positions.append(pos)
-	return positions
+	return _zigzag_down(ctx, -1)
 
 # Train hairpin: straight run, smooth tangent 180-degree turn, straight return.
 # dir = +1 moves right, turns down and returns left; dir = -1 is the mirror

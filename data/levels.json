@@ -1,61 +1,371 @@
-﻿[
-  {
+{
+  "1": {
     "time": 70,
     "waves": [
-      { "at": 1,  "gap": 1,   "count": 30, "type": "topDownRandom",     "x": "rand", "y": 0,         "loops": 2 },
-      { "at": 5,  "gap": 0.5, "count": 5,  "type": "topLeftTrain",      "x": -40,    "y": 40,        "loops": 2 },
-      { "at": 10, "gap": 0.5, "count": 5,  "type": "pathAngular",       "x": 440,    "y": 0,         "loops": 1 },
-      { "at": 15, "gap": 0.5, "count": 5,  "type": "pathAngular2",      "x": -40,    "y": 0,         "loops": 1 },
-      { "at": 25, "gap": 0.5, "count": 5,  "type": "pathAngular",       "x": 440,    "y": 0,         "loops": 1 },
-      { "at": 30, "gap": 2,   "count": 15, "type": "topDownRandom",     "x": "rand", "y": 0,         "loops": 2 },
-      { "at": 35, "gap": 0.5, "count": 5,  "type": "pathAngular2",      "x": -40,    "y": 0,         "loops": 1 },
-      { "at": 40, "gap": 0.5, "count": 5,  "type": "zigZagDown1",       "x": 96,     "y": 0,         "loops": 1 },
-      { "at": 45, "gap": 0.5, "count": 5,  "type": "zigZagDown2",       "x": 384,    "y": 0,         "loops": 1 },
-      { "at": 50, "gap": 0.5, "count": 5,  "type": "topRightTrain",     "x": 480,    "y": 120,       "loops": 2 },
-      { "at": 55, "gap": 0.5, "count": 5,  "type": "topLeftTrain",      "x": 0,      "y": 60,        "loops": 2 },
-      { "at": 60, "gap": 0.5, "count": 5,  "type": "randomLeftToRight", "x": 0,      "y": "rand_half", "loops": 1 },
-      { "at": 65, "gap": 0.5, "count": 5,  "type": "randomRightToLeft", "x": 480,    "y": "rand_half", "loops": 1 }
+      {
+        "at": 1,
+        "gap": 1,
+        "count": 30,
+        "type": "topDownRandom",
+        "x": "rand",
+        "y": 0,
+        "loops": 2
+      },
+      {
+        "at": 5,
+        "gap": 0.5,
+        "count": 5,
+        "type": "topLeftTrain",
+        "x": -40,
+        "y": 40,
+        "loops": 2
+      },
+      {
+        "at": 10,
+        "gap": 0.5,
+        "count": 5,
+        "type": "pathAngular",
+        "x": 440,
+        "y": 0,
+        "loops": 1
+      },
+      {
+        "at": 15,
+        "gap": 0.5,
+        "count": 5,
+        "type": "pathAngular2",
+        "x": -40,
+        "y": 0,
+        "loops": 1
+      },
+      {
+        "at": 25,
+        "gap": 0.5,
+        "count": 5,
+        "type": "pathAngular",
+        "x": 440,
+        "y": 0,
+        "loops": 1
+      },
+      {
+        "at": 30,
+        "gap": 2,
+        "count": 15,
+        "type": "topDownRandom",
+        "x": "rand",
+        "y": 0,
+        "loops": 2
+      },
+      {
+        "at": 35,
+        "gap": 0.5,
+        "count": 5,
+        "type": "pathAngular2",
+        "x": -40,
+        "y": 0,
+        "loops": 1
+      },
+      {
+        "at": 40,
+        "gap": 0.5,
+        "count": 5,
+        "type": "zigZagDown1",
+        "x": 96,
+        "y": 0,
+        "loops": 1
+      },
+      {
+        "at": 45,
+        "gap": 0.5,
+        "count": 5,
+        "type": "zigZagDown2",
+        "x": 384,
+        "y": 0,
+        "loops": 1
+      },
+      {
+        "at": 50,
+        "gap": 0.5,
+        "count": 5,
+        "type": "topRightTrain",
+        "x": 480,
+        "y": 120,
+        "loops": 2
+      },
+      {
+        "at": 55,
+        "gap": 0.5,
+        "count": 5,
+        "type": "topLeftTrain",
+        "x": 0,
+        "y": 60,
+        "loops": 2
+      },
+      {
+        "at": 60,
+        "gap": 0.5,
+        "count": 5,
+        "type": "randomLeftToRight",
+        "x": 0,
+        "y": "rand_half",
+        "loops": 1
+      },
+      {
+        "at": 65,
+        "gap": 0.5,
+        "count": 5,
+        "type": "randomRightToLeft",
+        "x": 480,
+        "y": "rand_half",
+        "loops": 1
+      }
     ]
   },
-  {
+  "2": {
     "time": 75,
     "waves": [
-      { "at": 1,  "gap": 1.5, "count": 50, "type": "topDownRandom",     "x": "rand", "y": 0,         "loops": 2 },
-      { "at": 5,  "gap": 0.5, "count": 10, "type": "topLeftTrain",      "x": -40,    "y": 40,        "loops": 2 },
-      { "at": 15, "gap": 0.5, "count": 10, "type": "pathAngular",       "x": 440,    "y": 0,         "loops": 1 },
-      { "at": 20, "gap": 0.5, "count": 10, "type": "pathAngular2",      "x": -40,    "y": 0,         "loops": 1 },
-      { "at": 25, "gap": 0.5, "count": 10, "type": "pathAngular",       "x": 440,    "y": 0,         "loops": 1 },
-      { "at": 30, "gap": 1,   "count": 25, "type": "topDownRandom",     "x": "rand", "y": 0,         "loops": 2 },
-      { "at": 35, "gap": 0.5, "count": 10, "type": "pathAngular2",      "x": -40,    "y": 0,         "loops": 1 },
-      { "at": 40, "gap": 0.5, "count": 10, "type": "zigZagDown1",       "x": 96,     "y": 0,         "loops": 1 },
-      { "at": 45, "gap": 0.5, "count": 10, "type": "zigZagDown2",       "x": 384,    "y": 0,         "loops": 1 },
-      { "at": 50, "gap": 0.5, "count": 10, "type": "topRightTrain",     "x": 480,    "y": 120,       "loops": 2 },
-      { "at": 55, "gap": 0.5, "count": 10, "type": "topLeftTrain",      "x": 0,      "y": 60,        "loops": 2 },
-      { "at": 60, "gap": 0.5, "count": 20, "type": "randomLeftToRight", "x": 0,      "y": "rand_half", "loops": 1 },
-      { "at": 65, "gap": 0.5, "count": 20, "type": "randomRightToLeft", "x": 480,    "y": "rand_half", "loops": 1 }
+      {
+        "at": 1,
+        "gap": 1.5,
+        "count": 50,
+        "type": "topDownRandom",
+        "x": "rand",
+        "y": 0,
+        "loops": 2
+      },
+      {
+        "at": 5,
+        "gap": 0.5,
+        "count": 10,
+        "type": "topLeftTrain",
+        "x": -40,
+        "y": 40,
+        "loops": 2
+      },
+      {
+        "at": 15,
+        "gap": 0.5,
+        "count": 10,
+        "type": "pathAngular",
+        "x": 440,
+        "y": 0,
+        "loops": 1
+      },
+      {
+        "at": 20,
+        "gap": 0.5,
+        "count": 10,
+        "type": "pathAngular2",
+        "x": -40,
+        "y": 0,
+        "loops": 1
+      },
+      {
+        "at": 25,
+        "gap": 0.5,
+        "count": 10,
+        "type": "pathAngular",
+        "x": 440,
+        "y": 0,
+        "loops": 1
+      },
+      {
+        "at": 30,
+        "gap": 1,
+        "count": 25,
+        "type": "topDownRandom",
+        "x": "rand",
+        "y": 0,
+        "loops": 2
+      },
+      {
+        "at": 35,
+        "gap": 0.5,
+        "count": 10,
+        "type": "pathAngular2",
+        "x": -40,
+        "y": 0,
+        "loops": 1
+      },
+      {
+        "at": 40,
+        "gap": 0.5,
+        "count": 10,
+        "type": "zigZagDown1",
+        "x": 96,
+        "y": 0,
+        "loops": 1
+      },
+      {
+        "at": 45,
+        "gap": 0.5,
+        "count": 10,
+        "type": "zigZagDown2",
+        "x": 384,
+        "y": 0,
+        "loops": 1
+      },
+      {
+        "at": 50,
+        "gap": 0.5,
+        "count": 10,
+        "type": "topRightTrain",
+        "x": 480,
+        "y": 120,
+        "loops": 2
+      },
+      {
+        "at": 55,
+        "gap": 0.5,
+        "count": 10,
+        "type": "topLeftTrain",
+        "x": 0,
+        "y": 60,
+        "loops": 2
+      },
+      {
+        "at": 60,
+        "gap": 0.5,
+        "count": 20,
+        "type": "randomLeftToRight",
+        "x": 0,
+        "y": "rand_half",
+        "loops": 1
+      },
+      {
+        "at": 65,
+        "gap": 0.5,
+        "count": 20,
+        "type": "randomRightToLeft",
+        "x": 480,
+        "y": "rand_half",
+        "loops": 1
+      }
     ]
   },
-  {
+  "3": {
     "time": 75,
     "waves": [
-      { "at": 1,  "gap": 1,   "count": 60, "type": "topDownRandom",     "x": "rand", "y": 0,         "loops": 2 },
-      { "at": 5,  "gap": 0.5, "count": 10, "type": "topLeftTrain",      "x": -40,    "y": 40,        "loops": 2 },
-      { "at": 15, "gap": 0.5, "count": 10, "type": "pathAngular",       "x": 440,    "y": 0,         "loops": 1 },
-      { "at": 20, "gap": 0.5, "count": 10, "type": "pathAngular2",      "x": -40,    "y": 0,         "loops": 1 },
-      { "at": 25, "gap": 0.5, "count": 10, "type": "pathAngular",       "x": 440,    "y": 0,         "loops": 1 },
-      { "at": 35, "gap": 0.5, "count": 10, "type": "pathAngular2",      "x": -40,    "y": 0,         "loops": 1 },
-      { "at": 40, "gap": 0.5, "count": 10, "type": "zigZagDown1",       "x": 96,     "y": 0,         "loops": 1 },
-      { "at": 45, "gap": 0.5, "count": 10, "type": "zigZagDown2",       "x": 384,    "y": 0,         "loops": 1 },
-      { "at": 50, "gap": 0.5, "count": 10, "type": "topRightTrain",     "x": 480,    "y": 120,       "loops": 2 },
-      { "at": 55, "gap": 0.5, "count": 10, "type": "topLeftTrain",      "x": 0,      "y": 60,        "loops": 2 },
-      { "at": 60, "gap": 0.5, "count": 10, "type": "randomLeftToRight", "x": 0,      "y": "rand_half", "loops": 1 },
-      { "at": 65, "gap": 0.5, "count": 10, "type": "randomRightToLeft", "x": 480,    "y": "rand_half", "loops": 1 }
+      {
+        "at": 1,
+        "gap": 1,
+        "count": 60,
+        "type": "topDownRandom",
+        "x": "rand",
+        "y": 0,
+        "loops": 2
+      },
+      {
+        "at": 5,
+        "gap": 0.5,
+        "count": 10,
+        "type": "topLeftTrain",
+        "x": -40,
+        "y": 40,
+        "loops": 2
+      },
+      {
+        "at": 15,
+        "gap": 0.5,
+        "count": 10,
+        "type": "pathAngular",
+        "x": 440,
+        "y": 0,
+        "loops": 1
+      },
+      {
+        "at": 20,
+        "gap": 0.5,
+        "count": 10,
+        "type": "pathAngular2",
+        "x": -40,
+        "y": 0,
+        "loops": 1
+      },
+      {
+        "at": 25,
+        "gap": 0.5,
+        "count": 10,
+        "type": "pathAngular",
+        "x": 440,
+        "y": 0,
+        "loops": 1
+      },
+      {
+        "at": 35,
+        "gap": 0.5,
+        "count": 10,
+        "type": "pathAngular2",
+        "x": -40,
+        "y": 0,
+        "loops": 1
+      },
+      {
+        "at": 40,
+        "gap": 0.5,
+        "count": 10,
+        "type": "zigZagDown1",
+        "x": 96,
+        "y": 0,
+        "loops": 1
+      },
+      {
+        "at": 45,
+        "gap": 0.5,
+        "count": 10,
+        "type": "zigZagDown2",
+        "x": 384,
+        "y": 0,
+        "loops": 1
+      },
+      {
+        "at": 50,
+        "gap": 0.5,
+        "count": 10,
+        "type": "topRightTrain",
+        "x": 480,
+        "y": 120,
+        "loops": 2
+      },
+      {
+        "at": 55,
+        "gap": 0.5,
+        "count": 10,
+        "type": "topLeftTrain",
+        "x": 0,
+        "y": 60,
+        "loops": 2
+      },
+      {
+        "at": 60,
+        "gap": 0.5,
+        "count": 10,
+        "type": "randomLeftToRight",
+        "x": 0,
+        "y": "rand_half",
+        "loops": 1
+      },
+      {
+        "at": 65,
+        "gap": 0.5,
+        "count": 10,
+        "type": "randomRightToLeft",
+        "x": 480,
+        "y": "rand_half",
+        "loops": 1
+      }
     ]
   },
-  {
+  "4": {
     "time": 75,
     "waves": [
-      { "at": 0, "type": "boss1", "x": 0, "y": 100, "loops": 1 }
+      {
+        "at": 0,
+        "type": "boss1",
+        "x": 0,
+        "y": 100,
+        "loops": 1
+      }
     ]
   }
-]
+}
