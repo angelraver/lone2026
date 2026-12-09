@@ -170,7 +170,7 @@ plus optional `shoot_every_x` (boss) and optional `anim_fps`. `texture` is the
 filename only; `enemy_defs.gd` prepends `res://assets/images/` (`E.texture_path`).
 `frames` = number of vertical slices in the PNG strip. `E.get_def(type)` returns a deep copy.
 
-Registered types: `topLeftTrain` (2), `topDownRandom` (2), `topRightTrain` (2),
+Registered types: `enemy1der` (2), `enemy2` (2), `enemy2` (2),
 `zigZagDown1/2` (2), `pathAngular`/`pathAngular2` (4), `randomLeftToRight`/
 `randomRightToLeft` (18), `boss1` (1 frame, 120x85). Only `boss1` has `shoot: true`.
 
@@ -222,7 +222,7 @@ Several other images exist but are not wired yet (`enemy3`, `enemy23-28`,
 Each wave:
 
 ```json
-{ "at": 5, "gap": 0.5, "count": 5, "type": "topLeftTrain", "x": -40, "y": 40, "loops": 2, "path": "optional_override" }
+{ "at": 5, "gap": 0.5, "count": 5, "type": "enemy1der", "x": -40, "y": 40, "loops": 2, "path": "optional_override" }
 ```
 
 - `at/gap/count` expand to spawns at `at + i*gap` (`count` default 1, `gap` default 0).

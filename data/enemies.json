@@ -1,7 +1,6 @@
 ﻿{
-  "topLeftTrain": {
-    "type": "topLeftTrain",
-    "texture": "enemy1-2.png",
+  "enemy1der": {
+    "texture": "enemy1.png",
     "frames": 2,
     "w": 40,
     "h": 40,
@@ -10,20 +9,8 @@
     "shoot": false,
     "path": "right_curve_down_left"
   },
-  "topDownRandom": {
-    "type": "topDownRandom",
-    "texture": "enemy4-2.png",
-    "frames": 2,
-    "w": 40,
-    "h": 40,
-    "hp": 1,
-    "speed": 6,
-    "shoot": false,
-    "path": "top_down_random"
-  },
-  "topRightTrain": {
-    "type": "topRightTrain",
-    "texture": "enemy1-2.png",
+  "enemy1izq": {
+    "texture": "enemy1.png",
     "frames": 2,
     "w": 40,
     "h": 40,
@@ -32,9 +19,19 @@
     "shoot": false,
     "path": "left_curve_up_right"
   },
+  "enemy2": {
+    "texture": "enemy2.png",
+    "frames": 2,
+    "w": 40,
+    "h": 40,
+    "hp": 1,
+    "speed": 6,
+    "shoot": false,
+    "path": "top_down_random"
+  },
   "zigZagDown1": {
     "type": "zigZagDown1",
-    "texture": "enemy1-2.png",
+    "texture": "enemy1.png",
     "frames": 2,
     "w": 40,
     "h": 40,
@@ -45,7 +42,7 @@
   },
   "zigZagDown2": {
     "type": "zigZagDown2",
-    "texture": "enemy1-2.png",
+    "texture": "enemy1.png",
     "frames": 2,
     "w": 40,
     "h": 40,
@@ -56,7 +53,7 @@
   },
   "pathAngular": {
     "type": "pathAngular",
-    "texture": "enemy2-4.png",
+    "texture": "enemy2.png",
     "frames": 4,
     "w": 40,
     "h": 40,
@@ -67,7 +64,7 @@
   },
   "pathAngular2": {
     "type": "pathAngular2",
-    "texture": "enemy2-4.png",
+    "texture": "enemy2.png",
     "frames": 4,
     "w": 40,
     "h": 40,
@@ -78,7 +75,7 @@
   },
   "randomLeftToRight": {
     "type": "randomLeftToRight",
-    "texture": "enemy7-18.png",
+    "texture": "enemy7.png",
     "frames": 18,
     "w": 40,
     "h": 40,
@@ -89,7 +86,7 @@
   },
   "randomRightToLeft": {
     "type": "randomRightToLeft",
-    "texture": "enemy7-18.png",
+    "texture": "enemy7.png",
     "frames": 18,
     "w": 40,
     "h": 40,
@@ -100,7 +97,7 @@
   },
   "boss1": {
     "type": "boss1",
-    "texture": "boss1-1.png",
+    "texture": "boss1.png",
     "frames": 1,
     "w": 120,
     "h": 85,

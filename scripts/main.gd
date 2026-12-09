@@ -151,7 +151,7 @@ func _load_assets() -> void:
 			"w": int(d.get("w", C.ENEMY_SIZE)),
 			"h": int(d.get("h", C.ENEMY_SIZE)),
 			"speed": float(d.get("speed", C.POWERUP_SPEED)),
-			"type": String(d.get("type", t)),
+			"type": t,
 		}
 
 func _setup_visuals() -> void:
@@ -698,7 +698,7 @@ func _load_level_enemys() -> void:
 		if bool(enemy.spawned):
 			continue
 		var etype := String(enemy.type)
-		var def: Dictionary = enemy_tex_cache.get(etype, enemy_tex_cache["topDownRandom"])
+		var def: Dictionary = enemy_tex_cache.get(etype, enemy_tex_cache["enemy2"])
 		var ctx := {
 			"x": float(enemy.x),
 			"y": float(enemy.y),

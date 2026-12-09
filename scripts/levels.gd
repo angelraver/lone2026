@@ -9,7 +9,8 @@ static var _levels_cache: Dictionary = {}
 
 # Levels are declarative in data/levels.json.
 # Format: { "1": { "time": <seconds>, "waves": [ ... ] }, ... }
-# x/y accept numbers, "rand", "rand_half", or null (type-based default).
+# x/y accept numbers, "rand", "rand_half", "max" (x only), or null (type-based default).
+# x also accepts [base, offset] e.g. ["max", -40] => GAME_WIDTH - 40.
 
 static func _load_levels() -> Dictionary:
 	if not _levels_cache.is_empty():
@@ -26,8 +27,20 @@ static func _load_levels() -> Dictionary:
 	return _levels_cache
 
 static func _resolve_x(v) -> float:
-	if typeof(v) == TYPE_STRING and String(v) == "rand":
-		return float(C.randi_limit(max(1, C.GAME_WIDTH)))
+	if typeof(v) == TYPE_ARRAY:
+		var arr: Array = v
+		var base := _resolve_x_scalar(arr[0]) if arr.size() > 0 else 0.0
+		var offset := float(arr[1]) if arr.size() > 1 else 0.0
+		return base + offset
+	return _resolve_x_scalar(v)
+
+static func _resolve_x_scalar(v) -> float:
+	if typeof(v) == TYPE_STRING:
+		match String(v):
+			"rand":
+				return float(C.randi_limit(max(1, C.GAME_WIDTH)))
+			"max":
+				return float(C.GAME_WIDTH)
 	if v == null:
 		return float(C.randi_limit(max(1, C.GAME_WIDTH)))
 	return float(v)
@@ -49,7 +62,7 @@ static func _resolve_y(v, enemy_type: String) -> float:
 
 static func _expand_wave(wave: Dictionary) -> Array:
 	var enemys: Array = []
-	var enemy_type := String(wave.get("type", "topDownRandom"))
+	var enemy_type := String(wave.get("type", "enemy2"))
 	var def: Dictionary = E.get_def(enemy_type)
 	var count := maxi(1, int(wave.get("count", 1)))
 	var gap := float(wave.get("gap", 0.0))

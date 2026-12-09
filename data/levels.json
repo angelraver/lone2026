@@ -1,12 +1,35 @@
 {
-  "1": {
+    "1": {
+    "time": 70,
+    "waves": [
+      {
+        "at": 1,
+        "gap": 0.5,
+        "count": 5,
+        "type": "zigZagDown1",
+        "x": 50,
+        "y": 0,
+        "loops": 1
+      },
+      {
+        "at": 1,
+        "gap": 0.5,
+        "count": 5,
+        "type": "zigZagDown2",
+        "x": ["max", -50],
+        "y": 0,
+        "loops": 1
+      },
+    ]
+    },
+  "11": {
     "time": 70,
     "waves": [
       {
         "at": 1,
         "gap": 1,
         "count": 30,
-        "type": "topDownRandom",
+        "type": "enemy2",
         "x": "rand",
         "y": 0,
         "loops": 2
@@ -15,7 +38,7 @@
         "at": 5,
         "gap": 0.5,
         "count": 5,
-        "type": "topLeftTrain",
+        "type": "enemy1der",
         "x": -40,
         "y": 40,
         "loops": 2
@@ -51,7 +74,7 @@
         "at": 30,
         "gap": 2,
         "count": 15,
-        "type": "topDownRandom",
+        "type": "enemy2",
         "x": "rand",
         "y": 0,
         "loops": 2
@@ -87,7 +110,7 @@
         "at": 50,
         "gap": 0.5,
         "count": 5,
-        "type": "topRightTrain",
+        "type": "enemy2",
         "x": 480,
         "y": 120,
         "loops": 2
@@ -96,7 +119,7 @@
         "at": 55,
         "gap": 0.5,
         "count": 5,
-        "type": "topLeftTrain",
+        "type": "enemy1der",
         "x": 0,
         "y": 60,
         "loops": 2
@@ -128,7 +151,7 @@
         "at": 1,
         "gap": 1.5,
         "count": 50,
-        "type": "topDownRandom",
+        "type": "enemy2",
         "x": "rand",
         "y": 0,
         "loops": 2
@@ -137,7 +160,7 @@
         "at": 5,
         "gap": 0.5,
         "count": 10,
-        "type": "topLeftTrain",
+        "type": "enemy1der",
         "x": -40,
         "y": 40,
         "loops": 2
@@ -173,7 +196,7 @@
         "at": 30,
         "gap": 1,
         "count": 25,
-        "type": "topDownRandom",
+        "type": "enemy2",
         "x": "rand",
         "y": 0,
         "loops": 2
@@ -209,7 +232,7 @@
         "at": 50,
         "gap": 0.5,
         "count": 10,
-        "type": "topRightTrain",
+        "type": "enemy2",
         "x": 480,
         "y": 120,
         "loops": 2
@@ -218,7 +241,7 @@
         "at": 55,
         "gap": 0.5,
         "count": 10,
-        "type": "topLeftTrain",
+        "type": "enemy1der",
         "x": 0,
         "y": 60,
         "loops": 2
@@ -250,7 +273,7 @@
         "at": 1,
         "gap": 1,
         "count": 60,
-        "type": "topDownRandom",
+        "type": "enemy2",
         "x": "rand",
         "y": 0,
         "loops": 2
@@ -259,7 +282,7 @@
         "at": 5,
         "gap": 0.5,
         "count": 10,
-        "type": "topLeftTrain",
+        "type": "enemy1der",
         "x": -40,
         "y": 40,
         "loops": 2
@@ -322,7 +345,7 @@
         "at": 50,
         "gap": 0.5,
         "count": 10,
-        "type": "topRightTrain",
+        "type": "enemy2",
         "x": 480,
         "y": 120,
         "loops": 2
@@ -331,7 +354,7 @@
         "at": 55,
         "gap": 0.5,
         "count": 10,
-        "type": "topLeftTrain",
+        "type": "enemy1der",
         "x": 0,
         "y": 60,
         "loops": 2

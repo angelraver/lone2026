@@ -147,7 +147,8 @@ static func _train_hairpin(ctx: Dictionary, dir: int) -> Array[Vector3]:
 	var h1 := h0 + 180.0
 	var arc_end := center - radius * Vector2(cos(deg_to_rad(h1)), sin(deg_to_rad(h1)))
 	var in_dir := Vector2(sin(deg_to_rad(h1)), -cos(deg_to_rad(h1)))
-	_append_straight(positions, arc_end, in_dir, run, h1, spacing)
+	# Extend exit leg so the full body clears the screen before the path ends.
+	_append_straight(positions, arc_end, in_dir, run + C.ENEMY_SIZE * 2.0, h1, spacing)
 	return positions
 
 static func _append_straight(positions: Array[Vector3], from: Vector2, dir: Vector2, length: float, rot: float, spacing: float) -> Vector2:
