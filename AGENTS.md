@@ -94,8 +94,10 @@ Stars and Jupiter remain plain `Sprite2D`.
 | --- | --- |
 | `scripts/main.gd` | All game logic, state machine, spawning, movement, collisions, rendering setup |
 | `scripts/config.gd` | Global constants, limits, collision/random helpers (`C`) |
-| `scripts/enemy_defs.gd` | Single source of truth for enemy types (`E`) |
-| `scripts/levels.gd` | Declarative level waves and spawn index (`L`) |
+| `scripts/enemy_defs.gd` | Enemy def loader/cache (`E`), reads `data/enemies.json` |
+| `data/enemies.json` | Enemy type definitions (texture filename, frames, size, hp, speed, path, shoot) |
+| `scripts/levels.gd` | Level loader/wave expander + spawn index (`L`), reads `data/levels.json` |
+| `data/levels.json` | Level/wave definitions |
 | `scripts/paths.gd` | Path registry/builders returning `Array[Vector3]` (`P`) |
 
 All are preloaded in `main.gd` as `C`, `P`, `L`, `E`.
@@ -163,9 +165,10 @@ integer bucket used to look up spawns.
 
 ## Enemies (data-driven)
 
-`enemy_defs.gd` maps `type -> {texture, frames, w, h, hp, speed, shoot, path}` plus
-optional `shoot_every_x` (boss) and optional `anim_fps`. `frames` = number of vertical
-slices in the PNG strip. `E.get_def(type)` returns a deep copy.
+`data/enemies.json` maps `type -> {texture, frames, w, h, hp, speed, shoot, path}`
+plus optional `shoot_every_x` (boss) and optional `anim_fps`. `texture` is the
+filename only; `enemy_defs.gd` prepends `res://assets/images/` (`E.texture_path`).
+`frames` = number of vertical slices in the PNG strip. `E.get_def(type)` returns a deep copy.
 
 Registered types: `topLeftTrain` (2), `topDownRandom` (2), `topRightTrain` (2),
 `zigZagDown1/2` (2), `pathAngular`/`pathAngular2` (4), `randomLeftToRight`/
@@ -175,20 +178,19 @@ Registered types: `topLeftTrain` (2), `topDownRandom` (2), `topRightTrain` (2),
 
 1. Put a **vertical strip** PNG in `assets/images/` (frame width = texture width,
    frame height = texture height / frames).
-2. Add an entry in `enemy_defs.gd`:
-   ```gdscript
+2. Add an entry in `data/enemies.json`:
+   ```json
    "enemyNew": {
-       "type": "enemyNew",
-       "texture": "res://assets/images/enemyNew.png",
-       "frames": 3,
-       "w": C.ENEMY_SIZE, "h": C.ENEMY_SIZE,
-       "hp": 1, "speed": C.ENEMY_SPEED,
-       "shoot": false,
-       "path": "top_down",
-       # "anim_fps": 22.0,  # optional override of C.ANIM_FPS
-   },
+     "type": "enemyNew",
+     "texture": "enemyNew.png",
+     "frames": 3,
+     "w": 40, "h": 40,
+     "hp": 1, "speed": 6,
+     "shoot": false,
+     "path": "top_down"
+   }
    ```
-3. Reference `"enemyNew"` from a wave in `levels.gd` (see below).
+3. Reference `"enemyNew"` from a wave in `data/levels.json` (see below).
 
 No editor resource work is needed; `SpriteFrames` are built at runtime from the strip.
 
@@ -215,16 +217,20 @@ Several other images exist but are not wired yet (`enemy3`, `enemy23-28`,
 
 ## Levels
 
-`levels.gd` declares 4 levels, each `{time, enemys}`. Waves are appended with:
+`data/levels.json` is an array of levels, each `{ "time": <seconds>, "waves": [...] }`.
+Each wave:
 
-```gdscript
-train(time_start, time_gap, units, enemy_type, x, y, loops, path_override = "")
+```json
+{ "at": 5, "gap": 0.5, "count": 5, "type": "topLeftTrain", "x": -40, "y": 40, "loops": 2, "path": "optional_override" }
 ```
 
-`x`/`y` may be `null` for random placement (see `_spawn_y`). `loops` is how many
-off-screen passes before the enemy is freed. `build_spawn_index` groups entries by
-`L.time_key(spawnAt)`. Level 4 adds `boss()` at t=0. To add a wave, append a `train(...)`
-to the desired level's array.
+- `at/gap/count` expand to spawns at `at + i*gap` (`count` default 1, `gap` default 0).
+- `x`/`y`: number, `"rand"`, `"rand_half"`, or `null` (type-based default like before).
+- `type` is a key from `data/enemies.json`; `path` optionally overrides the enemy's path.
+- `loops` = off-screen passes before the enemy is freed.
+
+`levels.gd` loads/expands this into the same spawn dicts and groups them with
+`build_spawn_index` / `L.time_key(spawnAt)`. Level 4 is just a boss wave at `at: 0`.
 
 ## Paths
 
