@@ -762,9 +762,17 @@ func _update_enemies(delta: float) -> void:
 			continue
 		var last := float(path.size() - 1)
 		var f := float(e.get("path_f", 0.0)) + step
-		# Loop the path while the enemy is still on screen (e.g. bosses patrol).
+		# Each full path traversal = 1 pass. "loops" = total passes (default 1).
+		var completed := false
 		while f >= last:
 			f -= last
+			e.current_loop = int(e.current_loop) + 1
+			if int(e.current_loop) >= maxi(1, int(e.get("loops", 1))):
+				_free_enemy(i)
+				completed = true
+				break
+		if completed:
+			continue
 		e.path_f = f
 		var pos := _sample_path(path, f)
 		e.x = pos.x
@@ -775,12 +783,6 @@ func _update_enemies(delta: float) -> void:
 		var r = pos.z
 		node.rotation_degrees = 0.0 if (typeof(r) == TYPE_FLOAT and is_nan(r)) else float(r)
 		node.visible = true
-		# Lifetime: count frames off-screen; free after `loops` passes.
-		if float(e.x) + C.BLOCK_UNITY * 4 <= 0 or float(e.x) >= C.GAME_WIDTH \
-				or float(e.y) >= C.GAME_HEIGHT - C.BLOCK_UNITY:
-			e.current_loop = int(e.current_loop) + 1
-			if int(e.current_loop) >= int(e.loops):
-				_free_enemy(i)
 
 func _sample_path(path: Array, f: float) -> Vector3:
 	var n := path.size()

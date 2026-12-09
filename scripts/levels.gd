@@ -55,7 +55,7 @@ static func _expand_wave(wave: Dictionary) -> Array:
 	var gap := float(wave.get("gap", 0.0))
 	var spawn_at := float(wave.get("at", 0.0))
 	var path_override := String(wave.get("path", ""))
-	var loops := int(wave.get("loops", 1))
+	var loops := maxi(1, int(wave.get("loops", 1)))
 	for i in range(count):
 		enemys.append({
 			"spawnAt": spawn_at,
