@@ -62,6 +62,11 @@ var hero_hit: bool = false
 const HERO_FRAME_TOTAL: int = 6
 var hero_size: Vector2 = Vector2(C.HERO_W, C.HERO_H)
 
+# Hero powerup stats (global for the session/game)
+var hero_power := 0
+var hero_energy := 0
+var hero_speed := 0.0
+
 var key_left := false
 var key_right := false
 var key_up := false
@@ -278,6 +283,9 @@ func _new_game() -> void:
 	key_up = false
 	key_down = false
 	shoot_pressed = false
+	hero_power = 0
+	hero_energy = 0
+	hero_speed = 0.0
 	_clear_world()
 	level = L.level_config(current_level)
 	spawn_index = L.build_spawn_index(level)
@@ -497,6 +505,9 @@ func _game_over_screen() -> void:
 # Hero / player shots
 # -------------------------
 
+func _hero_speed_px() -> float:
+	return C.PLAYER_SPEED_PX * (1.0 + hero_speed)
+
 func _update_hero(delta: float) -> void:
 	if game_over or not hero.visible:
 		return
@@ -504,17 +515,18 @@ func _update_hero(delta: float) -> void:
 	hero.rotation_degrees = 0.0
 	hero.scale = Vector2.ONE
 
+	var speed_px := _hero_speed_px()
 	var move_y := 0.0
 	if key_up:
-		move_y = 0.0 if C.top_limit(hero.position) else -C.PLAYER_SPEED_PX * delta
+		move_y = 0.0 if C.top_limit(hero.position) else -speed_px * delta
 	if key_down:
-		move_y = 0.0 if C.bottom_limit(hero.position, hero_size) else C.PLAYER_SPEED_PX * delta
+		move_y = 0.0 if C.bottom_limit(hero.position, hero_size) else speed_px * delta
 
 	var move_x := 0.0
 	if key_right:
-		move_x = 0.0 if C.right_limit(hero.position, hero_size) else C.PLAYER_SPEED_PX * delta
+		move_x = 0.0 if C.right_limit(hero.position, hero_size) else speed_px * delta
 	if key_left:
-		move_x = 0.0 if C.left_limit(hero.position) else -C.PLAYER_SPEED_PX * delta
+		move_x = 0.0 if C.left_limit(hero.position) else -speed_px * delta
 
 	if key_up and key_right:
 		hero.rotation_degrees = 5.0
@@ -963,9 +975,16 @@ func _check_powerup_collisions() -> void:
 			_apply_powerup(String(p.type))
 			_free_powerup(i)
 
-func _apply_powerup(_type: String) -> void:
-	# Hook for future powerup effects by type.
-	pass
+func _apply_powerup(type: String) -> void:
+	match type:
+		"energy":
+			hero_energy += 10
+		"power":
+			hero_power += 1
+		"speed":
+			hero_speed += 0.2
+		_:
+			pass
 
 func _free_powerup(index: int) -> void:
 	var p = powerups[index]
