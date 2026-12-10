@@ -5,21 +5,21 @@
       {
         "at": 1,
         "gap": 0.5,
-        "count": 51,
-        "type": "zigZagDown1",
-        "x": 50,
-        "y": -50,
+        "count": 11,
+        "type": "enemy26izq",
+        "x": -50,
+        "y": "mid",
         "loops": 1
       },
       {
         "at": 1,
-        "gap": 0.5,
-        "count": 51,
-        "type": "zigZagDown2",
-        "x": ["max", -50],
-        "y": 0,
+        "gap": 0.2,
+        "count": 11,
+        "type": "enemy26izq",
+        "x": -50,
+        "y": ["mid", -50],
         "loops": 1
-      },
+      }
     ]
     },
   "11": {

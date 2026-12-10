@@ -119,6 +119,26 @@
     "shoot": false,
     "path": "up_down_left_short"
   },
+  "enemy26izq": {
+    "texture": "enemy26.png",
+    "frames": 3,
+    "w": 40,
+    "h": 40,
+    "hp": 1,
+    "speed": 10,
+    "shoot": false,
+    "path": "left_to_right_loop"
+  },
+  "enemy26der": {
+    "texture": "enemy26.png",
+    "frames": 3,
+    "w": 40,
+    "h": 40,
+    "hp": 1,
+    "speed": 10,
+    "shoot": false,
+    "path": "right_to_left_loop"
+  },
   "enemy27izq": {
     "texture": "enemy27.png",
     "frames": 3,

@@ -371,6 +371,58 @@ static func path_up_down_right_short(ctx: Dictionary) -> Array[Vector3]:
 static func path_up_down_left_short(ctx: Dictionary) -> Array[Vector3]:
 	return _sube_baja_horizontal(ctx, -1, C.GAME_HEIGHT / 4.0)
 
+static func _loop_horizontal(ctx: Dictionary, dir: int) -> Array[Vector3]:
+	# Straight horizontal run to screen middle, full circular loop upward, then
+	# resume horizontal until exiting screen.
+	# dir=+1: left->right, loop is CCW (curves up first). dir=-1: mirrored (CW).
+	var positions: Array[Vector3] = []
+	var spacing: float = maxf(1.0, float(ctx.get("s", C.ENEMY_SPEED)))
+	var x := float(ctx.x)
+	var y := float(ctx.y)
+	var s := float(dir)
+	var mid_x := float(C.GAME_WIDTH) / 2.0
+	var radius := float(C.GAME_WIDTH) / 4.0 # diameter = half screen width
+	var h0 := 90.0 * s # 90 rightward, -90/270 leftward
+
+	# 1) Straight to middle of screen.
+	var to_mid := (mid_x - x) if dir > 0 else (x - mid_x)
+	if to_mid > 0.0:
+		var end_mid := _append_straight(positions, Vector2(x, y), Vector2(s, 0.0), to_mid, h0, spacing)
+		x = end_mid.x
+		y = end_mid.y
+
+	# 2) Full circle, upward first, returning to (mid_x, y).
+	# Heading convention: 0=up, 90=right, 180=down, 270=left.
+	# dir=+1 (rightward, h0=90): curve up first => counter-clockwise on screen => turn_sign -1.
+	# dir=-1 (leftward, h0=-90): mirrored => clockwise on screen => turn_sign +1.
+	var turn_sign := -1.0 if dir > 0 else 1.0
+	var h0r := deg_to_rad(h0)
+	# Normal points to circle center (left of forward for CCW/turn_sign+1, right for CW/turn_sign-1).
+	var normal := Vector2(cos(h0r), sin(h0r)) * turn_sign
+	var center := Vector2(x, y) + normal * radius
+	var total_angle := TAU
+	var steps := maxi(16, int(round(total_angle * radius / spacing)))
+	for i in range(1, steps + 1):
+		var a := (total_angle * float(i)) / float(steps)
+		var h := h0 + turn_sign * rad_to_deg(a)
+		var hr := deg_to_rad(h)
+		var nh := Vector2(cos(hr), sin(hr)) * turn_sign
+		var p := center - nh * radius
+		positions.append(Vector3(p.x, p.y, h))
+
+	# 3) Resume horizontal to exit screen.
+	var exit_x := float(C.GAME_WIDTH + C.ENEMY_SIZE * 2) if dir > 0 else float(-C.ENEMY_SIZE * 2)
+	var remain := (exit_x - x) if dir > 0 else (x - exit_x)
+	if remain > 0.0:
+		_append_straight(positions, Vector2(x, y), Vector2(s, 0.0), remain, h0, spacing)
+	return positions
+
+static func path_left_to_right_loop(ctx: Dictionary) -> Array[Vector3]:
+	return _loop_horizontal(ctx, 1)
+
+static func path_right_to_left_loop(ctx: Dictionary) -> Array[Vector3]:
+	return _loop_horizontal(ctx, -1)
+
 static func path_left_to_right(ctx: Dictionary) -> Array[Vector3]:
 	var target_y := float(C.randi_limit(max(1, int(C.GAME_HEIGHT / 2.0))))
 	return path_linear_segment_h(ctx, {"x": float(C.GAME_WIDTH), "y": target_y}, float(ctx.get("s", C.ENEMY_SPEED)))
@@ -405,6 +457,8 @@ static func path_registry() -> Dictionary:
 		"right_to_left": path_right_to_left,
 		"left_to_right_perpen": path_left_to_right_perpen,
 		"right_to_left_perpen": path_right_to_left_perpen,
+		"left_to_right_loop": path_left_to_right_loop,
+		"right_to_left_loop": path_right_to_left_loop,
 		"boss1": path_boss1,
 	}
 

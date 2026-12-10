@@ -9,8 +9,8 @@ static var _levels_cache: Dictionary = {}
 
 # Levels are declarative in data/levels.json.
 # Format: { "1": { "time": <seconds>, "waves": [ ... ] }, ... }
-# x/y accept numbers, "rand", "rand_half", "max" (x only), or null (type-based default).
-# x also accepts [base, offset] e.g. ["max", -40] => GAME_WIDTH - 40.
+# x/y accept numbers, "rand", "rand_half", "mid" (y), "max" (x), or null (type-based default).
+# x/y also accept [base, offset] e.g. ["max", -40] => GAME_WIDTH - 40, ["mid", -50] => GAME_HEIGHT/2 - 50.
 
 static func _load_levels() -> Dictionary:
 	if not _levels_cache.is_empty():
@@ -46,6 +46,14 @@ static func _resolve_x_scalar(v) -> float:
 	return float(v)
 
 static func _resolve_y(v, enemy_type: String) -> float:
+	if typeof(v) == TYPE_ARRAY:
+		var arr: Array = v
+		var base := _resolve_y_scalar(arr[0], enemy_type) if arr.size() > 0 else 0.0
+		var offset := float(arr[1]) if arr.size() > 1 else 0.0
+		return base + offset
+	return _resolve_y_scalar(v, enemy_type)
+
+static func _resolve_y_scalar(v, enemy_type: String) -> float:
 	if typeof(v) == TYPE_STRING:
 		match String(v):
 			"rand":
@@ -54,6 +62,8 @@ static func _resolve_y(v, enemy_type: String) -> float:
 				return float(C.randi_limit(max(1, int(C.GAME_HEIGHT / 2.0))))
 			"mid":
 				return float(C.GAME_HEIGHT) / 2.0
+			"max":
+				return float(C.GAME_HEIGHT)
 	if v == null:
 		match enemy_type:
 			"randomLeftToRight", "randomRightToLeft":
