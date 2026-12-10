@@ -127,7 +127,7 @@
     "hp": 1,
     "speed": 10,
     "shoot": false,
-    "path": "left_to_right"
+    "path": "left_to_right_perpen"
   },
   "enemy27der": {
     "texture": "enemy27.png",
@@ -137,7 +137,7 @@
     "hp": 1,
     "speed": 10,
     "shoot": false,
-    "path": "right_to_left"
+    "path": "right_to_left_perpen"
   },
   "boss1": {
     "texture": "boss1.png",

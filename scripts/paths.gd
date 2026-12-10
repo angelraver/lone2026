@@ -238,10 +238,7 @@ static func path_linear_segment_h(origin: Dictionary, target: Dictionary, speed:
 			x = x + speed
 		else:
 			x = x - speed
-		if origin.y < target.y:
-			y = y + y_speed
-		else:
-			y = y - y_speed
+		y = y + y_speed
 		positions.append(Vector3(x, y, r))
 	return positions
 
@@ -382,6 +379,14 @@ static func path_right_to_left(ctx: Dictionary) -> Array[Vector3]:
 	var target_y := float(C.randi_limit(max(1, int(C.GAME_HEIGHT / 2.0))))
 	return path_linear_segment_h(ctx, {"x": float(-C.ENEMY_SIZE), "y": target_y}, float(ctx.get("s", C.ENEMY_SPEED)))
 
+static func path_left_to_right_perpen(ctx: Dictionary) -> Array[Vector3]:
+	var target_y := float(ctx.y)
+	return path_linear_segment_h(ctx, {"x": float(C.GAME_WIDTH), "y": target_y}, float(ctx.get("s", C.ENEMY_SPEED)))
+
+static func path_right_to_left_perpen(ctx: Dictionary) -> Array[Vector3]:
+	var target_y := float(ctx.y)
+	return path_linear_segment_h(ctx, {"x": float(-C.ENEMY_SIZE), "y": target_y}, float(ctx.get("s", C.ENEMY_SPEED)))
+
 static func path_registry() -> Dictionary:
 	return {
 		"right_curve_down_left": path_right_then_curve_to_down_then_to_left,
@@ -398,6 +403,8 @@ static func path_registry() -> Dictionary:
 		"angular_right": path_angular_right,
 		"left_to_right": path_left_to_right,
 		"right_to_left": path_right_to_left,
+		"left_to_right_perpen": path_left_to_right_perpen,
+		"right_to_left_perpen": path_right_to_left_perpen,
 		"boss1": path_boss1,
 	}
 
