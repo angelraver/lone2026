@@ -97,7 +97,7 @@
     "hp": 1,
     "speed": 10,
     "shoot": false,
-    "path": "path_sube_baja_derecha"
+    "path": "up_down_right"
   },
   "enemy23izq": {
     "texture": "enemy23.png",
@@ -107,7 +107,7 @@
     "hp": 1,
     "speed": 10,
     "shoot": false,
-    "path": "sube_baja_derecha_corto"
+    "path": "up_down_right_short"
   },
   "enemy23der": {
     "texture": "enemy23.png",
@@ -117,7 +117,27 @@
     "hp": 1,
     "speed": 10,
     "shoot": false,
-    "path": "sube_baja_izquierda_corto"
+    "path": "up_down_left_short"
+  },
+  "enemy27izq": {
+    "texture": "enemy27.png",
+    "frames": 3,
+    "w": 40,
+    "h": 40,
+    "hp": 1,
+    "speed": 10,
+    "shoot": false,
+    "path": "left_to_right"
+  },
+  "enemy27der": {
+    "texture": "enemy27.png",
+    "frames": 3,
+    "w": 40,
+    "h": 40,
+    "hp": 1,
+    "speed": 10,
+    "shoot": false,
+    "path": "right_to_left"
   },
   "boss1": {
     "texture": "boss1.png",

@@ -362,17 +362,18 @@ static func _sube_baja_horizontal(ctx: Dictionary, dir_x: int, vertical_range: f
 			break
 	return positions
 
-static func path_sube_baja_derecha(ctx: Dictionary) -> Array[Vector3]:
+static func path_up_down_right(ctx: Dictionary) -> Array[Vector3]:
 	return _sube_baja_horizontal(ctx, 1)
 
-static func path_sube_baja_izquierda(ctx: Dictionary) -> Array[Vector3]:
+static func path_up_down_left(ctx: Dictionary) -> Array[Vector3]:
 	return _sube_baja_horizontal(ctx, -1)
 
-static func path_sube_baja_derecha_corto(ctx: Dictionary) -> Array[Vector3]:
+static func path_up_down_right_short(ctx: Dictionary) -> Array[Vector3]:
 	return _sube_baja_horizontal(ctx, 1, C.GAME_HEIGHT / 4.0)
 
-static func path_sube_baja_izquierda_corto(ctx: Dictionary) -> Array[Vector3]:
+static func path_up_down_left_short(ctx: Dictionary) -> Array[Vector3]:
 	return _sube_baja_horizontal(ctx, -1, C.GAME_HEIGHT / 4.0)
+
 static func path_left_to_right(ctx: Dictionary) -> Array[Vector3]:
 	var target_y := float(C.randi_limit(max(1, int(C.GAME_HEIGHT / 2.0))))
 	return path_linear_segment_h(ctx, {"x": float(C.GAME_WIDTH), "y": target_y}, float(ctx.get("s", C.ENEMY_SPEED)))
@@ -389,14 +390,10 @@ static func path_registry() -> Dictionary:
 		"top_down_random": path_top_down_random,
 		"zigzag_down_right": path_zigzag_down_right,
 		"zigzag_down_left": path_zigzag_down_left,
-		"subeBajaDerecha": path_sube_baja_derecha,
-		"subeBajaIzquierda": path_sube_baja_izquierda,
-		"subeBajaDerechaCorto": path_sube_baja_derecha_corto,
-		"subeBajaIzquierdaCorto": path_sube_baja_izquierda_corto,
-		"sube_baja_derecha": path_sube_baja_derecha,
-		"sube_baja_izquierda": path_sube_baja_izquierda,
-		"sube_baja_derecha_corto": path_sube_baja_derecha_corto,
-		"sube_baja_izquierda_corto": path_sube_baja_izquierda_corto,
+		"up_down_right": path_up_down_right,
+		"up_down_left": path_up_down_left,
+		"up_down_right_short": path_up_down_right_short,
+		"up_down_left_short": path_up_down_left_short,
 		"angular_left": path_angular_left,
 		"angular_right": path_angular_right,
 		"left_to_right": path_left_to_right,
