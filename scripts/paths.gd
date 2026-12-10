@@ -303,6 +303,62 @@ static func path_angular_left(ctx: Dictionary) -> Array[Vector3]:
 static func path_angular_right(ctx: Dictionary) -> Array[Vector3]:
 	return _angular_bounce(ctx, 1)
 
+
+
+static func _sube_baja_horizontal(ctx: Dictionary, dir_x: int) -> Array[Vector3]:
+	# Horizontal travel while oscillating up/down in wide parabolic arcs.
+	# "Canal" bounds: top/bottom of the playfield. Each half-wave is a parabola
+	# with its vertex at the turning limit, sampled at constant spacing.
+	var positions: Array[Vector3] = []
+	var spacing: float = maxf(1.0, float(ctx.s))
+	var x := float(ctx.x)
+	var y := clampf(float(ctx.y), 0.0, float(C.GAME_HEIGHT - C.ENEMY_SIZE))
+	var top := 0.0
+	var bottom := float(C.GAME_HEIGHT - C.ENEMY_SIZE)
+	var dir_y := -1.0 if y > (top + bottom) / 2.0 else 1.0 # start toward the farther limit
+	var wave_width := 180.0 # horizontal advance per half-wave (wide/open)
+	var samples := 120 # dense samples per half-wave for arc-length resampling
+	var limit := float(C.GAME_WIDTH + C.ENEMY_SIZE * 2)
+	for _wave in range(12):
+		var start := y
+		var target := bottom if dir_y > 0.0 else top
+		var dense: Array[Vector2] = []
+		dense.append(Vector2(x, y))
+		for j in range(1, samples + 1):
+			var t := float(j) / float(samples)
+			var ease := 0.5 - 0.5 * cos(PI * t)
+			var nx := x + wave_width * t * float(dir_x)
+			var ny := lerpf(start, target, ease)
+			dense.append(Vector2(nx, ny))
+		var carry := 0.0
+		for j in range(1, dense.size()):
+			var a := dense[j - 1]
+			var b := dense[j]
+			var seg := a.distance_to(b)
+			if seg <= 0.0001:
+				continue
+			var t0 := 0.0
+			while carry + (seg * (1.0 - t0)) >= spacing:
+				var step_t := (spacing - carry) / seg
+				t0 += step_t
+				var p := a.lerp(b, t0)
+				var d := (b - a).normalized()
+				var r := rad_to_deg(atan2(d.x, -d.y))
+				positions.append(Vector3(p.x, p.y, r))
+				carry = 0.0
+			carry += seg * (1.0 - t0)
+		x = x + wave_width * float(dir_x)
+		y = target
+		dir_y *= -1.0
+		if (dir_x > 0 and x > limit) or (dir_x < 0 and x < -limit):
+			break
+	return positions
+
+static func path_sube_baja_derecha(ctx: Dictionary) -> Array[Vector3]:
+	return _sube_baja_horizontal(ctx, 1)
+
+static func path_sube_baja_izquierda(ctx: Dictionary) -> Array[Vector3]:
+	return _sube_baja_horizontal(ctx, -1)
 static func path_left_to_right(ctx: Dictionary) -> Array[Vector3]:
 	var target_y := float(C.randi_limit(max(1, int(C.GAME_HEIGHT / 2.0))))
 	return path_linear_segment_h(ctx, {"x": float(C.GAME_WIDTH), "y": target_y}, float(ctx.get("s", C.ENEMY_SPEED)))
@@ -319,6 +375,8 @@ static func path_registry() -> Dictionary:
 		"top_down_random": path_top_down_random,
 		"zigzag_down_right": path_zigzag_down_right,
 		"zigzag_down_left": path_zigzag_down_left,
+		"path_sube_baja_derecha": path_sube_baja_derecha,
+		"path_sube_baja_izquierda": path_sube_baja_izquierda,
 		"angular_left": path_angular_left,
 		"angular_right": path_angular_right,
 		"left_to_right": path_left_to_right,

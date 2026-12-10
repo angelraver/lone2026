@@ -30,7 +30,6 @@
     "path": "top_down_random"
   },
   "zigZagDown1": {
-    "type": "zigZagDown1",
     "texture": "enemy1.png",
     "frames": 2,
     "w": 40,
@@ -41,7 +40,6 @@
     "path": "zigzag_down_right"
   },
   "zigZagDown2": {
-    "type": "zigZagDown2",
     "texture": "enemy1.png",
     "frames": 2,
     "w": 40,
@@ -52,7 +50,6 @@
     "path": "zigzag_down_left"
   },
   "pathAngular": {
-    "type": "pathAngular",
     "texture": "enemy2.png",
     "frames": 4,
     "w": 40,
@@ -63,7 +60,6 @@
     "path": "angular_left"
   },
   "pathAngular2": {
-    "type": "pathAngular2",
     "texture": "enemy2.png",
     "frames": 4,
     "w": 40,
@@ -74,7 +70,6 @@
     "path": "angular_right"
   },
   "randomLeftToRight": {
-    "type": "randomLeftToRight",
     "texture": "enemy7.png",
     "frames": 18,
     "w": 40,
@@ -85,7 +80,6 @@
     "path": "left_to_right"
   },
   "randomRightToLeft": {
-    "type": "randomRightToLeft",
     "texture": "enemy7.png",
     "frames": 18,
     "w": 40,
@@ -95,8 +89,17 @@
     "shoot": false,
     "path": "right_to_left"
   },
+    "enemy3": {
+    "texture": "enemy8.png",
+    "frames": 28,
+    "w": 40,
+    "h": 40,
+    "hp": 1,
+    "speed": 10,
+    "shoot": false,
+    "path": "path_sube_baja_derecha"
+  },
   "boss1": {
-    "type": "boss1",
     "texture": "boss1.png",
     "frames": 1,
     "w": 120,

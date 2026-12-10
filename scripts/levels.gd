@@ -52,6 +52,8 @@ static func _resolve_y(v, enemy_type: String) -> float:
 				return float(C.randi_limit(max(1, C.GAME_HEIGHT)))
 			"rand_half":
 				return float(C.randi_limit(max(1, int(C.GAME_HEIGHT / 2.0))))
+			"mid":
+				return float(C.GAME_HEIGHT) / 2.0
 	if v == null:
 		match enemy_type:
 			"randomLeftToRight", "randomRightToLeft":
