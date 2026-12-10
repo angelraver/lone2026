@@ -99,6 +99,26 @@
     "shoot": false,
     "path": "path_sube_baja_derecha"
   },
+  "enemy23izq": {
+    "texture": "enemy23.png",
+    "frames": 3,
+    "w": 40,
+    "h": 32,
+    "hp": 1,
+    "speed": 10,
+    "shoot": false,
+    "path": "sube_baja_derecha_corto"
+  },
+  "enemy23der": {
+    "texture": "enemy23.png",
+    "frames": 3,
+    "w": 40,
+    "h": 32,
+    "hp": 1,
+    "speed": 10,
+    "shoot": false,
+    "path": "sube_baja_izquierda_corto"
+  },
   "boss1": {
     "texture": "boss1.png",
     "frames": 1,

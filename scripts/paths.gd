@@ -305,16 +305,24 @@ static func path_angular_right(ctx: Dictionary) -> Array[Vector3]:
 
 
 
-static func _sube_baja_horizontal(ctx: Dictionary, dir_x: int) -> Array[Vector3]:
+static func _sube_baja_horizontal(ctx: Dictionary, dir_x: int, vertical_range: float = -1.0) -> Array[Vector3]:
 	# Horizontal travel while oscillating up/down in wide parabolic arcs.
 	# "Canal" bounds: top/bottom of the playfield. Each half-wave is a parabola
 	# with its vertex at the turning limit, sampled at constant spacing.
 	var positions: Array[Vector3] = []
 	var spacing: float = maxf(1.0, float(ctx.s))
 	var x := float(ctx.x)
-	var y := clampf(float(ctx.y), 0.0, float(C.GAME_HEIGHT - C.ENEMY_SIZE))
-	var top := 0.0
-	var bottom := float(C.GAME_HEIGHT - C.ENEMY_SIZE)
+	var screen_top := 0.0
+	var screen_bottom := float(C.GAME_HEIGHT - C.ENEMY_SIZE)
+	var full_range := screen_bottom - screen_top
+	var vrange := full_range if vertical_range <= 0.0 else clampf(vertical_range, spacing * 2.0, full_range)
+	var top := screen_top
+	var bottom := screen_bottom
+	if vrange < full_range:
+		# Center a shorter band around the spawn Y, clamped to screen.
+		top = clampf(float(ctx.y) - vrange / 2.0, screen_top, screen_bottom - vrange)
+		bottom = top + vrange
+	var y := clampf(float(ctx.y), top, bottom)
 	var dir_y := -1.0 if y > (top + bottom) / 2.0 else 1.0 # start toward the farther limit
 	var wave_width := 180.0 # horizontal advance per half-wave (wide/open)
 	var samples := 120 # dense samples per half-wave for arc-length resampling
@@ -359,6 +367,12 @@ static func path_sube_baja_derecha(ctx: Dictionary) -> Array[Vector3]:
 
 static func path_sube_baja_izquierda(ctx: Dictionary) -> Array[Vector3]:
 	return _sube_baja_horizontal(ctx, -1)
+
+static func path_sube_baja_derecha_corto(ctx: Dictionary) -> Array[Vector3]:
+	return _sube_baja_horizontal(ctx, 1, C.GAME_HEIGHT / 4.0)
+
+static func path_sube_baja_izquierda_corto(ctx: Dictionary) -> Array[Vector3]:
+	return _sube_baja_horizontal(ctx, -1, C.GAME_HEIGHT / 4.0)
 static func path_left_to_right(ctx: Dictionary) -> Array[Vector3]:
 	var target_y := float(C.randi_limit(max(1, int(C.GAME_HEIGHT / 2.0))))
 	return path_linear_segment_h(ctx, {"x": float(C.GAME_WIDTH), "y": target_y}, float(ctx.get("s", C.ENEMY_SPEED)))
@@ -375,8 +389,14 @@ static func path_registry() -> Dictionary:
 		"top_down_random": path_top_down_random,
 		"zigzag_down_right": path_zigzag_down_right,
 		"zigzag_down_left": path_zigzag_down_left,
-		"path_sube_baja_derecha": path_sube_baja_derecha,
-		"path_sube_baja_izquierda": path_sube_baja_izquierda,
+		"subeBajaDerecha": path_sube_baja_derecha,
+		"subeBajaIzquierda": path_sube_baja_izquierda,
+		"subeBajaDerechaCorto": path_sube_baja_derecha_corto,
+		"subeBajaIzquierdaCorto": path_sube_baja_izquierda_corto,
+		"sube_baja_derecha": path_sube_baja_derecha,
+		"sube_baja_izquierda": path_sube_baja_izquierda,
+		"sube_baja_derecha_corto": path_sube_baja_derecha_corto,
+		"sube_baja_izquierda_corto": path_sube_baja_izquierda_corto,
 		"angular_left": path_angular_left,
 		"angular_right": path_angular_right,
 		"left_to_right": path_left_to_right,
