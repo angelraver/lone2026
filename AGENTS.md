@@ -20,25 +20,18 @@ smooth, time-based visuals over the original fixed-tick rendering.
 
 Godot binary used on this machine (adjust if different):
 
-```
-C:\Users\angelraver\Downloads\Godot_v4.7.1-stable_win64_console.exe
-```
-
-```powershell
-$godot = "C:\Users\angelraver\Downloads\Godot_v4.7.1-stable_win64_console.exe"
+```sh
+GODOT="$HOME/Downloads/Godot.app/Contents/MacOS/Godot"
 
 # Run the game
-& $godot --path .
+"$GODOT" --path .
 
-# Open the editor
-& $godot --path . -e
-
-# Parse/type-check a script
-& $godot --headless --check-only --script "res://scripts/main.gd" --path .
-& $godot --headless --check-only --script "res://scripts/config.gd" --path .
+# Parse/type-check scripts
+"$GODOT" --headless --check-only --script res://scripts/main.gd --path .
+"$GODOT" --headless --check-only --script res://scripts/paths.gd --path .
 
 # Headless smoke test (loads main scene, drives ticks, quits)
-& $godot --headless --path . res://_t3.tscn
+"$GODOT" --headless --path . res://_t3.tscn
 ```
 
 `_t3.tscn` / `_t3.gd` is a throwaway smoke harness: instantiate `main.tscn`, call
@@ -70,6 +63,7 @@ Main (Node2D, script scripts/main.gd)
 │  └─ Jupiter (Sprite2D)        # scrolling background planet
 ├─ World (Node2D)
 │  ├─ Enemies (Node2D)          # runtime AnimatedSprite2D enemies
+│  ├─ Powerups (Node2D)         # runtime AnimatedSprite2D powerups
 │  ├─ PlayerShots (Node2D)      # runtime AnimatedSprite2D
 │  ├─ EnemyShots (Node2D)       # runtime AnimatedSprite2D
 │  ├─ Explosions (Node2D)       # runtime AnimatedSprite2D, self-freeing
@@ -98,9 +92,11 @@ Stars and Jupiter remain plain `Sprite2D`.
 | `data/enemies.json` | Enemy type definitions (texture filename, frames, size, hp, speed, path, shoot) |
 | `scripts/levels.gd` | Level loader/wave expander + spawn index (`L`), reads `data/levels.json` |
 | `data/levels.json` | Level/wave definitions |
+| `scripts/powerup_defs.gd` | Powerup def loader/cache (`PW`), reads `data/powerups.json` |
+| `data/powerups.json` | Powerup type definitions (texture, frames, size) |
 | `scripts/paths.gd` | Path registry/builders returning `Array[Vector3]` (`P`) |
 
-All are preloaded in `main.gd` as `C`, `P`, `L`, `E`.
+All are preloaded in `main.gd` as `C`, `P`, `L`, `E`, `PW`.
 
 ## Two clocks: logic tick vs continuous motion
 
@@ -128,6 +124,7 @@ if screen == action:
     _update_planet(delta)
     _update_enemy_shots(delta)
     _update_enemies(delta)
+    _update_powerups(delta)
     if not game_over:
         _update_player_shots(delta)
         _update_hero(delta)
@@ -149,7 +146,8 @@ keeps animating on its own, `_set_anim_paused()` sets `speed_scale` to 0/1 on ev
 - **action**: collisions, HUD, spawning, free/cleanup. Hero has 1 life; on hit it
   explodes and is hidden, `lives` -> 0. When `global_time - mark_time == 5.0` after
   death -> `gameOver`. When `global_time > level.time` and no enemies remain ->
-  `levelCompleted`. Enter toggles pause.
+  `levelCompleted`. Enter toggles pause. Powerups collide with hero and update
+  `hero_power`/`hero_energy`/`hero_speed` (speed scales hero movement).
 - **gameOver**: shows text; Enter -> `title`.
 - **levelCompleted**: shows kills/accuracy; Enter -> next level (wraps 1..4) or title.
 
@@ -201,8 +199,10 @@ No editor resource work is needed; `SpriteFrames` are built at runtime from the 
 - `_make_sprite_frames(tex, frames, fps = C.ANIM_FPS, loop = true)` creates the
   `"move"` animation and one `AtlasTexture` per vertical slice. It warns if
   `tex.height % frames != 0`. `frames == 1` uses the whole texture (boss).
-- `_make_animated(sprite_frames, pos, z)` creates an `AnimatedSprite2D`
-  (`centered = false`, `play("move")`).
+- `_make_animated(sprite_frames, pos, z, size=Vector2.ZERO)` creates an
+  `AnimatedSprite2D` (`play("move")`). When `size` is given it centers the node
+  (pivot = `size/2`) so rotation stays visually centered; collisions still use
+  top-left `x/y/w/h`.
 - Shared per-type `SpriteFrames` live in `enemy_tex_cache` (enemies) and
   `sf_hero`/`sf_shoot`/`sf_shoot2`/`sf_explosion`/`sf_title`.
 - `sf_explosion` is `loop = false`; `_spawn_explosion` connects
@@ -226,12 +226,14 @@ Each wave:
 ```
 
 - `at/gap/count` expand to spawns at `at + i*gap` (`count` default 1, `gap` default 0).
-- `x`/`y`: number, `"rand"`, `"rand_half"`, or `null` (type-based default like before).
+- `x`/`y`: number or `null` (type-based default). Tokens: `rand`, `max` (x/y), `rand_half`, `mid` (y).
+- `x`/`y` also accept `[base, offset]`, e.g. `["max", -40]` or `["mid", -50]`.
 - `type` is a key from `data/enemies.json`; `path` optionally overrides the enemy's path.
-- `loops` = off-screen passes before the enemy is freed.
+- `loops` = total path passes/repetitions (default 1); enemy is freed when passes complete.
+- `powerup` (optional): `"speed"|"power"|"energy"`. When the last enemy in that wave is destroyed, that powerup spawns at its position.
 
-`levels.gd` loads/expands this into the same spawn dicts and groups them with
-`build_spawn_index` / `L.time_key(spawnAt)`. Level 4 is just a boss wave at `at: 0`.
+`levels.gd` loads/expands this into spawn dicts and groups them with
+`build_spawn_index` / `L.time_key(spawnAt)`. Wave enemies carry `wave_id/wave_count/powerup` for runtime drop tracking.
 
 ## Paths
 
@@ -240,8 +242,10 @@ Each wave:
 `path_registry()`. `ctx = {x, y, w, h, s, type}` (`s` = enemy speed).
 
 Registry names: `right_curve_down_left`, `left_curve_up_right`, `top_down`,
-`top_down_random`, `zigzag_down_right`, `zigzag_down_left`, `angular_left`,
-`angular_right`, `left_to_right`, `right_to_left`, `boss1`. To add one, write a
+`top_down_random`, `zigzag_down_right`, `zigzag_down_left`, `up_down_right`,
+`up_down_left`, `up_down_right_short`, `up_down_left_short`, `angular_left`,
+`angular_right`, `left_to_right`, `right_to_left`, `left_to_right_perpen`,
+`right_to_left_perpen`, `left_to_right_loop`, `right_to_left_loop`, `boss1`. To add one, write a
 `static func path_x(ctx) -> Array[Vector3]` and register it in `path_registry()`.
 
 `right_curve_down_left` / `left_curve_up_right` are the train hairpins: a straight
@@ -254,6 +258,12 @@ stays constant through the turn. Geometry is tunable via `C.TRAIN_RUN` and
 screen border with an equal, opposite angle, then continue to the bottom
 (`_angular_bounce`, also sampled with `_append_straight`).
 
+`up_down_*` paths oscillate horizontally with smooth parabolic arcs inside a vertical
+band (`_sube_baja_horizontal`); `_short` variants limit amplitude to ~1/4 screen height.
+`left_to_right`/`right_to_left` cross diagonally to a random target Y;
+`*_perpen` keep origin Y. `*_loop` do a straight run to mid-screen, a full upward
+circular loop (diameter = half screen width), then continue to exit.
+
 ## Movement and lifetime details
 
 - **Hero**: `_update_hero` moves at `PLAYER_SPEED_PX`, clamped by
@@ -262,8 +272,8 @@ screen border with an equal, opposite angle, then continue to the bottom
 - **Enemies**: `_update_enemies` advances a fractional path index
   `path_f += delta / GAME_SPEED` (one path point per original tick), samples with
   `_sample_path` (linear position + `lerp_angle` rotation), sets `node.position` and
-  `node.rotation_degrees`, then loops the path while on screen. Off-screen frames are
-  counted; when `current_loop >= loops` the enemy is freed.
+  `node.rotation_degrees`, then loops the path while on screen. On each full path
+  wrap it increments pass count; when `current_loop >= max(1, loops)` the enemy is freed.
 - **Enemy shooting**: only when `shoot` is true. Uses an x-bucket
   `floor(x / shoot_every_x)`; when the bucket changes it fires toward the hero.
 - **Player shots**: move up at `SHOOT_SPEED_PX`, freed at `y < 0`.

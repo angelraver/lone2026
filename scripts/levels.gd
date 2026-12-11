@@ -6,6 +6,7 @@ const E = preload("res://scripts/enemy_defs.gd")
 const DATA_PATH := "res://data/levels.json"
 
 static var _levels_cache: Dictionary = {}
+static var _wave_uid: int = 0
 
 # Levels are declarative in data/levels.json.
 # Format: { "1": { "time": <seconds>, "waves": [ ... ] }, ... }
@@ -81,6 +82,9 @@ static func _expand_wave(wave: Dictionary) -> Array:
 	var spawn_at := float(wave.get("at", 0.0))
 	var path_override := String(wave.get("path", ""))
 	var loops := maxi(1, int(wave.get("loops", 1)))
+	var powerup := String(wave.get("powerup", ""))
+	_wave_uid += 1
+	var wave_id := _wave_uid
 	for i in range(count):
 		enemys.append({
 			"spawnAt": spawn_at,
@@ -94,6 +98,9 @@ static func _expand_wave(wave: Dictionary) -> Array:
 			"hp": int(def.get("hp", 1)),
 			"loops": loops,
 			"spawned": false,
+			"wave_id": wave_id,
+			"wave_count": count,
+			"powerup": powerup,
 		})
 		spawn_at = spawn_at + gap
 	return enemys

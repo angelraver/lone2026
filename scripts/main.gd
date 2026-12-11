@@ -88,6 +88,7 @@ var sf_explosion: SpriteFrames
 var sf_title: SpriteFrames
 var enemy_tex_cache: Dictionary = {} # type -> {sprite_frames, w, h, hp, speed, shoot, path}
 var powerup_tex_cache: Dictionary = {} # type -> {sprite_frames, w, h}
+var wave_powerups: Dictionary = {} # wave_id -> {remaining:int, total:int, powerup:String, dropped:bool}
 
 func _ready() -> void:
 	randomize()
@@ -260,6 +261,7 @@ func _clear_world() -> void:
 	enemys.clear()
 	enemy_shoots.clear()
 	powerups.clear()
+	wave_powerups.clear()
 
 func _clear_nodes(node: Node) -> void:
 	for c in node.get_children():
@@ -437,7 +439,6 @@ func _level_start_screen() -> void:
 		global_time = 0.0
 		_hide_center_texts()
 		_show_action_hud()
-		_spawn_level_powerups()
 
 func _action_screen() -> void:
 	_check_collisions()
@@ -705,6 +706,27 @@ func _enemy_path(enemy_type: String, path_name: String, ctx: Dictionary) -> Arra
 		name = String(enemy_tex_cache[enemy_type].path)
 	return P.build_path(name, ctx)
 
+func _register_wave_enemy(wave_id: int, wave_count: int, powerup_type: String) -> void:
+	if not wave_powerups.has(wave_id):
+		wave_powerups[wave_id] = {
+			"remaining": maxi(1, wave_count),
+			"total": maxi(1, wave_count),
+			"powerup": powerup_type,
+			"dropped": false,
+		}
+
+func _on_enemy_destroyed(e: Dictionary) -> void:
+	var wid := int(e.get("wave_id", 0))
+	if wid <= 0 or not wave_powerups.has(wid):
+		return
+	var w: Dictionary = wave_powerups[wid]
+	if bool(w.get("dropped", false)):
+		return
+	w.remaining = maxi(0, int(w.get("remaining", 0)) - 1)
+	if int(w.remaining) == 0:
+		w.dropped = true
+		_spawn_powerup(String(w.get("powerup", "")), Vector2(float(e.x), float(e.y)), Vector2(float(e.w), float(e.h)))
+
 func _load_level_enemys() -> void:
 	var key := L.time_key(global_time)
 	var list = spawn_index.get(key, null)
@@ -726,6 +748,9 @@ func _load_level_enemys() -> void:
 		var path_points := _enemy_path(etype, String(enemy.get("path", "")), ctx)
 		var node := _make_animated(def.sprite_frames, Vector2(ctx.x, ctx.y), 20, Vector2(float(enemy.w), float(enemy.h)))
 		enemies_node.add_child(node)
+		var wid := int(enemy.get("wave_id", 0))
+		if wid > 0 and String(enemy.get("powerup", "")) != "":
+			_register_wave_enemy(wid, int(enemy.get("wave_count", 0)), String(enemy.get("powerup", "")))
 		enemys.append({
 			"type": etype,
 			"x": ctx.x,
@@ -743,6 +768,7 @@ func _load_level_enemys() -> void:
 			"shoot": bool(def.get("shoot", false)),
 			"shoot_every_x": int(def.get("shoot_every_x", 14)),
 			"last_shot_bucket": -999999,
+			"wave_id": wid,
 			"node": node,
 		})
 		enemy.spawned = true
@@ -759,7 +785,7 @@ func _draw_enemys() -> void:
 			if int(e.hits) >= int(e.hp):
 				_spawn_explosion(Vector2(float(e.x), float(e.y)), Vector2(float(e.w), float(e.h)))
 				snd_explosion2.play()
-				_free_enemy(i)
+				_free_enemy(i, true)
 				continue
 
 		if bool(e.get("shoot", false)):
@@ -816,8 +842,10 @@ func _sample_path(path: Array, f: float) -> Vector3:
 		r = rad_to_deg(lerp_angle(deg_to_rad(a.z), deg_to_rad(b.z), t))
 	return Vector3(x, y, r)
 
-func _free_enemy(index: int) -> void:
+func _free_enemy(index: int, destroyed: bool = false) -> void:
 	var e = enemys[index]
+	if destroyed:
+		_on_enemy_destroyed(e)
 	var node = e.get("node")
 	if is_instance_valid(node):
 		node.queue_free()
@@ -925,33 +953,29 @@ func _check_collisions() -> void:
 # Powerups
 # -------------------------
 
-func _spawn_level_powerups() -> void:
-	# Level 1: show available powerups side by side for visual testing.
-	if current_level != 1:
+func _spawn_powerup(type: String, pos: Vector2, source_size: Vector2 = Vector2.ZERO) -> void:
+	var def: Dictionary = powerup_tex_cache.get(type, {})
+	if def.is_empty():
 		return
-	var types := ["power", "energy", "speed"]
-	var spacing := 56.0
-	var total_w := (types.size() - 1) * spacing
-	for i in range(types.size()):
-		var type := String(types[i])
-		var def: Dictionary = powerup_tex_cache.get(type, {})
-		if def.is_empty():
-			continue
-		var w := float(def.get("w", C.ENEMY_SIZE))
-		var h := float(def.get("h", C.ENEMY_SIZE))
-		var cx := C.GAME_WIDTH / 2.0 + (float(i) * spacing) - total_w / 2.0
-		var pos := Vector2(cx - w / 2.0, (C.GAME_HEIGHT - h) / 2.0)
-		var node := _make_animated(def.sprite_frames, pos, 20, Vector2(w, h))
-		powerups_node.add_child(node)
-		powerups.append({
-			"type": type,
-			"x": pos.x,
-			"y": pos.y,
-			"w": w,
-			"h": h,
-			"speed": float(def.get("speed", C.POWERUP_SPEED)),
-			"node": node,
-		})
+	var w := float(def.get("w", C.ENEMY_SIZE))
+	var h := float(def.get("h", C.ENEMY_SIZE))
+	var spawn_pos := pos
+	if source_size != Vector2.ZERO:
+		spawn_pos = pos + (source_size - Vector2(w, h)) / 2.0
+	var node := _make_animated(def.sprite_frames, spawn_pos, 20, Vector2(w, h))
+	powerups_node.add_child(node)
+	powerups.append({
+		"type": type,
+		"x": spawn_pos.x,
+		"y": spawn_pos.y,
+		"w": w,
+		"h": h,
+		"speed": float(def.get("speed", C.POWERUP_SPEED)),
+		"node": node,
+	})
+
+func _spawn_level_powerups() -> void:
+	pass
 
 func _update_powerups(delta: float) -> void:
 	for i in range(powerups.size() - 1, -1, -1):

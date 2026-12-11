@@ -5,20 +5,72 @@
       {
         "at": 1,
         "gap": 0.5,
-        "count": 11,
-        "type": "enemy26izq",
+        "count": 10,
+        "type": "enemy1der",
         "x": -50,
-        "y": "mid",
-        "loops": 1
+        "y": 50,
+        "loops": 2,
+        "powerup": "speed"
       },
       {
-        "at": 1,
-        "gap": 0.2,
-        "count": 11,
-        "type": "enemy26izq",
+        "at": 5,
+        "gap": 0.5,
+        "count": 10,
+        "type": "enemy1der",
         "x": -50,
-        "y": ["mid", -50],
-        "loops": 1
+        "y": 50,
+        "loops": 2,
+        "powerup": "speed"
+      },
+            {
+        "at": 10,
+        "gap": 0.5,
+        "count": 10,
+        "type": "enemy1der",
+        "x": -50,
+        "y": 50,
+        "loops": 2,
+        "powerup": "speed"
+      },
+      {
+        "at": 15,
+        "gap": 0.5,
+        "count": 10,
+        "type": "enemy1der",
+        "x": -50,
+        "y": 50,
+        "loops": 2,
+        "powerup": "speed"
+      },
+      {
+        "at": 20,
+        "gap": 0.5,
+        "count": 10,
+        "type": "enemy1der",
+        "x": -50,
+        "y": 50,
+        "loops": 2,
+        "powerup": "speed"
+      },
+      {
+        "at": 25,
+        "gap": 0.5,
+        "count": 10,
+        "type": "enemy1der",
+        "x": -50,
+        "y": 50,
+        "loops": 2,
+        "powerup": "speed"
+      },
+      {
+        "at": 30,
+        "gap": 0.5,
+        "count": 10,
+        "type": "enemy1der",
+        "x": -50,
+        "y": 50,
+        "loops": 2,
+        "powerup": "speed"
       }
     ]
     },
