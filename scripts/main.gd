@@ -549,19 +549,28 @@ func _draw_hero() -> void:
 	else:
 		hero.visible = true
 
+func _spawn_player_shot(spawn_pos: Vector2) -> void:
+	var node := _make_animated(sf_shoot, spawn_pos, 20)
+	player_shots_node.add_child(node)
+	shoots.append({
+		"x": spawn_pos.x,
+		"y": spawn_pos.y,
+		"w": float(C.BLOCK_UNITY),
+		"h": float(C.BLOCK_UNITY),
+		"hit": false,
+		"node": node,
+	})
+
 func _draw_shoots() -> void:
 	if shoot_pressed and hero.visible and not game_over:
-		var spawn_pos := Vector2(hero.position.x + hero_size.x / 3.0, hero.position.y)
-		var node := _make_animated(sf_shoot, spawn_pos, 20)
-		player_shots_node.add_child(node)
-		shoots.append({
-			"x": spawn_pos.x,
-			"y": spawn_pos.y,
-			"w": float(C.BLOCK_UNITY),
-			"h": float(C.BLOCK_UNITY),
-			"hit": false,
-			"node": node,
-		})
+		var shot_w := float(C.BLOCK_UNITY)
+		var base_x := hero.position.x + hero_size.x / 3.0
+		var y := hero.position.y
+		var shot_count := 1 + maxi(0, hero_power)
+		# power 0: [base]. power 1: [base - shot_w, base + shot_w] (full shot-width offset).
+		var start_x := base_x - shot_w * float(shot_count - 1)
+		for i in range(shot_count):
+			_spawn_player_shot(Vector2(start_x + shot_w * 2.0 * float(i), y))
 		snd_shoot.play()
 		shoot_pressed = false
 		shoot_count += 1
@@ -1004,7 +1013,8 @@ func _apply_powerup(type: String) -> void:
 		"energy":
 			hero_energy += 10
 		"power":
-			hero_power += 1
+			if hero_power < 4:
+				hero_power += 1
 		"speed":
 			hero_speed += 0.2
 		_:
