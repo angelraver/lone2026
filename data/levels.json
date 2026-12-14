@@ -10,7 +10,7 @@
         "x": -50,
         "y": 50,
         "loops": 2,
-        "powerup": "speed"
+        "powerup": "power"
       },
       {
         "at": 5,
@@ -20,7 +20,7 @@
         "x": -50,
         "y": 50,
         "loops": 2,
-        "powerup": "speed"
+        "powerup": "power"
       },
             {
         "at": 10,
@@ -30,7 +30,7 @@
         "x": -50,
         "y": 50,
         "loops": 2,
-        "powerup": "speed"
+        "powerup": "power"
       },
       {
         "at": 15,
@@ -40,7 +40,7 @@
         "x": -50,
         "y": 50,
         "loops": 2,
-        "powerup": "speed"
+        "powerup": "power"
       },
       {
         "at": 20,
@@ -50,7 +50,7 @@
         "x": -50,
         "y": 50,
         "loops": 2,
-        "powerup": "speed"
+        "powerup": "power"
       },
       {
         "at": 25,
@@ -60,7 +60,7 @@
         "x": -50,
         "y": 50,
         "loops": 2,
-        "powerup": "speed"
+        "powerup": "power"
       },
       {
         "at": 30,
@@ -70,7 +70,7 @@
         "x": -50,
         "y": 50,
         "loops": 2,
-        "powerup": "speed"
+        "powerup": "power"
       }
     ]
     },

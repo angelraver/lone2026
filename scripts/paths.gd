@@ -90,9 +90,9 @@ static func _zigzag_down(ctx: Dictionary, start_dir: int) -> Array[Vector3]:
 	var x := float(ctx.x)
 	var y := float(ctx.y)
 	var dir := start_dir # +1 = down-right, -1 = down-left
-	var amplitude := C.BLOCK_UNITY * 4.0
+	var amplitude := C.UNIT
 	var leg_steps := maxi(2, int(round(amplitude / (spacing * 0.70710678))))
-	var turn_radius := spacing * 4.0
+	var turn_radius := C.UNIT
 	var turn_angle := PI * 0.5
 	var turn_steps := maxi(4, int(round((turn_angle * turn_radius) / spacing)))
 	var angle_step := turn_angle / float(turn_steps)
@@ -159,7 +159,7 @@ static func _train_hairpin(ctx: Dictionary, dir: int) -> Array[Vector3]:
 	var arc_end := center - radius * Vector2(cos(deg_to_rad(h1)), sin(deg_to_rad(h1)))
 	var in_dir := Vector2(sin(deg_to_rad(h1)), -cos(deg_to_rad(h1)))
 	# Extend exit leg so the full body clears the screen before the path ends.
-	_append_straight(positions, arc_end, in_dir, run + C.ENEMY_SIZE * 2.0, h1, spacing)
+	_append_straight(positions, arc_end, in_dir, run + C.UNIT * 2.0, h1, spacing)
 	return positions
 
 static func _append_straight(positions: Array[Vector3], from: Vector2, dir: Vector2, length: float, rot: float, spacing: float) -> Vector2:
@@ -181,15 +181,15 @@ static func path_top_down(ctx: Dictionary) -> Array[Vector3]:
 	var ey: float = ctx.y
 	var speed: float = float(ctx.get("s", C.ENEMY_SPEED))
 	var i := 0.0
-	while i < C.GAME_HEIGHT:
+	while i < C.PLAY_H:
 		ey = ey + speed
 		positions.append(Vector3(float(ctx.x), ey, 0.0))
 		i = i + speed
 	return positions
 
 static func path_top_down_random(ctx: Dictionary) -> Array[Vector3]:
-	var target_x := float(C.randi_limit(max(1, C.GAME_WIDTH)))
-	return path_linear({"x": ctx.x, "y": ctx.y}, {"x": target_x, "y": float(C.GAME_HEIGHT)}, float(ctx.get("s", C.ENEMY_SPEED)))
+	var target_x := float(C.randi_limit(max(1, int(C.PLAY_W))))
+	return path_linear({"x": ctx.x, "y": ctx.y}, {"x": target_x, "y": C.PLAY_H}, float(ctx.get("s", C.ENEMY_SPEED)))
 
 static func path_linear(origin: Dictionary, target: Dictionary, speed: float) -> Array[Vector3]:
 	var distance_x: float = target.x - origin.x
@@ -199,7 +199,7 @@ static func path_linear(origin: Dictionary, target: Dictionary, speed: float) ->
 	var x_steps_in_y_distance: float = 0.0
 	if x_steps != 0:
 		x_steps_in_y_distance = y_steps / x_steps
-	var y_steps_limit: float = (C.GAME_HEIGHT - target.y) / speed
+	var y_steps_limit: float = (C.PLAY_H - target.y) / speed
 	var current_x_serie := 0
 	var count_series := 0.0
 	var positions: Array[Vector3] = []
@@ -214,7 +214,7 @@ static func path_linear(origin: Dictionary, target: Dictionary, speed: float) ->
 		else:
 			py = origin.y + (speed * idx)
 		var px: float
-		if target.x < C.GAME_WIDTH / 2.0:
+		if target.x < C.PLAY_W / 2.0:
 			px = origin.x - (speed / 4.0 * current_x_serie)
 		else:
 			px = origin.x + (speed / 4.0 * current_x_serie)
@@ -244,11 +244,12 @@ static func path_linear_segment_h(origin: Dictionary, target: Dictionary, speed:
 
 static func path_boss1(ctx: Dictionary) -> Array[Vector3]:
 	var speed: float = float(ctx.get("s", 12))
-	var to_right = path_linear_segment_h(ctx, {"x": C.GAME_WIDTH - float(ctx.w), "y": float(ctx.y)}, speed)
+	var u := C.UNIT
+	var to_right = path_linear_segment_h(ctx, {"x": C.PLAY_W - float(ctx.w), "y": float(ctx.y)}, speed)
 	var to_right_last: Vector3 = to_right[to_right.size() - 1]
 	var to_down = build_curve("3-6", to_right_last.x, to_right_last.y, speed * 2.0, true)
 	var to_down_last: Vector3 = to_down[to_down.size() - 1]
-	var to_left = path_linear_segment_h({"x": to_down_last.x - C.BLOCK_UNITY, "y": to_down_last.y}, {"x": float(ctx.x) + C.BLOCK_UNITY * 9, "y": to_down_last.y}, speed)
+	var to_left = path_linear_segment_h({"x": to_down_last.x - u * 0.25, "y": to_down_last.y}, {"x": float(ctx.x) + u * 2.25, "y": to_down_last.y}, speed)
 	var to_left_last: Vector3 = to_left[to_left.size() - 1]
 	var to_up = build_curve("6-9", to_left_last.x, to_left_last.y, speed * 2.0, true)
 	var steps: Array[Vector3] = []
@@ -265,7 +266,7 @@ static func path_boss1(ctx: Dictionary) -> Array[Vector3]:
 static func _angular_bounce(ctx: Dictionary, start_dir: int) -> Array[Vector3]:
 	var positions: Array[Vector3] = []
 	var spacing := maxf(1.0, float(ctx.get("s", C.ENEMY_SPEED)))
-	var w := float(ctx.get("w", C.ENEMY_SIZE))
+	var w := float(ctx.get("w", C.UNIT))
 	var x := float(ctx.x)
 	var y := float(ctx.y)
 	var down_left := Vector2(-1.0, 1.0).normalized()
@@ -274,7 +275,7 @@ static func _angular_bounce(ctx: Dictionary, start_dir: int) -> Array[Vector3]:
 	var rot := 45.0 if start_dir < 0 else 315.0
 	var dir2 := down_right if start_dir < 0 else down_left
 	var rot2 := 315.0 if start_dir < 0 else 45.0
-	var border_x := 0.0 if start_dir < 0 else float(C.GAME_WIDTH) - w
+	var border_x := 0.0 if start_dir < 0 else C.PLAY_W - w
 	var leg1 := absf(border_x - x) / absf(dir.x)
 	var bounce := _append_straight(positions, Vector2(x, y), dir, leg1, rot, spacing)
 	# Snap exactly to the border to avoid a visible gap/overshoot.
@@ -288,9 +289,9 @@ static func _angular_bounce(ctx: Dictionary, start_dir: int) -> Array[Vector3]:
 	var r_mid := rad_to_deg(lerp_angle(deg_to_rad(rot), deg_to_rad(rot2), 0.5))
 	positions.append(Vector3(mid.x, mid.y, r_mid))
 	var after := Vector2(border_x + dir2.x * turn, mid.y + dir2.y * turn)
-	after.x = clampf(after.x, 0.0, float(C.GAME_WIDTH) - w)
+	after.x = clampf(after.x, 0.0, C.PLAY_W - w)
 	positions.append(Vector3(after.x, after.y, rot2))
-	var leg2 := maxf(0.0, (float(C.GAME_HEIGHT) - after.y) / dir2.y)
+	var leg2 := maxf(0.0, (C.PLAY_H - after.y) / dir2.y)
 	_append_straight(positions, after, dir2, leg2, rot2, spacing)
 	return positions
 
@@ -310,7 +311,7 @@ static func _sube_baja_horizontal(ctx: Dictionary, dir_x: int, vertical_range: f
 	var spacing: float = maxf(1.0, float(ctx.s))
 	var x := float(ctx.x)
 	var screen_top := 0.0
-	var screen_bottom := float(C.GAME_HEIGHT - C.ENEMY_SIZE)
+	var screen_bottom := C.PLAY_H - C.UNIT
 	var full_range := screen_bottom - screen_top
 	var vrange := full_range if vertical_range <= 0.0 else clampf(vertical_range, spacing * 2.0, full_range)
 	var top := screen_top
@@ -321,9 +322,9 @@ static func _sube_baja_horizontal(ctx: Dictionary, dir_x: int, vertical_range: f
 		bottom = top + vrange
 	var y := clampf(float(ctx.y), top, bottom)
 	var dir_y := -1.0 if y > (top + bottom) / 2.0 else 1.0 # start toward the farther limit
-	var wave_width := 180.0 # horizontal advance per half-wave (wide/open)
+	var wave_width := C.PLAY_W * 0.375 # horizontal advance per half-wave (proportional)
 	var samples := 120 # dense samples per half-wave for arc-length resampling
-	var limit := float(C.GAME_WIDTH + C.ENEMY_SIZE * 2)
+	var limit := float(C.PLAY_W + C.UNIT * 2.0)
 	for _wave in range(12):
 		var start := y
 		var target := bottom if dir_y > 0.0 else top
@@ -366,10 +367,10 @@ static func path_up_down_left(ctx: Dictionary) -> Array[Vector3]:
 	return _sube_baja_horizontal(ctx, -1)
 
 static func path_up_down_right_short(ctx: Dictionary) -> Array[Vector3]:
-	return _sube_baja_horizontal(ctx, 1, C.GAME_HEIGHT / 4.0)
+	return _sube_baja_horizontal(ctx, 1, C.PLAY_H / 4.0)
 
 static func path_up_down_left_short(ctx: Dictionary) -> Array[Vector3]:
-	return _sube_baja_horizontal(ctx, -1, C.GAME_HEIGHT / 4.0)
+	return _sube_baja_horizontal(ctx, -1, C.PLAY_H / 4.0)
 
 static func _loop_horizontal(ctx: Dictionary, dir: int) -> Array[Vector3]:
 	# Straight horizontal run to screen middle, full circular loop upward, then
@@ -380,8 +381,8 @@ static func _loop_horizontal(ctx: Dictionary, dir: int) -> Array[Vector3]:
 	var x := float(ctx.x)
 	var y := float(ctx.y)
 	var s := float(dir)
-	var mid_x := float(C.GAME_WIDTH) / 2.0
-	var radius := float(C.GAME_WIDTH) / 4.0 # diameter = half screen width
+	var mid_x := C.PLAY_W / 2.0
+	var radius := C.PLAY_W / 4.0 # diameter = half playfield width
 	var h0 := 90.0 * s # 90 rightward, -90/270 leftward
 
 	# 1) Straight to middle of screen.
@@ -411,7 +412,7 @@ static func _loop_horizontal(ctx: Dictionary, dir: int) -> Array[Vector3]:
 		positions.append(Vector3(p.x, p.y, h))
 
 	# 3) Resume horizontal to exit screen.
-	var exit_x := float(C.GAME_WIDTH + C.ENEMY_SIZE * 2) if dir > 0 else float(-C.ENEMY_SIZE * 2)
+	var exit_x := C.PLAY_W + C.UNIT * 2.0 if dir > 0 else -C.UNIT * 2.0
 	var remain := (exit_x - x) if dir > 0 else (x - exit_x)
 	if remain > 0.0:
 		_append_straight(positions, Vector2(x, y), Vector2(s, 0.0), remain, h0, spacing)
@@ -424,20 +425,20 @@ static func path_right_to_left_loop(ctx: Dictionary) -> Array[Vector3]:
 	return _loop_horizontal(ctx, -1)
 
 static func path_left_to_right(ctx: Dictionary) -> Array[Vector3]:
-	var target_y := float(C.randi_limit(max(1, int(C.GAME_HEIGHT / 2.0))))
-	return path_linear_segment_h(ctx, {"x": float(C.GAME_WIDTH), "y": target_y}, float(ctx.get("s", C.ENEMY_SPEED)))
+	var target_y := float(C.randi_limit(max(1, int(C.PLAY_H / 2.0))))
+	return path_linear_segment_h(ctx, {"x": C.PLAY_W, "y": target_y}, float(ctx.get("s", C.ENEMY_SPEED)))
 
 static func path_right_to_left(ctx: Dictionary) -> Array[Vector3]:
-	var target_y := float(C.randi_limit(max(1, int(C.GAME_HEIGHT / 2.0))))
-	return path_linear_segment_h(ctx, {"x": float(-C.ENEMY_SIZE), "y": target_y}, float(ctx.get("s", C.ENEMY_SPEED)))
+	var target_y := float(C.randi_limit(max(1, int(C.PLAY_H / 2.0))))
+	return path_linear_segment_h(ctx, {"x": -C.UNIT, "y": target_y}, float(ctx.get("s", C.ENEMY_SPEED)))
 
 static func path_left_to_right_perpen(ctx: Dictionary) -> Array[Vector3]:
 	var target_y := float(ctx.y)
-	return path_linear_segment_h(ctx, {"x": float(C.GAME_WIDTH), "y": target_y}, float(ctx.get("s", C.ENEMY_SPEED)))
+	return path_linear_segment_h(ctx, {"x": C.PLAY_W, "y": target_y}, float(ctx.get("s", C.ENEMY_SPEED)))
 
 static func path_right_to_left_perpen(ctx: Dictionary) -> Array[Vector3]:
 	var target_y := float(ctx.y)
-	return path_linear_segment_h(ctx, {"x": float(-C.ENEMY_SIZE), "y": target_y}, float(ctx.get("s", C.ENEMY_SPEED)))
+	return path_linear_segment_h(ctx, {"x": -C.UNIT, "y": target_y}, float(ctx.get("s", C.ENEMY_SPEED)))
 
 static func path_registry() -> Dictionary:
 	return {

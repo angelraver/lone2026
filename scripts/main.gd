@@ -6,8 +6,9 @@ const L = preload("res://scripts/levels.gd")
 const E = preload("res://scripts/enemy_defs.gd")
 const PW = preload("res://scripts/powerup_defs.gd")
 
-@onready var stars_node: Node2D = $Background/Stars
-@onready var jupiter: Sprite2D = $Background/Jupiter
+@onready var playfield_node: Node2D = $Background/Playfield
+@onready var stars_node: Node2D = $Background/Playfield/Stars
+@onready var jupiter: Sprite2D = $Background/Playfield/Jupiter
 @onready var hero: AnimatedSprite2D = $World/Hero
 @onready var enemies_node: Node2D = $World/Enemies
 @onready var powerups_node: Node2D = $World/Powerups
@@ -161,6 +162,19 @@ func _load_assets() -> void:
 		}
 
 func _setup_visuals() -> void:
+	# Playfield is a centered square world inside a 1280x720 view.
+	playfield_node.position = Vector2(C.PLAY_X, C.PLAY_Y)
+	($World as Node2D).position = Vector2(C.PLAY_X, C.PLAY_Y)
+	# Side curtains mask off-playfield objects (art plates can replace these later).
+	var left_panel := get_node_or_null("SidePanels/LeftPanel") as ColorRect
+	var right_panel := get_node_or_null("SidePanels/RightPanel") as ColorRect
+	if left_panel:
+		left_panel.position = Vector2.ZERO
+		left_panel.size = Vector2(C.PLAY_X, C.VIEW_H)
+	if right_panel:
+		right_panel.position = Vector2(C.PLAY_X + C.PLAY_W, 0)
+		right_panel.size = Vector2(C.VIEW_W - (C.PLAY_X + C.PLAY_W), C.VIEW_H)
+
 	hero.sprite_frames = sf_hero
 	hero.centered = false
 	hero.z_index = 20
@@ -169,13 +183,13 @@ func _setup_visuals() -> void:
 
 	jupiter.texture = tex_jupiter
 	jupiter.centered = false
-	jupiter.position = Vector2(C.GAME_WIDTH / 3.0, -C.GAME_HEIGHT)
+	jupiter.position = Vector2(C.PLAY_W / 3.0, -C.PLAY_H)
 	jupiter.z_index = 1
 	jupiter.visible = false
 
 	lbl_game_name.sprite_frames = sf_title
 	lbl_game_name.centered = false
-	lbl_game_name.position = Vector2((C.GAME_WIDTH / 2.0) - 150, C.GAME_HEIGHT / 4.0)
+	lbl_game_name.position = Vector2(C.PLAY_X + (C.PLAY_W / 2.0) - 150, C.PLAY_H / 4.0)
 	lbl_game_name.visible = false
 	lbl_game_name.play(&"move")
 
@@ -190,25 +204,25 @@ func _setup_visuals() -> void:
 	_style_label(lbl_copyr, 15)
 
 	lbl_kills.text = "KILLS"
-	lbl_kills.position = Vector2((C.GAME_WIDTH / 2.0) - 50, C.BLOCK_UNITY)
+	lbl_kills.position = Vector2(C.PLAY_X + (C.PLAY_W / 2.0) - 50, C.BLOCK_UNITY)
 	lbl_kills.size = Vector2(100, 24)
-	lbl_kill_count.position = Vector2((C.GAME_WIDTH / 2.0) - 50, C.BLOCK_UNITY * 3)
+	lbl_kill_count.position = Vector2(C.PLAY_X + (C.PLAY_W / 2.0) - 50, C.BLOCK_UNITY * 3)
 	lbl_kill_count.size = Vector2(100, 24)
-	lbl_level.position = Vector2((C.GAME_WIDTH / 10.0) - 50, C.BLOCK_UNITY)
+	lbl_level.position = Vector2(C.PLAY_X + (C.PLAY_W / 10.0) - 50, C.BLOCK_UNITY)
 	lbl_level.size = Vector2(120, 24)
-	lbl_lives.position = Vector2(C.GAME_WIDTH - 110, C.BLOCK_UNITY)
+	lbl_lives.position = Vector2(C.PLAY_X + C.PLAY_W - 110, C.BLOCK_UNITY)
 	lbl_lives.size = Vector2(100, 24)
 
-	lbl_center_top.position = Vector2(0, C.GAME_HEIGHT / 2.0 - 150)
-	lbl_center_top.size = Vector2(C.GAME_WIDTH, 30)
-	lbl_center_mid.position = Vector2(0, C.GAME_HEIGHT / 2.0 - 50)
-	lbl_center_mid.size = Vector2(C.GAME_WIDTH, 30)
-	lbl_center_bottom.position = Vector2(0, C.GAME_HEIGHT / 2.0 - 25)
-	lbl_center_bottom.size = Vector2(C.GAME_WIDTH, 40)
-	lbl_press_enter.position = Vector2(0, C.GAME_HEIGHT / 2.0)
-	lbl_press_enter.size = Vector2(C.GAME_WIDTH, 30)
-	lbl_copyr.position = Vector2(0, C.GAME_HEIGHT - (C.GAME_HEIGHT / 10.0))
-	lbl_copyr.size = Vector2(C.GAME_WIDTH, 20)
+	lbl_center_top.position = Vector2(C.PLAY_X, C.PLAY_H / 2.0 - 150)
+	lbl_center_top.size = Vector2(C.PLAY_W, 30)
+	lbl_center_mid.position = Vector2(C.PLAY_X, C.PLAY_H / 2.0 - 50)
+	lbl_center_mid.size = Vector2(C.PLAY_W, 30)
+	lbl_center_bottom.position = Vector2(0, C.PLAY_H / 2.0 - 25)
+	lbl_center_bottom.size = Vector2(C.PLAY_W, 40)
+	lbl_press_enter.position = Vector2(0, C.PLAY_H / 2.0)
+	lbl_press_enter.size = Vector2(C.PLAY_W, 30)
+	lbl_copyr.position = Vector2(0, C.PLAY_H - (C.PLAY_H / 10.0))
+	lbl_copyr.size = Vector2(C.PLAY_W, 20)
 
 	for l in [lbl_level, lbl_lives, lbl_kills, lbl_kill_count, lbl_center_top, lbl_center_mid, lbl_center_bottom, lbl_press_enter, lbl_copyr]:
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -291,13 +305,13 @@ func _new_game() -> void:
 	_clear_world()
 	level = L.level_config(current_level)
 	spawn_index = L.build_spawn_index(level)
-	hero.position = Vector2(C.GAME_WIDTH / 2.0 - C.BLOCK_UNITY / 2.0, C.GAME_HEIGHT - C.GAME_HEIGHT / 5.0)
+	hero.position = Vector2(C.PLAY_W / 2.0 - C.BLOCK_UNITY / 2.0, C.PLAY_H - C.PLAY_H / 5.0)
 	hero.rotation_degrees = 0
 	hero.scale = Vector2.ONE
 	hero.visible = true
 	hero.frame = 0
 	hero.play(&"move")
-	jupiter.position = Vector2(C.GAME_WIDTH / 3.0, -C.GAME_HEIGHT)
+	jupiter.position = Vector2(C.PLAY_W / 3.0, -C.PLAY_H)
 	jupiter.visible = true
 
 func _show_title() -> void:
@@ -427,10 +441,10 @@ func _level_start_screen() -> void:
 	_hide_action_hud()
 	lbl_center_top.visible = true
 	lbl_center_top.text = "LEVEL " + str(current_level)
-	lbl_center_top.position = Vector2(0, C.GAME_HEIGHT / 2.0 - 150)
+	lbl_center_top.position = Vector2(C.PLAY_X, C.PLAY_H / 2.0 - 150)
 	lbl_center_mid.visible = true
 	lbl_center_mid.text = "GET READY!"
-	lbl_center_mid.position = Vector2(0, C.GAME_HEIGHT / 2.0 - 50)
+	lbl_center_mid.position = Vector2(C.PLAY_X, C.PLAY_H / 2.0 - 50)
 	lbl_center_bottom.visible = false
 
 	if is_equal_approx(global_time - mark_time, 3.0):
@@ -477,16 +491,16 @@ func _level_completed_screen() -> void:
 	_hide_action_hud()
 	lbl_center_top.visible = true
 	lbl_center_top.text = "LEVEL " + str(current_level)
-	lbl_center_top.position = Vector2(0, C.GAME_HEIGHT / 2.0 - 150)
+	lbl_center_top.position = Vector2(C.PLAY_X, C.PLAY_H / 2.0 - 150)
 	lbl_center_mid.visible = true
 	lbl_center_mid.text = "COMPLETED"
-	lbl_center_mid.position = Vector2(0, C.GAME_HEIGHT / 2.0 - 125)
+	lbl_center_mid.position = Vector2(C.PLAY_X, C.PLAY_H / 2.0 - 125)
 	lbl_center_bottom.visible = true
 	var accuracy := 0.0
 	if shoot_count > 0:
 		accuracy = (100.0 / shoot_count) * kill_count
 	lbl_center_bottom.text = "ENEMYS KILLED: " + str(kill_count) + "\nACCURACY: " + str(snappedf(accuracy, 0.01))
-	lbl_center_bottom.position = Vector2(0, C.GAME_HEIGHT / 2.0 - 50)
+	lbl_center_bottom.position = Vector2(C.PLAY_X, C.PLAY_H / 2.0 - 50)
 	lbl_press_enter.visible = true
 	lbl_press_enter.text = "PRESS ENTER"
 	lbl_copyr.visible = false
@@ -497,7 +511,7 @@ func _game_over_screen() -> void:
 	lbl_center_top.visible = false
 	lbl_center_mid.visible = true
 	lbl_center_mid.text = "GAME OVER"
-	lbl_center_mid.position = Vector2(0, C.GAME_HEIGHT / 2.0 - 10)
+	lbl_center_mid.position = Vector2(C.PLAY_X, C.PLAY_H / 2.0 - 10)
 	lbl_center_bottom.visible = false
 	lbl_press_enter.visible = false
 	lbl_copyr.visible = false
@@ -661,7 +675,7 @@ func _update_stars(delta: float) -> void:
 
 	# Drop rows once they are fully past the bottom edge.
 	for i in range(star_lines.size() - 1, -1, -1):
-		if float(star_lines[i].y) > C.GAME_HEIGHT + C.STAR_MAX_OFFSET:
+		if float(star_lines[i].y) > C.PLAY_H + C.STAR_MAX_OFFSET:
 			star_lines.remove_at(i)
 
 	_place_stars()
@@ -693,7 +707,7 @@ func _place_stars() -> void:
 
 func _new_star_line() -> Dictionary:
 	var blocks := ""
-	for i in range(int(C.GAME_WIDTH / float(C.BLOCK_UNITY))):
+	for i in range(int(C.PLAY_W / float(C.BLOCK_UNITY))):
 		var block := " "
 		if C.randi_limit(10) == 1:
 			block = str(C.randi_limit(8) + 1)
@@ -898,8 +912,8 @@ func _update_enemy_shots(delta: float) -> void:
 		var dir: Vector2 = s.dir
 		s.x = float(s.x) + dir.x * step
 		s.y = float(s.y) + dir.y * step
-		if float(s.x) < -20.0 or float(s.x) > C.GAME_WIDTH + 20.0 \
-				or float(s.y) < -20.0 or float(s.y) > C.GAME_HEIGHT + 20.0:
+		if float(s.x) < -20.0 or float(s.x) > C.PLAY_W + 20.0 \
+				or float(s.y) < -20.0 or float(s.y) > C.PLAY_H + 20.0:
 			_free_enemy_shot(i)
 			continue
 		var node: AnimatedSprite2D = s.node
@@ -991,7 +1005,7 @@ func _update_powerups(delta: float) -> void:
 		var p = powerups[i]
 		var speed := float(p.get("speed", C.POWERUP_SPEED))
 		p.y = float(p.y) + speed / C.GAME_SPEED * delta
-		if float(p.y) > C.GAME_HEIGHT:
+		if float(p.y) > C.PLAY_H:
 			_free_powerup(i)
 			continue
 		var node: AnimatedSprite2D = p.node

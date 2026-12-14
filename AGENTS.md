@@ -12,8 +12,8 @@ smooth, time-based visuals over the original fixed-tick rendering.
 
 - Engine: Godot 4.7.1 (features `4.7`, `Mobile`)
 - Main scene: `res://scenes/main.tscn`
-- Viewport: 480 x 720, stretch mode `canvas_items`, aspect `keep_width`
-- Window override at 2x (960 x 1440)
+- Viewport: 1280 x 720 (16:9), stretch mode `canvas_items`, aspect `keep`. Playfield: 720x720 centered (unit = hero = 40px).
+- Window override 1280x720
 - Everything is drawn from code; there are almost no editor-authored resources.
 
 ## How to run / verify
