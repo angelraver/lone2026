@@ -848,6 +848,9 @@ func _draw_enemys() -> void:
 				snd_explosion2.play()
 				_free_enemy(i, true)
 				continue
+			if String(e.get("class", "creep")) == "boss":
+				_spawn_explosion(Vector2(float(e.x), float(e.y)), Vector2(float(e.w), float(e.h)))
+				snd_explosion2.play()
 
 		if bool(e.get("shoot", false)):
 			var every := maxi(1, int(e.get("shoot_every_x", 14)))
