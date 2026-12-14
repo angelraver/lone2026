@@ -835,6 +835,8 @@ func _draw_enemys() -> void:
 	for i in range(enemys.size() - 1, -1, -1):
 		var e = enemys[i]
 
+		if bool(e.get("dying", false)):
+			continue
 		if bool(e.hit):
 			e.hit = false
 			e.hits = int(e.hits) + 1
@@ -844,9 +846,12 @@ func _draw_enemys() -> void:
 				e.tint_active = true
 				e.tint_speed = HT.pulse_speed(hits_now, hp_now)
 			if hits_now >= hp_now:
-				_spawn_explosion(Vector2(float(e.x), float(e.y)), Vector2(float(e.w), float(e.h)))
-				snd_explosion2.play()
-				_free_enemy(i, true)
+				if String(e.get("class", "creep")) == "boss":
+					_start_boss_death(e)
+				else:
+					_spawn_explosion(Vector2(float(e.x), float(e.y)), Vector2(float(e.w), float(e.h)))
+					snd_explosion2.play()
+					_free_enemy(i, true)
 				continue
 			if String(e.get("class", "creep")) == "boss":
 				_spawn_explosion(Vector2(float(e.x), float(e.y)), Vector2(float(e.w), float(e.h)))
@@ -863,6 +868,9 @@ func _update_enemies(delta: float) -> void:
 	var step := delta / C.GAME_SPEED
 	for i in range(enemys.size() - 1, -1, -1):
 		var e = enemys[i]
+		if bool(e.get("dying", false)):
+			_update_boss_death(i, e, delta)
+			continue
 		if bool(e.get("tint_active", false)):
 			e.tint_t = float(e.get("tint_t", 0.0)) + delta
 			var speed := float(e.get("tint_speed", HT.PULSE_SPEED))
@@ -1054,6 +1062,38 @@ func _spawn_explosion(pos: Vector2, size: Vector2) -> void:
 	node.animation_finished.connect(_on_explosion_finished.bind(node))
 	explosions_node.add_child(node)
 
+func _start_boss_death(e: Dictionary) -> void:
+	e.dying = true
+	e.death_t = 0.0
+	e.death_duration = 5.0
+	e.death_count = 20
+	e.death_done = 0
+	e.shoot = false
+	e.hit = false
+	e.tint_active = false
+	HT.reset(e.node)
+
+func _spawn_boss_death_boom(e: Dictionary) -> void:
+	var size := Vector2(float(C.ENEMY_SIZE), float(C.ENEMY_SIZE))
+	var rx := float(e.x) + randf() * maxf(0.0, float(e.w) - size.x)
+	var ry := float(e.y) + randf() * maxf(0.0, float(e.h) - size.y)
+	_spawn_explosion(Vector2(rx, ry), size)
+	snd_explosion2.play()
+
+func _update_boss_death(index: int, e: Dictionary, delta: float) -> void:
+	var t := float(e.get("death_t", 0.0)) + delta
+	e.death_t = t
+	var duration := float(e.get("death_duration", 5.0))
+	var total := int(e.get("death_count", 20))
+	var done := int(e.get("death_done", 0))
+	var target := clampi(int(floor((minf(t, duration) / maxf(0.001, duration)) * float(total))), 0, total)
+	while done < target:
+		_spawn_boss_death_boom(e)
+		done += 1
+	e.death_done = done
+	if t >= duration and done >= total:
+		_free_enemy(index, true)
+
 func _on_explosion_finished(node: AnimatedSprite2D) -> void:
 	if is_instance_valid(node):
 		node.queue_free()
@@ -1065,7 +1105,7 @@ func _on_explosion_finished(node: AnimatedSprite2D) -> void:
 func _check_collisions() -> void:
 	# Enemy vs player shots
 	for e in enemys:
-		if bool(e.hit):
+		if bool(e.hit) or bool(e.get("dying", false)):
 			continue
 		var epos := Vector2(float(e.x), float(e.y))
 		var esize := Vector2(float(e.w), float(e.h))
