@@ -138,15 +138,18 @@ func _load_assets() -> void:
 	var defs := E.defs()
 	for t in defs.keys():
 		var d: Dictionary = defs[t]
+		var routines_val = d.get("routines", d.get("rutines", d.get("routine", [])))
 		enemy_tex_cache[t] = {
+			"class": String(d.get("class", "creep")),
 			"sprite_frames": _make_sprite_frames(load(E.texture_path(d)), int(d.frames), float(d.get("anim_fps", C.ANIM_FPS))),
 			"w": int(d.w),
 			"h": int(d.h),
 			"hp": int(d.get("hp", 1)),
-			"speed": float(d.speed),
+			"speed": float(d.get("speed", C.ENEMY_SPEED)),
 			"shoot": bool(d.get("shoot", false)),
 			"shoot_every_x": int(d.get("shoot_every_x", 14)),
-			"path": String(d.path),
+			"path": String(d.get("path", "")),
+			"routines": routines_val if typeof(routines_val) == TYPE_ARRAY else [],
 		}
 
 	# Cache powerup sprite frames/defs once
@@ -726,7 +729,9 @@ func _enemy_path(enemy_type: String, path_name: String, ctx: Dictionary) -> Arra
 	# prefer explicit path, fallback to enemy def default
 	var name := path_name
 	if name == "" and enemy_tex_cache.has(enemy_type):
-		name = String(enemy_tex_cache[enemy_type].path)
+		name = String(enemy_tex_cache[enemy_type].get("path", ""))
+	if name == "":
+		return []
 	return P.build_path(name, ctx)
 
 func _register_wave_enemy(wave_id: int, wave_count: int, powerup_type: String) -> void:
@@ -768,7 +773,27 @@ func _load_level_enemys() -> void:
 			"s": float(enemy.get("s", def.speed)),
 			"type": etype,
 		}
-		var path_points := _enemy_path(etype, String(enemy.get("path", "")), ctx)
+		var enemy_class := String(def.get("class", "creep"))
+		var path_points: Array[Vector3] = []
+		var routines: Array = []
+		var boss_phase := "path"
+		var routine_idx := 0
+		if enemy_class == "creep":
+			path_points = _enemy_path(etype, String(enemy.get("path", "")), ctx)
+		else:
+			routines = def.get("routines", []).duplicate(true)
+			var entry_path := String(enemy.get("path", ""))
+			if entry_path == "":
+				entry_path = String(def.get("path", ""))
+			if entry_path != "":
+				path_points = _enemy_path(etype, entry_path, ctx)
+				boss_phase = "entry"
+			elif routines.size() > 0:
+				boss_phase = "routine"
+				routine_idx = 0
+				path_points = _enemy_path(etype, String(routines[0]), ctx)
+			else:
+				boss_phase = "idle"
 		var node := _make_animated(def.sprite_frames, Vector2(ctx.x, ctx.y), 20, Vector2(float(enemy.w), float(enemy.h)))
 		enemies_node.add_child(node)
 		var wid := int(enemy.get("wave_id", 0))
@@ -776,6 +801,7 @@ func _load_level_enemys() -> void:
 			_register_wave_enemy(wid, int(enemy.get("wave_count", 0)), String(enemy.get("powerup", "")))
 		enemys.append({
 			"type": etype,
+			"class": enemy_class,
 			"x": ctx.x,
 			"y": ctx.y,
 			"w": float(enemy.w),
@@ -792,6 +818,9 @@ func _load_level_enemys() -> void:
 			"shoot_every_x": int(def.get("shoot_every_x", 14)),
 			"last_shot_bucket": -999999,
 			"wave_id": wid,
+			"routines": routines,
+			"boss_phase": boss_phase,
+			"routine_idx": routine_idx,
 			"node": node,
 		})
 		enemy.spawned = true
@@ -822,6 +851,9 @@ func _update_enemies(delta: float) -> void:
 	var step := delta / C.GAME_SPEED
 	for i in range(enemys.size() - 1, -1, -1):
 		var e = enemys[i]
+		if String(e.get("class", "creep")) != "creep":
+			_update_boss_enemy(i, e, step)
+			continue
 		var path: Array = e.path
 		if path.size() < 2:
 			continue
@@ -848,6 +880,80 @@ func _update_enemies(delta: float) -> void:
 		var r = pos.z
 		node.rotation_degrees = 0.0 if (typeof(r) == TYPE_FLOAT and is_nan(r)) else float(r)
 		node.visible = true
+
+func _boss_ctx(e: Dictionary) -> Dictionary:
+	return {
+		"x": float(e.x),
+		"y": float(e.y),
+		"w": float(e.w),
+		"h": float(e.h),
+		"s": float(enemy_tex_cache.get(String(e.get("type", "")), {}).get("speed", C.ENEMY_SPEED)),
+		"type": String(e.get("type", "")),
+	}
+
+func _start_boss_routine(e: Dictionary, idx: int) -> void:
+	var routines: Array = e.get("routines", [])
+	if routines.is_empty():
+		e.boss_phase = "idle"
+		e.path = []
+		e.path_f = 0.0
+		return
+	var n := routines.size()
+	for attempt in range(n):
+		var i: int = (idx + attempt) % n
+		var name := String(routines[i])
+		var path_points: Array[Vector3] = P.build_path(name, _boss_ctx(e))
+		if path_points.size() >= 2:
+			e.routine_idx = i
+			e.boss_phase = "routine"
+			e.path_f = 0.0
+			e.path = path_points
+			return
+	e.boss_phase = "idle"
+	e.path = []
+	e.path_f = 0.0
+
+func _update_boss_enemy(index: int, e: Dictionary, step: float) -> void:
+	var node: AnimatedSprite2D = e.node
+	var path: Array = e.path
+	if path.size() < 2:
+		# no entry path / bad path: jump to routines or idle
+		if String(e.get("boss_phase", "")) == "entry":
+			_start_boss_routine(e, 0)
+		elif String(e.get("boss_phase", "")) == "routine":
+			_start_boss_routine(e, int(e.get("routine_idx", 0)) + 1)
+		else:
+			node.visible = true
+		return
+	var last := float(path.size() - 1)
+	var f := float(e.get("path_f", 0.0)) + step
+	if f >= last:
+		# snap to end of current path
+		var end_pos: Vector3 = path[path.size() - 1]
+		e.x = end_pos.x
+		e.y = end_pos.y
+		e.r = end_pos.z
+		node.position = Vector2(end_pos.x + float(e.w) / 2.0, end_pos.y + float(e.h) / 2.0)
+		var er = end_pos.z
+		node.rotation_degrees = 0.0 if (typeof(er) == TYPE_FLOAT and is_nan(er)) else float(er)
+		node.visible = true
+		var phase := String(e.get("boss_phase", "entry"))
+		if phase == "entry":
+			_start_boss_routine(e, 0)
+		elif phase == "routine":
+			_start_boss_routine(e, int(e.get("routine_idx", 0)) + 1)
+		else:
+			e.path_f = last
+		return
+	e.path_f = f
+	var pos := _sample_path(path, f)
+	e.x = pos.x
+	e.y = pos.y
+	e.r = pos.z
+	node.position = Vector2(pos.x + float(e.w) / 2.0, pos.y + float(e.h) / 2.0)
+	var r = pos.z
+	node.rotation_degrees = 0.0 if (typeof(r) == TYPE_FLOAT and is_nan(r)) else float(r)
+	node.visible = true
 
 func _sample_path(path: Array, f: float) -> Vector3:
 	var n := path.size()

@@ -1,5 +1,6 @@
 ﻿{
   "enemy1der": {
+    "class": "creep",
     "texture": "enemy1.png",
     "frames": 2,
     "w": 40,
@@ -10,6 +11,7 @@
     "path": "right_curve_down_left"
   },
   "enemy1izq": {
+    "class": "creep",
     "texture": "enemy1.png",
     "frames": 2,
     "w": 40,
@@ -20,6 +22,7 @@
     "path": "left_curve_up_right"
   },
   "enemy2": {
+    "class": "creep",
     "texture": "enemy2.png",
     "frames": 2,
     "w": 40,
@@ -30,6 +33,7 @@
     "path": "top_down_random"
   },
   "zigZagDown1": {
+    "class": "creep",
     "texture": "enemy1.png",
     "frames": 2,
     "w": 40,
@@ -40,6 +44,7 @@
     "path": "zigzag_down_right"
   },
   "zigZagDown2": {
+    "class": "creep",
     "texture": "enemy1.png",
     "frames": 2,
     "w": 40,
@@ -50,6 +55,7 @@
     "path": "zigzag_down_left"
   },
   "pathAngular": {
+    "class": "creep",
     "texture": "enemy2.png",
     "frames": 4,
     "w": 40,
@@ -60,6 +66,7 @@
     "path": "angular_left"
   },
   "pathAngular2": {
+    "class": "creep",
     "texture": "enemy2.png",
     "frames": 4,
     "w": 40,
@@ -70,6 +77,7 @@
     "path": "angular_right"
   },
   "randomLeftToRight": {
+    "class": "creep",
     "texture": "enemy7.png",
     "frames": 18,
     "w": 40,
@@ -80,6 +88,7 @@
     "path": "left_to_right"
   },
   "randomRightToLeft": {
+    "class": "creep",
     "texture": "enemy7.png",
     "frames": 18,
     "w": 40,
@@ -89,7 +98,8 @@
     "shoot": false,
     "path": "right_to_left"
   },
-    "enemy3": {
+  "enemy3": {
+    "class": "creep",
     "texture": "enemy8.png",
     "frames": 28,
     "w": 40,
@@ -100,6 +110,7 @@
     "path": "up_down_right"
   },
   "enemy23izq": {
+    "class": "creep",
     "texture": "enemy23.png",
     "frames": 3,
     "w": 40,
@@ -110,6 +121,7 @@
     "path": "up_down_right_short"
   },
   "enemy23der": {
+    "class": "creep",
     "texture": "enemy23.png",
     "frames": 3,
     "w": 40,
@@ -120,6 +132,7 @@
     "path": "up_down_left_short"
   },
   "enemy26izq": {
+    "class": "creep",
     "texture": "enemy26.png",
     "frames": 3,
     "w": 40,
@@ -130,6 +143,7 @@
     "path": "left_to_right_loop"
   },
   "enemy26der": {
+    "class": "creep",
     "texture": "enemy26.png",
     "frames": 3,
     "w": 40,
@@ -140,6 +154,7 @@
     "path": "right_to_left_loop"
   },
   "enemy27izq": {
+    "class": "creep",
     "texture": "enemy27.png",
     "frames": 3,
     "w": 40,
@@ -150,6 +165,7 @@
     "path": "left_to_right_perpen"
   },
   "enemy27der": {
+    "class": "creep",
     "texture": "enemy27.png",
     "frames": 3,
     "w": 40,
@@ -160,14 +176,16 @@
     "path": "right_to_left_perpen"
   },
   "boss1": {
-    "texture": "boss1.png",
-    "frames": 1,
-    "w": 120,
-    "h": 85,
-    "hp": 1,
-    "speed": 12,
-    "shoot": true,
-    "shoot_every_x": 14,
-    "path": "boss1"
+    "class": "boss",
+    "texture": "boss25.png",
+    "frames": 2,
+    "w": 80,
+    "h": 80,
+    "hp": 10,
+    "speed": 6,
+    "shoot": false,
+    "shoot_every_x": 20,
+    "path": "vertical_point",
+    "routine": ["go_back_mid"]
   }
 }

@@ -10,7 +10,7 @@ static var _wave_uid: int = 0
 
 # Levels are declarative in data/levels.json.
 # Format: { "1": { "time": <seconds>, "waves": [ ... ] }, ... }
-# x/y accept numbers, "rand", "rand_half", "mid" (y), "max" (x), or null (type-based default).
+# x/y accept numbers, "rand", "mid", "max", "rand_half" (y), or null (type-based default).
 # x/y also accept [base, offset] e.g. ["max", -40] => PLAY_W - 40, ["mid", -50] => PLAY_H/2 - 50.
 
 static func _load_levels() -> Dictionary:
@@ -40,6 +40,8 @@ static func _resolve_x_scalar(v) -> float:
 		match String(v):
 			"rand":
 				return float(C.randi_limit(max(1, int(C.PLAY_W))))
+			"mid":
+				return C.PLAY_W / 2.0
 			"max":
 				return float(C.PLAY_W)
 	if v == null:

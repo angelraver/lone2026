@@ -1,5 +1,17 @@
 {
-    "1": {
+  "1": {
+    "time": 70,
+    "waves": [
+      {
+        "at": 3,
+        "count": 1,
+        "type": "boss1",
+        "x": "mid",
+        "y": -100
+      }
+    ]
+  },
+    "11": {
     "time": 70,
     "waves": [
       {
@@ -427,18 +439,6 @@
         "type": "randomRightToLeft",
         "x": 480,
         "y": "rand_half",
-        "loops": 1
-      }
-    ]
-  },
-  "4": {
-    "time": 75,
-    "waves": [
-      {
-        "at": 0,
-        "type": "boss1",
-        "x": 0,
-        "y": 100,
         "loops": 1
       }
     ]

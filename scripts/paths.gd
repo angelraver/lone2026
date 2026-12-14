@@ -191,6 +191,50 @@ static func path_top_down_random(ctx: Dictionary) -> Array[Vector3]:
 	var target_x := float(C.randi_limit(max(1, int(C.PLAY_W))))
 	return path_linear({"x": ctx.x, "y": ctx.y}, {"x": target_x, "y": C.PLAY_H}, float(ctx.get("s", C.ENEMY_SPEED)))
 
+static func path_vertical_point(ctx: Dictionary) -> Array[Vector3]:
+	var positions: Array[Vector3] = []
+	var x := float(ctx.x)
+	var start_y := float(ctx.y)
+	var target_y := C.PLAY_H / 5.0
+	var speed := maxf(1.0, float(ctx.get("s", C.ENEMY_SPEED)))
+	var total := target_y - start_y
+	if absf(total) < 0.001:
+		positions.append(Vector3(x, target_y, NAN))
+		return positions
+	var dir := signf(total)
+	var steps := maxi(1, int(ceil(absf(total) / speed)))
+	for i in range(1, steps + 1):
+		var y := start_y + dir * minf(absf(total), speed * float(i))
+		positions.append(Vector3(x, y, NAN))
+	return positions
+
+static func path_go_back_mid(ctx: Dictionary) -> Array[Vector3]:
+	var positions: Array[Vector3] = []
+	var y := float(ctx.y)
+	var w := float(ctx.get("w", C.ENEMY_SIZE))
+	var speed := maxf(1.0, float(ctx.get("s", C.ENEMY_SPEED)))
+	var left := 0.0
+	var right := C.PLAY_W - w
+	var center := float(ctx.x)
+	var segments: Array[Vector2] = [
+		Vector2(center, right),
+		Vector2(right, center),
+		Vector2(center, left),
+		Vector2(left, center),
+	]
+	for seg: Vector2 in segments:
+		var from_x: float = seg.x
+		var to_x: float = seg.y
+		var total: float = to_x - from_x
+		if absf(total) < 0.001:
+			continue
+		var dir := signf(total)
+		var steps := maxi(1, int(ceil(absf(total) / speed)))
+		for i in range(1, steps + 1):
+			var x: float = from_x + dir * minf(absf(total), speed * float(i))
+			positions.append(Vector3(x, y, NAN))
+	return positions
+
 static func path_linear(origin: Dictionary, target: Dictionary, speed: float) -> Array[Vector3]:
 	var distance_x: float = target.x - origin.x
 	var distance_y: float = target.y - origin.y
@@ -241,23 +285,6 @@ static func path_linear_segment_h(origin: Dictionary, target: Dictionary, speed:
 		y = y + y_speed
 		positions.append(Vector3(x, y, r))
 	return positions
-
-static func path_boss1(ctx: Dictionary) -> Array[Vector3]:
-	var speed: float = float(ctx.get("s", 12))
-	var u := C.UNIT
-	var to_right = path_linear_segment_h(ctx, {"x": C.PLAY_W - float(ctx.w), "y": float(ctx.y)}, speed)
-	var to_right_last: Vector3 = to_right[to_right.size() - 1]
-	var to_down = build_curve("3-6", to_right_last.x, to_right_last.y, speed * 2.0, true)
-	var to_down_last: Vector3 = to_down[to_down.size() - 1]
-	var to_left = path_linear_segment_h({"x": to_down_last.x - u * 0.25, "y": to_down_last.y}, {"x": float(ctx.x) + u * 2.25, "y": to_down_last.y}, speed)
-	var to_left_last: Vector3 = to_left[to_left.size() - 1]
-	var to_up = build_curve("6-9", to_left_last.x, to_left_last.y, speed * 2.0, true)
-	var steps: Array[Vector3] = []
-	steps.append_array(to_right)
-	steps.append_array(to_down)
-	steps.append_array(to_left)
-	steps.append_array(to_up)
-	return steps
 
 # Angular bounce: a 45-degree descent that reflects off a side border with an
 # equal, opposite angle, then keeps falling to the bottom. start_dir = -1 starts
@@ -446,6 +473,8 @@ static func path_registry() -> Dictionary:
 		"left_curve_up_right": path_left_then_curve_to_up_then_to_right,
 		"top_down": path_top_down,
 		"top_down_random": path_top_down_random,
+		"vertical_point": path_vertical_point,
+		"go_back_mid": path_go_back_mid,
 		"zigzag_down_right": path_zigzag_down_right,
 		"zigzag_down_left": path_zigzag_down_left,
 		"up_down_right": path_up_down_right,
@@ -460,7 +489,6 @@ static func path_registry() -> Dictionary:
 		"right_to_left_perpen": path_right_to_left_perpen,
 		"left_to_right_loop": path_left_to_right_loop,
 		"right_to_left_loop": path_right_to_left_loop,
-		"boss1": path_boss1,
 	}
 
 const PATHS := {} # unused; kept for compatibility if referenced
