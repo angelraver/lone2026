@@ -5,6 +5,7 @@ const P = preload("res://scripts/paths.gd")
 const L = preload("res://scripts/levels.gd")
 const E = preload("res://scripts/enemy_defs.gd")
 const PW = preload("res://scripts/powerup_defs.gd")
+const HT = preload("res://scripts/hit_tint.gd")
 
 @onready var playfield_node: Node2D = $Background/Playfield
 @onready var stars_node: Node2D = $Background/Playfield/Stars
@@ -821,6 +822,9 @@ func _load_level_enemys() -> void:
 			"routines": routines,
 			"boss_phase": boss_phase,
 			"routine_idx": routine_idx,
+			"tint_t": 0.0,
+			"tint_active": false,
+			"tint_speed": 0.0,
 			"node": node,
 		})
 		enemy.spawned = true
@@ -834,7 +838,12 @@ func _draw_enemys() -> void:
 		if bool(e.hit):
 			e.hit = false
 			e.hits = int(e.hits) + 1
-			if int(e.hits) >= int(e.hp):
+			var hits_now := int(e.hits)
+			var hp_now := int(e.hp)
+			if HT.should_activate(hits_now, hp_now):
+				e.tint_active = true
+				e.tint_speed = HT.pulse_speed(hits_now, hp_now)
+			if hits_now >= hp_now:
 				_spawn_explosion(Vector2(float(e.x), float(e.y)), Vector2(float(e.w), float(e.h)))
 				snd_explosion2.play()
 				_free_enemy(i, true)
@@ -851,6 +860,10 @@ func _update_enemies(delta: float) -> void:
 	var step := delta / C.GAME_SPEED
 	for i in range(enemys.size() - 1, -1, -1):
 		var e = enemys[i]
+		if bool(e.get("tint_active", false)):
+			e.tint_t = float(e.get("tint_t", 0.0)) + delta
+			var speed := float(e.get("tint_speed", HT.PULSE_SPEED))
+			HT.tick(e.node, float(e.tint_t), speed)
 		if String(e.get("class", "creep")) != "creep":
 			_update_boss_enemy(i, e, step)
 			continue
