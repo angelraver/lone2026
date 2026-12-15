@@ -6,9 +6,8 @@ project is, how the game loop works, where things live, and the conventions to f
 ## What this is
 
 `lone` is a small 2D arcade space shooter built with **Godot 4.7.1** (mobile renderer).
-It is a re-imagining of a 2019 JS arcade game ("raver games"). Port fidelity is not a
-goal: the game is being rebuilt step by step with idiomatic Godot nodes, prioritizing
-smooth, time-based visuals over the original fixed-tick rendering.
+It is a new game built with idiomatic Godot nodes, prioritizing smooth, time-based
+visuals and data-driven gameplay.
 
 - Engine: Godot 4.7.1 (features `4.7`, `Mobile`)
 - Main scene: `res://scenes/main.tscn`
@@ -89,14 +88,15 @@ Stars and Jupiter remain plain `Sprite2D`.
 | `scripts/main.gd` | All game logic, state machine, spawning, movement, collisions, rendering setup |
 | `scripts/config.gd` | Global constants, limits, collision/random helpers (`C`) |
 | `scripts/enemy_defs.gd` | Enemy def loader/cache (`E`), reads `data/enemies.json` |
-| `data/enemies.json` | Enemy type definitions (texture filename, frames, size, hp, speed, path, shoot) |
+| `data/enemies.json` | Enemy type definitions (texture, frames, size, hp, speed, class, path/routine, shoot) |
 | `scripts/levels.gd` | Level loader/wave expander + spawn index (`L`), reads `data/levels.json` |
 | `data/levels.json` | Level/wave definitions |
 | `scripts/powerup_defs.gd` | Powerup def loader/cache (`PW`), reads `data/powerups.json` |
 | `data/powerups.json` | Powerup type definitions (texture, frames, size) |
 | `scripts/paths.gd` | Path registry/builders returning `Array[Vector3]` (`P`) |
+| `scripts/hit_tint.gd` | Reusable HP pulse tint (`HT`) for enemies |
 
-All are preloaded in `main.gd` as `C`, `P`, `L`, `E`, `PW`.
+All are preloaded in `main.gd` as `C`, `P`, `L`, `E`, `PW`, `HT`.
 
 ## Two clocks: logic tick vs continuous motion
 
@@ -112,7 +112,7 @@ This is the most important architectural detail.
 3. **Sprite animation** — `AnimatedSprite2D` nodes animate on their own internal
    clock at `C.ANIM_FPS` (15 fps). There is no manual frame stepping anymore.
 
-Derived speeds in `config.gd` = original per-tick value / `GAME_SPEED`, e.g.
+Derived px/s speeds in `config.gd` convert tuning values with `GAME_SPEED`, e.g.
 `PLAYER_SPEED_PX = PLAYER_SPEED / GAME_SPEED`.
 
 `_process` outline:
@@ -163,17 +163,20 @@ integer bucket used to look up spawns.
 
 ## Enemies (data-driven)
 
-`data/enemies.json` maps `type -> {texture, frames, w, h, hp, speed, path}`
-plus optional `shoot`, `shoot_every`, and `anim_fps`. `texture` is the
-filename only; `enemy_defs.gd` prepends `res://assets/images/` (`E.texture_path`).
-`frames` = number of vertical slices in the PNG strip. `E.get_def(type)` returns a deep copy.
+`data/enemies.json` maps `type -> {texture, frames, w, h, hp, speed, class, path}`
+plus optional `shoot`, `shoot_every`, `anim_fps`, and boss `routine`/`routines`.
+`texture` is the filename only; `enemy_defs.gd` prepends `res://assets/images/`
+(`E.texture_path`). `frames` = number of vertical slices in the PNG strip.
+`E.get_def(type)` returns a deep copy.
 
+- `class`: `"creep"` (default) uses `path` with `loops`. `"boss"` plays `path`
+  once as its entry, then cycles the paths in `routine`/`routines`/`rutines`
+  from its current position.
 - `shoot`: omitted/empty = no fire. String = shoot path name. Array of strings = sequence (cycled).
 - `shoot_every`: seconds between shots (float, default `1.0`, min `0.05`).
 
-Registered types: `enemy1der` (2), `enemy2` (2), `enemy2` (2),
-`zigZagDown1/2` (2), `pathAngular`/`pathAngular2` (4), `randomLeftToRight`/
-`randomRightToLeft` (18), `boss1` (1 frame, 120x85). `boss1` shoots (`shoot_path_double_down`).
+Registered types are defined in `data/enemies.json`; the current boss is `boss1`
+(80x80, 2 frames, hp 10, shoots `shoot_path_double_down`).
 
 ### Add a new enemy
 
@@ -182,7 +185,7 @@ Registered types: `enemy1der` (2), `enemy2` (2), `enemy2` (2),
 2. Add an entry in `data/enemies.json`:
    ```json
    "enemyNew": {
-     "type": "enemyNew",
+     "class": "creep",
      "texture": "enemyNew.png",
      "frames": 3,
      "w": 40, "h": 40,
@@ -191,6 +194,7 @@ Registered types: `enemy1der` (2), `enemy2` (2), `enemy2` (2),
    }
    ```
    (Add `"shoot": "shoot_path_to_hero"` and/or `"shoot_every": 0.5` to make it fire.)
+   For a boss, use `"class": "boss"` with an entry `"path"` and `"routine": ["pathA", "pathB"]`.
 3. Reference `"enemyNew"` from a wave in `data/levels.json` (see below).
 
 No editor resource work is needed; `SpriteFrames` are built at runtime from the strip.
@@ -229,8 +233,9 @@ Each wave:
 ```
 
 - `at/gap/count` expand to spawns at `at + i*gap` (`count` default 1, `gap` default 0).
-- `x`/`y`: number or `null` (type-based default). Tokens: `rand`, `max` (x/y), `rand_half`, `mid` (y).
+- `x`/`y`: number or `null` (type-based default). Tokens: `rand`, `max` (x/y), `rand_half`, `mid` (x/y).
 - `x`/`y` also accept `[base, offset]`, e.g. `["max", -40]` or `["mid", -50]`.
+- `mid` resolves to `PLAY_W / 2.0` for `x` and `PLAY_H / 2.0` for `y`.
 - `type` is a key from `data/enemies.json`; `path` optionally overrides the enemy's path.
 - `loops` = total path passes/repetitions (default 1); enemy is freed when passes complete.
 - `powerup` (optional): `"speed"|"power"|"energy"`. When the last enemy in that wave is destroyed, that powerup spawns at its position.
@@ -245,10 +250,12 @@ Each wave:
 `path_registry()`. `ctx = {x, y, w, h, s, type}` (`s` = enemy speed).
 
 Registry names: `right_curve_down_left`, `left_curve_up_right`, `top_down`,
-`top_down_random`, `zigzag_down_right`, `zigzag_down_left`, `up_down_right`,
-`up_down_left`, `up_down_right_short`, `up_down_left_short`, `angular_left`,
-`angular_right`, `left_to_right`, `right_to_left`, `left_to_right_perpen`,
-`right_to_left_perpen`, `left_to_right_loop`, `right_to_left_loop`, `boss1`. To add one, write a
+`top_down_random`, `vertical_point`, `go_back_mid`, `border_clock`,
+`border_counter_clock`, `border_diamond`, `border_counter_diamond`,
+`zigzag_down_right`, `zigzag_down_left`, `up_down_right`, `up_down_left`,
+`up_down_right_short`, `up_down_left_short`, `angular_left`, `angular_right`,
+`left_to_right`, `right_to_left`, `left_to_right_perpen`, `right_to_left_perpen`,
+`left_to_right_loop`, `right_to_left_loop`. To add one, write a
 `static func path_x(ctx) -> Array[Vector3]` and register it in `path_registry()`.
 
 `right_curve_down_left` / `left_curve_up_right` are the train hairpins: a straight
@@ -260,6 +267,12 @@ stays constant through the turn. Geometry is tunable via `C.TRAIN_RUN` and
 `angular_left` / `angular_right` are 45° descents that reflect off the left/right
 screen border with an equal, opposite angle, then continue to the bottom
 (`_angular_bounce`, also sampled with `_append_straight`).
+
+`vertical_point` moves vertically from the spawn `y` to `PLAY_H / 5.0`.
+`go_back_mid` treats spawn `x` as the center and sweeps right/center/left/center.
+`border_clock` / `border_counter_clock` traverse the rectangular playfield border
+in opposite directions. `border_diamond` / `border_counter_diamond` are their
+45° diagonal counterparts: a border-to-border loop that closes at the spawn point.
 
 `up_down_*` paths oscillate horizontally with smooth parabolic arcs inside a vertical
 band (`_sube_baja_horizontal`); `_short` variants limit amplitude to ~1/4 screen height.
@@ -273,17 +286,20 @@ circular loop (diameter = half screen width), then continue to exit.
   `C.top_limit/left_limit/right_limit/bottom_limit`. Diagonal up banking sets
   `rotation_degrees = ±5` and `scale.x = 0.92`.
 - **Enemies**: `_update_enemies` advances a fractional path index
-  `path_f += delta / GAME_SPEED` (one path point per original tick), samples with
+  `path_f += delta / GAME_SPEED` (one path point per logic tick), samples with
   `_sample_path` (linear position + `lerp_angle` rotation), sets `node.position` and
-  `node.rotation_degrees`, then loops the path while on screen. On each full path
-  wrap it increments pass count; when `current_loop >= max(1, loops)` the enemy is freed.
+  `node.rotation_degrees`, then loops creeps on the path while on screen. On each full
+  path wrap it increments pass count; when `current_loop >= max(1, loops)` the creep
+  is freed. Bosses switch from the entry `path` to `routine` paths instead of using `loops`.
 - **Enemy shooting**: driven by `shoot` (string or array of shoot-path names) on a time cooldown (`shoot_every` seconds, `C.GAME_SPEED` step). Each shot resolves via `P.build_shoot_path(...)` (e.g. `shoot_path_to_hero`, `shoot_path_double_down`); paths may return multiple shots.
 - **Player shots**: move up at `SHOOT_SPEED_PX`, freed at `y < 0`.
 - **Enemy shots**: spawn with a normalized direction toward the hero, move at
   `ENEMY_SHOOT_SPEED_PX`, freed when far off-screen.
 - **Collisions** (`_check_collisions`): enemy vs player shot (`kill_count++`, mark
-  `hit`), enemy vs hero, enemy shot vs hero. On enemy death, spawn explosion, play
-  sound, free. `hits` accumulate until `hp`.
+  `hit`), enemy vs hero, enemy shot vs hero. `hits` accumulate until `hp`; creeps are
+  freed on death with an explosion, while bosses stay visible for a 5 s sequence of
+  20 random explosions before being freed. `hit_tint.gd` pulses red once hits reach
+  half of `hp`, then doubles pulse speed when remaining `hp` is one fifth or less.
 - **Stars**: `_update_stars` scrolls row strings at px/s (slow on title, fast
   otherwise), spawns rows by distance (`STAR_LINE_SPACING`) and recycles pooled
   `Sprite2D`s at sub-pixel positions.
@@ -292,11 +308,12 @@ circular loop (diameter = half screen width), then continue to exit.
 ## Key constants (`config.gd`)
 
 ```
-BLOCK_UNITY = 10        GAME_WIDTH = 480       GAME_HEIGHT = 720
+BLOCK_UNITY = 10        GAME_WIDTH = 720       GAME_HEIGHT = 720
 GAME_SPEED = 0.045      ENEMY_SPEED = 6        PLAYER_SPEED = 5
 SHOOT_SPEED = 20        ENEMY_SHOOT_SPEED = 10 ENEMY_SIZE = 40
 HERO_W = HERO_H = 40    JUPITER_SPEED = 1.5    ANIM_FPS = 15
 STAR_SPEED_SLOW = 45    STAR_SPEED_FAST = 110  STAR_LINE_SPACING = 100
+POWERUP_SPEED = 3
 # derived px/s: PLAYER_SPEED_PX, SHOOT_SPEED_PX, ENEMY_SHOOT_SPEED_PX, JUPITER_SPEED_PX
 ```
 
@@ -325,6 +342,7 @@ Helpers: `rects_collide`, `top_limit`, `right_limit`, `bottom_limit`, `left_limi
 - Enemy catalog: `scripts/enemy_defs.gd`
 - Waves/levels: `scripts/levels.gd`
 - Motion paths: `scripts/paths.gd`
+- Hit tint: `scripts/hit_tint.gd`
 - Scene: `scenes/main.tscn`
 - Smoke harness: `_t3.gd` / `_t3.tscn`
 - Art: `assets/images/` (vertical strips), Fonts: `assets/fonts/`,

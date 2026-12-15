@@ -13,7 +13,7 @@ const VIEW_H := 720.0
 const PLAY_X := (VIEW_W - PLAY_W) / 2.0
 const PLAY_Y := 0.0
 
-# Backward-compatible aliases (playfield space).
+# Aliases for playfield space.
 const GAME_WIDTH := PLAY_W
 const GAME_HEIGHT := PLAY_H
 
@@ -34,7 +34,7 @@ const STAR_SPEED_FAST := 110.0
 const STAR_LINE_SPACING := 100.0
 const STAR_MAX_OFFSET := 80.0
 
-# Motion speeds in pixels per second (derived from the original per-tick values)
+# Motion speeds in pixels per second (derived from logic-tick tuning values)
 const PLAYER_SPEED_PX := PLAYER_SPEED / GAME_SPEED
 const SHOOT_SPEED_PX := SHOOT_SPEED / GAME_SPEED
 const ENEMY_SHOOT_SPEED_PX := ENEMY_SHOOT_SPEED / GAME_SPEED
