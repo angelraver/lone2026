@@ -1,4 +1,4 @@
-﻿{
+{
   "enemy1der": {
     "class": "creep",
     "texture": "enemy1.png",
@@ -7,7 +7,6 @@
     "h": 40,
     "hp": 1,
     "speed": 6,
-    "shoot": false,
     "path": "right_curve_down_left"
   },
   "enemy1izq": {
@@ -18,7 +17,6 @@
     "h": 40,
     "hp": 1,
     "speed": 6,
-    "shoot": false,
     "path": "left_curve_up_right"
   },
   "enemy2": {
@@ -29,7 +27,6 @@
     "h": 40,
     "hp": 1,
     "speed": 6,
-    "shoot": false,
     "path": "top_down_random"
   },
   "zigZagDown1": {
@@ -40,7 +37,6 @@
     "h": 40,
     "hp": 1,
     "speed": 6,
-    "shoot": false,
     "path": "zigzag_down_right"
   },
   "zigZagDown2": {
@@ -51,7 +47,6 @@
     "h": 40,
     "hp": 1,
     "speed": 6,
-    "shoot": false,
     "path": "zigzag_down_left"
   },
   "pathAngular": {
@@ -62,7 +57,6 @@
     "h": 40,
     "hp": 1,
     "speed": 6,
-    "shoot": false,
     "path": "angular_left"
   },
   "pathAngular2": {
@@ -73,7 +67,6 @@
     "h": 40,
     "hp": 1,
     "speed": 6,
-    "shoot": false,
     "path": "angular_right"
   },
   "randomLeftToRight": {
@@ -84,7 +77,6 @@
     "h": 40,
     "hp": 1,
     "speed": 6,
-    "shoot": false,
     "path": "left_to_right"
   },
   "randomRightToLeft": {
@@ -95,7 +87,6 @@
     "h": 40,
     "hp": 1,
     "speed": 6,
-    "shoot": false,
     "path": "right_to_left"
   },
   "enemy3": {
@@ -106,7 +97,6 @@
     "h": 40,
     "hp": 1,
     "speed": 10,
-    "shoot": false,
     "path": "up_down_right"
   },
   "enemy23izq": {
@@ -117,7 +107,6 @@
     "h": 32,
     "hp": 1,
     "speed": 10,
-    "shoot": false,
     "path": "up_down_right_short"
   },
   "enemy23der": {
@@ -128,7 +117,6 @@
     "h": 32,
     "hp": 1,
     "speed": 10,
-    "shoot": false,
     "path": "up_down_left_short"
   },
   "enemy26izq": {
@@ -139,7 +127,6 @@
     "h": 40,
     "hp": 1,
     "speed": 10,
-    "shoot": false,
     "path": "left_to_right_loop"
   },
   "enemy26der": {
@@ -150,7 +137,6 @@
     "h": 40,
     "hp": 1,
     "speed": 10,
-    "shoot": false,
     "path": "right_to_left_loop"
   },
   "enemy27izq": {
@@ -161,7 +147,6 @@
     "h": 40,
     "hp": 1,
     "speed": 10,
-    "shoot": false,
     "path": "left_to_right_perpen"
   },
   "enemy27der": {
@@ -172,7 +157,6 @@
     "h": 40,
     "hp": 1,
     "speed": 10,
-    "shoot": false,
     "path": "right_to_left_perpen"
   },
   "boss1": {
@@ -183,8 +167,8 @@
     "h": 80,
     "hp": 10,
     "speed": 6,
-    "shoot": false,
-    "shoot_every_x": 20,
+    "shoot": "shoot_path_to_hero",
+    "shoot_every_x": 3,
     "path": "vertical_point",
     "routine": ["go_back_mid"]
   }

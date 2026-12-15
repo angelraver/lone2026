@@ -147,8 +147,8 @@ func _load_assets() -> void:
 			"h": int(d.h),
 			"hp": int(d.get("hp", 1)),
 			"speed": float(d.get("speed", C.ENEMY_SPEED)),
-			"shoot": bool(d.get("shoot", false)),
-			"shoot_every_x": int(d.get("shoot_every_x", 14)),
+			"shoot": d.get("shoot", ""),
+			"shoot_every_s": float(d.get("shoot_every_s", 1.0)),
 			"path": String(d.get("path", "")),
 			"routines": routines_val if typeof(routines_val) == TYPE_ARRAY else [],
 		}
@@ -815,9 +815,10 @@ func _load_level_enemys() -> void:
 			"hp": int(enemy.get("hp", def.hp)),
 			"loops": int(enemy.loops),
 			"current_loop": 0,
-			"shoot": bool(def.get("shoot", false)),
-			"shoot_every_x": int(def.get("shoot_every_x", 14)),
-			"last_shot_bucket": -999999,
+			"shoot": def.get("shoot", ""),
+			"shoot_every_s": float(def.get("shoot_every_s", 1.0)),
+			"shoot_cd": 0.0,
+			"shot_idx": 0,
 			"wave_id": wid,
 			"routines": routines,
 			"boss_phase": boss_phase,
@@ -857,12 +858,17 @@ func _draw_enemys() -> void:
 				_spawn_explosion(Vector2(float(e.x), float(e.y)), Vector2(float(e.w), float(e.h)))
 				snd_explosion2.play()
 
-		if bool(e.get("shoot", false)):
-			var every := maxi(1, int(e.get("shoot_every_x", 14)))
-			var bucket := int(floor(float(e.x) / float(every)))
-			if bucket != int(e.get("last_shot_bucket", -999999)):
-				e.last_shot_bucket = bucket
-				_spawn_enemy_shoot(e)
+		var shoot_def = e.get("shoot", "")
+		var shoot_paths := _normalize_shoot_paths(shoot_def)
+		if shoot_paths.size() > 0:
+			var every_s := maxf(0.05, float(e.get("shoot_every_s", 1.0)))
+			var cd := float(e.get("shoot_cd", 0.0)) - C.GAME_SPEED
+			e.shoot_cd = cd
+			if cd <= 0.0:
+				e.shoot_cd = every_s
+				var shot_idx := int(e.get("shot_idx", 0))
+				_spawn_enemy_shoot(e, String(shoot_paths[shot_idx % shoot_paths.size()]))
+				e.shot_idx = shot_idx + 1
 
 func _update_enemies(delta: float) -> void:
 	var step := delta / C.GAME_SPEED
@@ -1008,13 +1014,27 @@ func _free_enemy(index: int, destroyed: bool = false) -> void:
 # Enemy shots / explosions
 # -------------------------
 
-func _spawn_enemy_shoot(enemy: Dictionary) -> void:
+func _normalize_shoot_paths(shoot_def) -> Array[String]:
+	var out: Array[String] = []
+	match typeof(shoot_def):
+		TYPE_STRING:
+			var s := String(shoot_def)
+			if s != "":
+				out.append(s)
+		TYPE_ARRAY:
+			for v in shoot_def:
+				var s := String(v)
+				if s != "":
+					out.append(s)
+	return out
+
+func _spawn_enemy_shoot(enemy: Dictionary, shoot_path: String = "shoot_path_to_hero") -> void:
 	var origin := Vector2(float(enemy.x) + float(enemy.w) / 2.0, float(enemy.y) + float(enemy.h))
 	var target := Vector2(hero.position.x, hero.position.y)
-	var dir := target - origin
-	if dir.length() < 0.001:
-		dir = Vector2(0.0, 1.0)
-	dir = dir.normalized()
+	var shot := P.build_shoot_path(shoot_path, {"origin": origin, "target": target, "enemy": enemy})
+	if shot.is_empty():
+		return
+	var dir: Vector2 = shot.get("dir", Vector2(0.0, 1.0))
 	var node := _make_animated(sf_shoot2, origin, 20)
 	enemy_shots_node.add_child(node)
 	enemy_shoots.append({
@@ -1068,7 +1088,7 @@ func _start_boss_death(e: Dictionary) -> void:
 	e.death_duration = 5.0
 	e.death_count = 20
 	e.death_done = 0
-	e.shoot = false
+	e.shoot = ""
 	e.hit = false
 	e.tint_active = false
 	HT.reset(e.node)

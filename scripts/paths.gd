@@ -492,3 +492,27 @@ static func path_registry() -> Dictionary:
 	}
 
 const PATHS := {} # unused; kept for compatibility if referenced
+
+# --- Shoot path registry ---
+# Each shoot path returns a Dictionary with shot runtime data.
+# ctx: {origin: Vector2, target: Vector2, enemy: Dictionary}
+
+static func build_shoot_path(path_name: String, ctx: Dictionary) -> Dictionary:
+	var reg := shoot_path_registry()
+	var fn = reg.get(path_name, null)
+	if fn == null:
+		return {}
+	return fn.call(ctx)
+
+static func shoot_path_registry() -> Dictionary:
+	return {
+		"shoot_path_to_hero": shoot_path_to_hero,
+	}
+
+static func shoot_path_to_hero(ctx: Dictionary) -> Dictionary:
+	var origin: Vector2 = ctx.get("origin", Vector2.ZERO)
+	var target: Vector2 = ctx.get("target", Vector2.ZERO)
+	var dir := target - origin
+	if dir.length() < 0.001:
+		dir = Vector2(0.0, 1.0)
+	return {"dir": dir.normalized()}
