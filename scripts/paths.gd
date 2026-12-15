@@ -507,6 +507,7 @@ static func build_shoot_path(path_name: String, ctx: Dictionary) -> Dictionary:
 static func shoot_path_registry() -> Dictionary:
 	return {
 		"shoot_path_to_hero": shoot_path_to_hero,
+		"shoot_path_double_down": shoot_path_double_down,
 	}
 
 static func shoot_path_to_hero(ctx: Dictionary) -> Dictionary:
@@ -516,3 +517,14 @@ static func shoot_path_to_hero(ctx: Dictionary) -> Dictionary:
 	if dir.length() < 0.001:
 		dir = Vector2(0.0, 1.0)
 	return {"dir": dir.normalized()}
+
+static func shoot_path_double_down(ctx: Dictionary) -> Dictionary:
+	var origin: Vector2 = ctx.get("origin", Vector2.ZERO)
+	var sep := float(C.BLOCK_UNITY) * 5.0
+	var half := sep / 2.0
+	return {
+		"shots": [
+			{"origin": origin + Vector2(-half, 0.0), "dir": Vector2(0.0, 1.0)},
+			{"origin": origin + Vector2(half, 0.0), "dir": Vector2(0.0, 1.0)},
+		]
+	}

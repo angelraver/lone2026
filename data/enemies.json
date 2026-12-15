@@ -167,8 +167,8 @@
     "h": 80,
     "hp": 10,
     "speed": 6,
-    "shoot": "shoot_path_to_hero",
-    "shoot_every_x": 3,
+    "shoot": "shoot_path_double_down",
+    "shoot_every": 0.3,
     "path": "vertical_point",
     "routine": ["go_back_mid"]
   }

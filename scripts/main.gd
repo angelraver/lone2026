@@ -148,7 +148,7 @@ func _load_assets() -> void:
 			"hp": int(d.get("hp", 1)),
 			"speed": float(d.get("speed", C.ENEMY_SPEED)),
 			"shoot": d.get("shoot", ""),
-			"shoot_every_s": float(d.get("shoot_every_s", 1.0)),
+			"shoot_every": float(d.get("shoot_every", 1.0)),
 			"path": String(d.get("path", "")),
 			"routines": routines_val if typeof(routines_val) == TYPE_ARRAY else [],
 		}
@@ -816,7 +816,7 @@ func _load_level_enemys() -> void:
 			"loops": int(enemy.loops),
 			"current_loop": 0,
 			"shoot": def.get("shoot", ""),
-			"shoot_every_s": float(def.get("shoot_every_s", 1.0)),
+			"shoot_every": float(def.get("shoot_every", 1.0)),
 			"shoot_cd": 0.0,
 			"shot_idx": 0,
 			"wave_id": wid,
@@ -861,7 +861,7 @@ func _draw_enemys() -> void:
 		var shoot_def = e.get("shoot", "")
 		var shoot_paths := _normalize_shoot_paths(shoot_def)
 		if shoot_paths.size() > 0:
-			var every_s := maxf(0.05, float(e.get("shoot_every_s", 1.0)))
+			var every_s := maxf(0.05, float(e.get("shoot_every", 1.0)))
 			var cd := float(e.get("shoot_cd", 0.0)) - C.GAME_SPEED
 			e.shoot_cd = cd
 			if cd <= 0.0:
@@ -1034,18 +1034,23 @@ func _spawn_enemy_shoot(enemy: Dictionary, shoot_path: String = "shoot_path_to_h
 	var shot := P.build_shoot_path(shoot_path, {"origin": origin, "target": target, "enemy": enemy})
 	if shot.is_empty():
 		return
-	var dir: Vector2 = shot.get("dir", Vector2(0.0, 1.0))
-	var node := _make_animated(sf_shoot2, origin, 20)
-	enemy_shots_node.add_child(node)
-	enemy_shoots.append({
-		"x": origin.x,
-		"y": origin.y,
-		"w": float(C.BLOCK_UNITY),
-		"h": float(C.BLOCK_UNITY),
-		"dir": dir,
-		"hit": false,
-		"node": node,
-	})
+	var shots: Array = shot.get("shots", [])
+	if shots.is_empty():
+		shots = [{"origin": origin, "dir": shot.get("dir", Vector2(0.0, 1.0))}]
+	for s in shots:
+		var o: Vector2 = s.get("origin", origin)
+		var dir: Vector2 = s.get("dir", Vector2(0.0, 1.0))
+		var node := _make_animated(sf_shoot2, o, 20)
+		enemy_shots_node.add_child(node)
+		enemy_shoots.append({
+			"x": o.x,
+			"y": o.y,
+			"w": float(C.BLOCK_UNITY),
+			"h": float(C.BLOCK_UNITY),
+			"dir": dir,
+			"hit": false,
+			"node": node,
+		})
 
 func _draw_enemy_shoots() -> void:
 	for i in range(enemy_shoots.size() - 1, -1, -1):

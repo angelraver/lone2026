@@ -10,7 +10,7 @@ static var _defs_cache: Dictionary = {}
 # Single source of truth for enemies lives in data/enemies.json.
 # To add a new enemy:
 # 1) add its texture to assets/images
-# 2) add an entry in data/enemies.json (keyed by enemy name -> texture/frames/size/hp/speed/path/shoot/shoot_every_s)
+# 2) add an entry in data/enemies.json (keyed by enemy name -> texture/frames/size/hp/speed/path/shoot/shoot_every)
 static func get_def(type: String) -> Dictionary:
 	return defs().get(type, defs()["enemy2"]).duplicate(true)
 

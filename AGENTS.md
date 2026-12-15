@@ -163,14 +163,17 @@ integer bucket used to look up spawns.
 
 ## Enemies (data-driven)
 
-`data/enemies.json` maps `type -> {texture, frames, w, h, hp, speed, shoot, path}`
-plus optional `shoot_every_x` (boss) and optional `anim_fps`. `texture` is the
+`data/enemies.json` maps `type -> {texture, frames, w, h, hp, speed, path}`
+plus optional `shoot`, `shoot_every`, and `anim_fps`. `texture` is the
 filename only; `enemy_defs.gd` prepends `res://assets/images/` (`E.texture_path`).
 `frames` = number of vertical slices in the PNG strip. `E.get_def(type)` returns a deep copy.
 
+- `shoot`: omitted/empty = no fire. String = shoot path name. Array of strings = sequence (cycled).
+- `shoot_every`: seconds between shots (float, default `1.0`, min `0.05`).
+
 Registered types: `enemy1der` (2), `enemy2` (2), `enemy2` (2),
 `zigZagDown1/2` (2), `pathAngular`/`pathAngular2` (4), `randomLeftToRight`/
-`randomRightToLeft` (18), `boss1` (1 frame, 120x85). Only `boss1` has `shoot: true`.
+`randomRightToLeft` (18), `boss1` (1 frame, 120x85). `boss1` shoots (`shoot_path_double_down`).
 
 ### Add a new enemy
 
@@ -184,10 +187,10 @@ Registered types: `enemy1der` (2), `enemy2` (2), `enemy2` (2),
      "frames": 3,
      "w": 40, "h": 40,
      "hp": 1, "speed": 6,
-     "shoot": false,
      "path": "top_down"
    }
    ```
+   (Add `"shoot": "shoot_path_to_hero"` and/or `"shoot_every": 0.5` to make it fire.)
 3. Reference `"enemyNew"` from a wave in `data/levels.json` (see below).
 
 No editor resource work is needed; `SpriteFrames` are built at runtime from the strip.
@@ -274,8 +277,7 @@ circular loop (diameter = half screen width), then continue to exit.
   `_sample_path` (linear position + `lerp_angle` rotation), sets `node.position` and
   `node.rotation_degrees`, then loops the path while on screen. On each full path
   wrap it increments pass count; when `current_loop >= max(1, loops)` the enemy is freed.
-- **Enemy shooting**: only when `shoot` is true. Uses an x-bucket
-  `floor(x / shoot_every_x)`; when the bucket changes it fires toward the hero.
+- **Enemy shooting**: driven by `shoot` (string or array of shoot-path names) on a time cooldown (`shoot_every` seconds, `C.GAME_SPEED` step). Each shot resolves via `P.build_shoot_path(...)` (e.g. `shoot_path_to_hero`, `shoot_path_double_down`); paths may return multiple shots.
 - **Player shots**: move up at `SHOOT_SPEED_PX`, freed at `y < 0`.
 - **Enemy shots**: spawn with a normalized direction toward the hero, move at
   `ENEMY_SHOOT_SPEED_PX`, freed when far off-screen.
