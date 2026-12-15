@@ -176,6 +176,57 @@ static func path_right_then_curve_to_down_then_to_left(ctx: Dictionary) -> Array
 static func path_left_then_curve_to_up_then_to_right(ctx: Dictionary) -> Array[Vector3]:
 	return _train_hairpin(ctx, -1)
 
+static func _path_target(ctx: Dictionary) -> Vector2:
+	var value = ctx.get("target", null)
+	if typeof(value) == TYPE_ARRAY:
+		var arr: Array = value
+		return Vector2(float(arr[0]) if arr.size() > 0 else 0.0, float(arr[1]) if arr.size() > 1 else 0.0)
+	if typeof(value) == TYPE_DICTIONARY:
+		var d: Dictionary = value
+		return Vector2(float(d.get("x", 0.0)), float(d.get("y", 0.0)))
+	if typeof(value) == TYPE_VECTOR2:
+		return value
+	return Vector2.ZERO
+
+static func path_quiet(ctx: Dictionary) -> Array[Vector3]:
+	var pos := _path_target(ctx) if bool(ctx.get("has_target", false)) else Vector2(float(ctx.get("x", 0.0)), float(ctx.get("y", 0.0)))
+	return [Vector3(pos.x, pos.y, NAN), Vector3(pos.x, pos.y, NAN)]
+
+static func path_origin_to_target(ctx: Dictionary) -> Array[Vector3]:
+	var origin := Vector2(float(ctx.get("x", 0.0)), float(ctx.get("y", 0.0)))
+	var target := _path_target(ctx) if bool(ctx.get("has_target", false)) else origin
+	var delta := target - origin
+	var dist := delta.length()
+	var speed := maxf(1.0, float(ctx.get("s", C.ENEMY_SPEED)))
+	if dist < 0.001:
+		return [Vector3(origin.x, origin.y, NAN), Vector3(target.x, target.y, NAN)]
+	var dir := delta / dist
+	var positions: Array[Vector3] = [Vector3(origin.x, origin.y, NAN)]
+	var steps := maxi(1, int(ceil(dist / speed)))
+	for i in range(1, steps + 1):
+		var t := minf(dist, speed * float(i))
+		var p := origin + dir * t
+		positions.append(Vector3(p.x, p.y, NAN))
+	return positions
+
+static func path_vertical_to_target(ctx: Dictionary) -> Array[Vector3]:
+	var origin := Vector2(float(ctx.get("x", 0.0)), float(ctx.get("y", 0.0)))
+	var target := _path_target(ctx)
+	var x := target.x if bool(ctx.get("has_target", false)) else origin.x
+	var start_y := origin.y
+	var speed := maxf(1.0, float(ctx.get("s", C.ENEMY_SPEED)))
+	var positions: Array[Vector3] = [Vector3(x, start_y, NAN)]
+	var delta_y := target.y - start_y
+	if absf(delta_y) < 0.001:
+		positions.append(Vector3(x, start_y, NAN))
+		return positions
+	var dir := signf(delta_y)
+	var steps := maxi(1, int(ceil(absf(delta_y) / speed)))
+	for i in range(1, steps + 1):
+		var y := start_y + dir * minf(absf(delta_y), speed * float(i))
+		positions.append(Vector3(x, y, NAN))
+	return positions
+
 static func path_top_down(ctx: Dictionary) -> Array[Vector3]:
 	var positions: Array[Vector3] = []
 	var ey: float = ctx.y
@@ -207,6 +258,8 @@ static func path_vertical_point(ctx: Dictionary) -> Array[Vector3]:
 		var y := start_y + dir * minf(absf(total), speed * float(i))
 		positions.append(Vector3(x, y, NAN))
 	return positions
+
+
 
 static func path_go_back_mid(ctx: Dictionary) -> Array[Vector3]:
 	var positions: Array[Vector3] = []
@@ -588,9 +641,12 @@ static func path_registry() -> Dictionary:
 	return {
 		"right_curve_down_left": path_right_then_curve_to_down_then_to_left,
 		"left_curve_up_right": path_left_then_curve_to_up_then_to_right,
+		"quiet": path_quiet,
 		"top_down": path_top_down,
 		"top_down_random": path_top_down_random,
 		"vertical_point": path_vertical_point,
+		"vertical_to_target": path_vertical_to_target,
+		"origin_to_target": path_origin_to_target,
 		"go_back_mid": path_go_back_mid,
 		"border_clock": path_border_clock,
 		"border_counter_clock": path_border_counter_clock,

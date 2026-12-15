@@ -766,26 +766,40 @@ func _load_level_enemys() -> void:
 			continue
 		var etype := String(enemy.type)
 		var def: Dictionary = enemy_tex_cache.get(etype, enemy_tex_cache["enemy2"])
+		var spawn_pos := Vector2(float(enemy.x), float(enemy.y))
+		var forced_path := ""
+		var target_arr: Array = enemy.get("target", [])
+		var has_target := bool(enemy.get("has_target", false))
+		var target_pos := Vector2.ZERO
+		var enemy_class := String(def.get("class", "creep"))
+		var routines_val = def.get("routines", [])
+		var routines: Array = routines_val.duplicate(true) if typeof(routines_val) == TYPE_ARRAY else []
+		var wave_path := String(enemy.get("path", ""))
+		var def_path := String(def.get("path", ""))
+		var entry_path_name := wave_path if wave_path != "" else def_path
+		if has_target and target_arr.size() >= 2:
+			target_pos = Vector2(float(target_arr[0]), float(target_arr[1]))
+			if entry_path_name == "" or entry_path_name == "quiet":
+				spawn_pos = target_pos
+				forced_path = "quiet"
+			elif not routines.has("quiet"):
+				routines.append("quiet")
 		var ctx := {
-			"x": float(enemy.x),
-			"y": float(enemy.y),
+			"x": spawn_pos.x,
+			"y": spawn_pos.y,
 			"w": float(enemy.w),
 			"h": float(enemy.h),
 			"s": float(enemy.get("s", def.speed)),
 			"type": etype,
+			"target": [target_pos.x, target_pos.y],
+			"has_target": has_target,
 		}
-		var enemy_class := String(def.get("class", "creep"))
+		var has_routine_mode := (enemy_class == "boss" or routines.size() > 0) and forced_path == ""
 		var path_points: Array[Vector3] = []
-		var routines: Array = []
 		var boss_phase := "path"
 		var routine_idx := 0
-		if enemy_class == "creep":
-			path_points = _enemy_path(etype, String(enemy.get("path", "")), ctx)
-		else:
-			routines = def.get("routines", []).duplicate(true)
-			var entry_path := String(enemy.get("path", ""))
-			if entry_path == "":
-				entry_path = String(def.get("path", ""))
+		if has_routine_mode:
+			var entry_path := entry_path_name
 			if entry_path != "":
 				path_points = _enemy_path(etype, entry_path, ctx)
 				boss_phase = "entry"
@@ -795,7 +809,10 @@ func _load_level_enemys() -> void:
 				path_points = _enemy_path(etype, String(routines[0]), ctx)
 			else:
 				boss_phase = "idle"
-		var node := _make_animated(def.sprite_frames, Vector2(ctx.x, ctx.y), 20, Vector2(float(enemy.w), float(enemy.h)))
+		else:
+			var path_name := forced_path if forced_path != "" else entry_path_name
+			path_points = _enemy_path(etype, path_name, ctx)
+		var node := _make_animated(def.sprite_frames, spawn_pos, 20, Vector2(float(enemy.w), float(enemy.h)))
 		enemies_node.add_child(node)
 		var wid := int(enemy.get("wave_id", 0))
 		if wid > 0 and String(enemy.get("powerup", "")) != "":
@@ -803,8 +820,11 @@ func _load_level_enemys() -> void:
 		enemys.append({
 			"type": etype,
 			"class": enemy_class,
-			"x": ctx.x,
-			"y": ctx.y,
+			"routine_mode": has_routine_mode,
+			"target": target_arr,
+			"has_target": has_target,
+			"x": spawn_pos.x,
+			"y": spawn_pos.y,
 			"w": float(enemy.w),
 			"h": float(enemy.h),
 			"r": 0.0,
@@ -881,7 +901,7 @@ func _update_enemies(delta: float) -> void:
 			e.tint_t = float(e.get("tint_t", 0.0)) + delta
 			var speed := float(e.get("tint_speed", HT.PULSE_SPEED))
 			HT.tick(e.node, float(e.tint_t), speed)
-		if String(e.get("class", "creep")) != "creep":
+		if bool(e.get("routine_mode", false)):
 			_update_boss_enemy(i, e, step)
 			continue
 		var path: Array = e.path
@@ -890,8 +910,12 @@ func _update_enemies(delta: float) -> void:
 		var last := float(path.size() - 1)
 		var f := float(e.get("path_f", 0.0)) + step
 		# Each full path traversal = 1 pass. "loops" = total passes (default 1).
+		# Stationary paths (e.g. "quiet") loop in place instead of expiring.
 		var completed := false
 		while f >= last:
+			if _path_is_stationary(path):
+				f = fmod(f, maxf(last, 0.001))
+				break
 			f -= last
 			e.current_loop = int(e.current_loop) + 1
 			if int(e.current_loop) >= maxi(1, int(e.get("loops", 1))):
@@ -919,6 +943,8 @@ func _boss_ctx(e: Dictionary) -> Dictionary:
 		"h": float(e.h),
 		"s": float(enemy_tex_cache.get(String(e.get("type", "")), {}).get("speed", C.ENEMY_SPEED)),
 		"type": String(e.get("type", "")),
+		"target": e.get("target", []),
+		"has_target": bool(e.get("has_target", false)),
 	}
 
 func _start_boss_routine(e: Dictionary, idx: int) -> void:
@@ -953,6 +979,7 @@ func _update_boss_enemy(index: int, e: Dictionary, step: float) -> void:
 		elif String(e.get("boss_phase", "")) == "routine":
 			_start_boss_routine(e, int(e.get("routine_idx", 0)) + 1)
 		else:
+			node.position = Vector2(float(e.x) + float(e.w) / 2.0, float(e.y) + float(e.h) / 2.0)
 			node.visible = true
 		return
 	var last := float(path.size() - 1)
@@ -984,6 +1011,16 @@ func _update_boss_enemy(index: int, e: Dictionary, step: float) -> void:
 	var r = pos.z
 	node.rotation_degrees = 0.0 if (typeof(r) == TYPE_FLOAT and is_nan(r)) else float(r)
 	node.visible = true
+
+func _path_is_stationary(path: Array) -> bool:
+	if path.size() < 2:
+		return true
+	var a: Vector3 = path[0]
+	for i in range(1, path.size()):
+		var p: Vector3 = path[i]
+		if absf(p.x - a.x) > 0.001 or absf(p.y - a.y) > 0.001:
+			return false
+	return true
 
 func _sample_path(path: Array, f: float) -> Vector3:
 	var n := path.size()

@@ -119,6 +119,19 @@
     "speed": 10,
     "path": "up_down_left_short"
   },
+  "enemy24": {
+    "class": "creep",
+    "texture": "enemy24.png",
+    "frames": 4,
+    "w": 40,
+    "h": 45,
+    "hp": 1,
+    "speed": 10,
+    "path": "origin_to_target",
+    "routine": [
+      "quiet"
+    ]
+  },
   "enemy26izq": {
     "class": "creep",
     "texture": "enemy26.png",
@@ -170,6 +183,10 @@
     "shoot": "shoot_path_double_down",
     "shoot_every": 1,
     "path": "vertical_point",
-    "routine": ["go_back_mid", "border_diamond", "border_clock"]
+    "routine": [
+      "go_back_mid",
+      "border_diamond",
+      "border_clock"
+    ]
   }
 }

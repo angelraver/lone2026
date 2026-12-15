@@ -10,8 +10,8 @@ static var _wave_uid: int = 0
 
 # Levels are declarative in data/levels.json.
 # Format: { "1": { "time": <seconds>, "waves": [ ... ] }, ... }
-# x/y accept numbers, "rand", "mid", "max", "rand_half" (y), or null (type-based default).
-# x/y also accept [base, offset] e.g. ["max", -40] => PLAY_W - 40, ["mid", -50] => PLAY_H/2 - 50.
+# origin/target: [x, y]. x/y fallback is also supported.
+# x/y values accept numbers, "rand", "mid", "max", "rand_half" (y), null, or [base, offset].
 
 static func _load_levels() -> Dictionary:
 	if not _levels_cache.is_empty():
@@ -75,6 +75,21 @@ static func _resolve_y_scalar(v, enemy_type: String) -> float:
 				return float(C.randi_limit(max(1, int(C.PLAY_H))))
 	return float(v)
 
+static func _resolve_point_xy(point: Variant, enemy_type: String) -> Vector2:
+	if typeof(point) == TYPE_ARRAY:
+		var arr: Array = point
+		return Vector2(
+			_resolve_x(arr[0] if arr.size() > 0 else null),
+			_resolve_y(arr[1] if arr.size() > 1 else null, enemy_type)
+		)
+	if typeof(point) == TYPE_DICTIONARY:
+		var d: Dictionary = point
+		return Vector2(
+			_resolve_x(d.get("x", null)),
+			_resolve_y(d.get("y", null), enemy_type)
+		)
+	return Vector2.ZERO
+
 static func _expand_wave(wave: Dictionary) -> Array:
 	var enemys: Array = []
 	var enemy_type := String(wave.get("type", "enemy2"))
@@ -88,14 +103,21 @@ static func _expand_wave(wave: Dictionary) -> Array:
 	_wave_uid += 1
 	var wave_id := _wave_uid
 	for i in range(count):
+		var origin := _resolve_point_xy(wave.get("origin", [wave.get("x", null), wave.get("y", null)]), enemy_type)
+		var has_target := wave.has("target")
+		var target := _resolve_point_xy(wave.get("target", [0, 0]), enemy_type) if has_target else Vector2.ZERO
 		enemys.append({
 			"spawnAt": spawn_at,
 			"type": enemy_type,
 			"path": path_override if path_override != "" else String(def.get("path", "")),
+			"has_path_override": path_override != "",
 			"h": int(def.get("h", C.ENEMY_SIZE)),
 			"w": int(def.get("w", C.ENEMY_SIZE)),
-			"x": _resolve_x(wave.get("x", null)),
-			"y": _resolve_y(wave.get("y", null), enemy_type),
+			"x": origin.x,
+			"y": origin.y,
+			"origin": [origin.x, origin.y],
+			"target": [target.x, target.y] if has_target else [],
+			"has_target": has_target,
 			"s": float(def.get("speed", C.ENEMY_SPEED)),
 			"hp": int(def.get("hp", 1)),
 			"loops": loops,

@@ -229,12 +229,13 @@ Several other images exist but are not wired yet (`enemy3`, `enemy23-28`,
 Each wave:
 
 ```json
-{ "at": 5, "gap": 0.5, "count": 5, "type": "enemy1der", "x": -40, "y": 40, "loops": 2, "path": "optional_override" }
+{ "at": 5, "gap": 0.5, "count": 5, "type": "enemy1der", "origin": [-40, 40], "loops": 2, "path": "optional_override" }
 ```
 
 - `at/gap/count` expand to spawns at `at + i*gap` (`count` default 1, `gap` default 0).
-- `x`/`y`: number or `null` (type-based default). Tokens: `rand`, `max` (x/y), `rand_half`, `mid` (x/y).
-- `x`/`y` also accept `[base, offset]`, e.g. `["max", -40]` or `["mid", -50]`.
+- `origin`: `[x, y]` spawn position. `x`/`y` fallback is still accepted.
+- `target` (optional): `[x, y]`. Without a `path` override, the enemy uses `quiet` at that position; with a `path` override (e.g. `"origin_to_target"`), it spawns at `origin`, travels the path to `target`, then runs `routine`/`quiet`.
+- Inside `origin`/`target`, each value accepts a number, `null` (type-based default), `rand`, `max`, `rand_half`, `mid`, or `[base, offset]`.
 - `mid` resolves to `PLAY_W / 2.0` for `x` and `PLAY_H / 2.0` for `y`.
 - `type` is a key from `data/enemies.json`; `path` optionally overrides the enemy's path.
 - `loops` = total path passes/repetitions (default 1); enemy is freed when passes complete.
@@ -249,8 +250,8 @@ Each wave:
 `r = NAN` means "no rotation". `P.build_path(name, ctx)` looks the name up in
 `path_registry()`. `ctx = {x, y, w, h, s, type}` (`s` = enemy speed).
 
-Registry names: `right_curve_down_left`, `left_curve_up_right`, `top_down`,
-`top_down_random`, `vertical_point`, `go_back_mid`, `border_clock`,
+Registry names: `right_curve_down_left`, `left_curve_up_right`, `quiet`, `top_down`,
+`top_down_random`, `vertical_point`, `vertical_to_target`, `origin_to_target`, `go_back_mid`, `border_clock`,
 `border_counter_clock`, `border_diamond`, `border_counter_diamond`,
 `zigzag_down_right`, `zigzag_down_left`, `up_down_right`, `up_down_left`,
 `up_down_right_short`, `up_down_left_short`, `angular_left`, `angular_right`,
@@ -269,6 +270,8 @@ screen border with an equal, opposite angle, then continue to the bottom
 (`_angular_bounce`, also sampled with `_append_straight`).
 
 `vertical_point` moves vertically from the spawn `y` to `PLAY_H / 5.0`.
+`vertical_to_target` keeps `target.x` and moves from the spawn `y` to `target.y`.
+`origin_to_target` moves in a straight line from `origin` to `target`.
 `go_back_mid` treats spawn `x` as the center and sweeps right/center/left/center.
 `border_clock` / `border_counter_clock` traverse the rectangular playfield border
 in opposite directions. `border_diamond` / `border_counter_diamond` are their
