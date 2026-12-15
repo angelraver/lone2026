@@ -628,7 +628,7 @@ func _make_sprite_frames(tex: Texture2D, frames: int, fps: float = -1.0, loop: b
 	sf.set_animation_loop(&"move", loop)
 	var n := maxi(1, frames)
 	if tex.get_height() % n != 0:
-		push_warning("Sprite strip %s height %d not divisible by %d frames" % [tex.resource_path, tex.get_height(), n])
+		push_warning("Spr  ite strip %s height %d not divisible by %d frames" % [tex.resource_path, tex.get_height(), n])
 	var fh := float(tex.get_height()) / float(n)
 	for i in range(n):
 		var at := AtlasTexture.new()

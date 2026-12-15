@@ -168,8 +168,8 @@
     "hp": 10,
     "speed": 6,
     "shoot": "shoot_path_double_down",
-    "shoot_every": 0.3,
+    "shoot_every": 1,
     "path": "vertical_point",
-    "routine": ["go_back_mid"]
+    "routine": ["go_back_mid", "border_diamond", "border_clock"]
   }
 }

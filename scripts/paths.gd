@@ -235,6 +235,123 @@ static func path_go_back_mid(ctx: Dictionary) -> Array[Vector3]:
 			positions.append(Vector3(x, y, NAN))
 	return positions
 
+static func path_border_clock(ctx: Dictionary) -> Array[Vector3]:
+	var positions: Array[Vector3] = []
+	var speed := maxf(1.0, float(ctx.get("s", C.ENEMY_SPEED)))
+	var w := maxf(0.0, float(ctx.get("w", C.ENEMY_SIZE)))
+	var h := maxf(0.0, float(ctx.get("h", C.ENEMY_SIZE)))
+	var start := Vector2(float(ctx.x), float(ctx.y))
+	var right := maxf(0.0, C.PLAY_W - w)
+	var bottom := maxf(0.0, C.PLAY_H - h)
+	var left := 0.0
+	positions.append(Vector3(start.x, start.y, NAN))
+	var cursor := start
+	if absf(right - cursor.x) >= 0.001:
+		var dx := right - cursor.x
+		cursor = _append_straight(positions, cursor, Vector2.RIGHT if dx > 0.0 else Vector2.LEFT, absf(dx), NAN, speed)
+	if absf(bottom - cursor.y) >= 0.001:
+		var dy := bottom - cursor.y
+		cursor = _append_straight(positions, cursor, Vector2.DOWN if dy > 0.0 else Vector2.UP, absf(dy), NAN, speed)
+	if absf(left - cursor.x) >= 0.001:
+		var dx := left - cursor.x
+		cursor = _append_straight(positions, cursor, Vector2.RIGHT if dx > 0.0 else Vector2.LEFT, absf(dx), NAN, speed)
+	if absf(start.y - cursor.y) >= 0.001:
+		var dy := start.y - cursor.y
+		cursor = _append_straight(positions, cursor, Vector2.DOWN if dy > 0.0 else Vector2.UP, absf(dy), NAN, speed)
+	if absf(start.x - cursor.x) >= 0.001:
+		var dx := start.x - cursor.x
+		cursor = _append_straight(positions, cursor, Vector2.RIGHT if dx > 0.0 else Vector2.LEFT, absf(dx), NAN, speed)
+	return positions
+
+static func path_border_counter_clock(ctx: Dictionary) -> Array[Vector3]:
+	var positions: Array[Vector3] = []
+	var speed := maxf(1.0, float(ctx.get("s", C.ENEMY_SPEED)))
+	var w := maxf(0.0, float(ctx.get("w", C.ENEMY_SIZE)))
+	var h := maxf(0.0, float(ctx.get("h", C.ENEMY_SIZE)))
+	var start := Vector2(float(ctx.x), float(ctx.y))
+	var right := maxf(0.0, C.PLAY_W - w)
+	var bottom := maxf(0.0, C.PLAY_H - h)
+	var left := 0.0
+	positions.append(Vector3(start.x, start.y, NAN))
+	var cursor := start
+	if absf(left - cursor.x) >= 0.001:
+		var dx := left - cursor.x
+		cursor = _append_straight(positions, cursor, Vector2.RIGHT if dx > 0.0 else Vector2.LEFT, absf(dx), NAN, speed)
+	if absf(bottom - cursor.y) >= 0.001:
+		var dy := bottom - cursor.y
+		cursor = _append_straight(positions, cursor, Vector2.DOWN if dy > 0.0 else Vector2.UP, absf(dy), NAN, speed)
+	if absf(right - cursor.x) >= 0.001:
+		var dx := right - cursor.x
+		cursor = _append_straight(positions, cursor, Vector2.RIGHT if dx > 0.0 else Vector2.LEFT, absf(dx), NAN, speed)
+	if absf(start.y - cursor.y) >= 0.001:
+		var dy := start.y - cursor.y
+		cursor = _append_straight(positions, cursor, Vector2.DOWN if dy > 0.0 else Vector2.UP, absf(dy), NAN, speed)
+	if absf(start.x - cursor.x) >= 0.001:
+		var dx := start.x - cursor.x
+		cursor = _append_straight(positions, cursor, Vector2.RIGHT if dx > 0.0 else Vector2.LEFT, absf(dx), NAN, speed)
+	return positions
+
+static func _append_diagonal(positions: Array[Vector3], from: Vector2, to: Vector2, spacing: float) -> Vector2:
+	var delta := to - from
+	var dist := delta.length()
+	if dist < 0.001:
+		return to
+	var steps := maxi(1, int(round(dist / spacing)))
+	var step := dist / float(steps)
+	var dir := delta / dist
+	for i in range(1, steps + 1):
+		var p := from + dir * (step * float(i))
+		positions.append(Vector3(p.x, p.y, NAN))
+	positions[positions.size() - 1] = Vector3(to.x, to.y, NAN)
+	return to
+
+static func path_border_diamond(ctx: Dictionary) -> Array[Vector3]:
+	var positions: Array[Vector3] = []
+	var speed := maxf(1.0, float(ctx.get("s", C.ENEMY_SPEED)))
+	var w := maxf(0.0, float(ctx.get("w", C.ENEMY_SIZE)))
+	var h := maxf(0.0, float(ctx.get("h", C.ENEMY_SIZE)))
+	var limit := maxf(0.0, minf(C.PLAY_W, C.PLAY_H) - maxf(w, h))
+	var start := Vector2(
+		clampf(float(ctx.x), 0.0, limit),
+		clampf(float(ctx.y), 0.0, maxf(0.0, limit - float(ctx.x)))
+	)
+	var top := Vector2(start.x + start.y, 0.0)
+	var right := Vector2(limit, limit - start.x - start.y)
+	var bottom := Vector2(limit - start.x - start.y, limit)
+	var left := Vector2(0.0, start.x + start.y)
+	positions.append(Vector3(start.x, start.y, NAN))
+	var cursor := start
+	cursor = _append_diagonal(positions, cursor, top, speed)
+	cursor = _append_diagonal(positions, cursor, right, speed)
+	cursor = _append_diagonal(positions, cursor, bottom, speed)
+	cursor = _append_diagonal(positions, cursor, left, speed)
+	cursor = _append_diagonal(positions, cursor, start, speed)
+	return positions
+
+static func path_border_counter_diamond(ctx: Dictionary) -> Array[Vector3]:
+	var positions: Array[Vector3] = []
+	var speed := maxf(1.0, float(ctx.get("s", C.ENEMY_SPEED)))
+	var w := maxf(0.0, float(ctx.get("w", C.ENEMY_SIZE)))
+	var h := maxf(0.0, float(ctx.get("h", C.ENEMY_SIZE)))
+	var limit := maxf(0.0, minf(C.PLAY_W, C.PLAY_H) - maxf(w, h))
+	var start := Vector2(
+		clampf(float(ctx.x), 0.0, limit),
+		clampf(float(ctx.y), 0.0, clampf(float(ctx.x), 0.0, limit))
+	)
+	var a := start.x - start.y
+	var top := Vector2(a, 0.0)
+	var left := Vector2(0.0, a)
+	var bottom := Vector2(limit - a, limit)
+	var right := Vector2(limit, limit - a)
+	positions.append(Vector3(start.x, start.y, NAN))
+	var cursor := start
+	cursor = _append_diagonal(positions, cursor, top, speed)
+	cursor = _append_diagonal(positions, cursor, left, speed)
+	cursor = _append_diagonal(positions, cursor, bottom, speed)
+	cursor = _append_diagonal(positions, cursor, right, speed)
+	cursor = _append_diagonal(positions, cursor, start, speed)
+	return positions
+
 static func path_linear(origin: Dictionary, target: Dictionary, speed: float) -> Array[Vector3]:
 	var distance_x: float = target.x - origin.x
 	var distance_y: float = target.y - origin.y
@@ -475,6 +592,10 @@ static func path_registry() -> Dictionary:
 		"top_down_random": path_top_down_random,
 		"vertical_point": path_vertical_point,
 		"go_back_mid": path_go_back_mid,
+		"border_clock": path_border_clock,
+		"border_counter_clock": path_border_counter_clock,
+		"border_diamond": path_border_diamond,
+		"border_counter_diamond": path_border_counter_diamond,
 		"zigzag_down_right": path_zigzag_down_right,
 		"zigzag_down_left": path_zigzag_down_left,
 		"up_down_right": path_up_down_right,
