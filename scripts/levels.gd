@@ -11,6 +11,7 @@ static var _wave_uid: int = 0
 # Levels are declarative in data/levels.json.
 # Format: { "1": { "time": <seconds>, "waves": [ ... ] }, ... }
 # origin/target: [x, y]. x/y fallback is also supported.
+# targets: [[x, y], ...] or lines: [{from, to, count}, ...] expand one enemy per point.
 # x/y values accept numbers, "rand", "mid", "max", "rand_half" (y), null, or [base, offset].
 
 static func _load_levels() -> Dictionary:
@@ -90,6 +91,38 @@ static func _resolve_point_xy(point: Variant, enemy_type: String) -> Vector2:
 		)
 	return Vector2.ZERO
 
+static func _expand_line(line: Variant, enemy_type: String) -> Array:
+	if typeof(line) != TYPE_DICTIONARY:
+		return []
+	var d: Dictionary = line
+	if not d.has("from") or not d.has("to"):
+		return []
+	var from := _resolve_point_xy(d.get("from"), enemy_type)
+	var to := _resolve_point_xy(d.get("to"), enemy_type)
+	var count := maxi(1, int(d.get("count", 2)))
+	var points: Array = []
+	if count == 1:
+		points.append([from.x, from.y])
+		return points
+	for i in range(count):
+		var t := float(i) / float(count - 1)
+		points.append([lerpf(from.x, to.x, t), lerpf(from.y, to.y, t)])
+	return points
+
+static func _wave_targets(wave: Dictionary, enemy_type: String) -> Array:
+	var targets: Array = []
+	if wave.has("targets"):
+		var list = wave.get("targets", [])
+		if typeof(list) == TYPE_ARRAY:
+			for t in list:
+				targets.append(t)
+	if wave.has("lines"):
+		var lines = wave.get("lines", [])
+		if typeof(lines) == TYPE_ARRAY:
+			for line in lines:
+				targets.append_array(_expand_line(line, enemy_type))
+	return targets
+
 static func _expand_wave(wave: Dictionary) -> Array:
 	var enemys: Array = []
 	var enemy_type := String(wave.get("type", "enemy2"))
@@ -100,12 +133,23 @@ static func _expand_wave(wave: Dictionary) -> Array:
 	var path_override := String(wave.get("path", ""))
 	var loops := maxi(1, int(wave.get("loops", 1)))
 	var powerup := String(wave.get("powerup", ""))
+	var use_target_list := wave.has("targets") or wave.has("lines")
+	var target_specs := _wave_targets(wave, enemy_type)
+	var expanded_count := target_specs.size() if use_target_list else count
+	if expanded_count <= 0:
+		expanded_count = count
 	_wave_uid += 1
 	var wave_id := _wave_uid
-	for i in range(count):
+	for i in range(expanded_count):
 		var origin := _resolve_point_xy(wave.get("origin", [wave.get("x", null), wave.get("y", null)]), enemy_type)
-		var has_target := wave.has("target")
-		var target := _resolve_point_xy(wave.get("target", [0, 0]), enemy_type) if has_target else Vector2.ZERO
+		var has_target := false
+		var target := Vector2.ZERO
+		if i < target_specs.size():
+			has_target = true
+			target = _resolve_point_xy(target_specs[i], enemy_type)
+		elif not use_target_list and wave.has("target"):
+			has_target = true
+			target = _resolve_point_xy(wave.get("target", [0, 0]), enemy_type)
 		enemys.append({
 			"spawnAt": spawn_at,
 			"type": enemy_type,
@@ -123,7 +167,7 @@ static func _expand_wave(wave: Dictionary) -> Array:
 			"loops": loops,
 			"spawned": false,
 			"wave_id": wave_id,
-			"wave_count": count,
+			"wave_count": expanded_count,
 			"powerup": powerup,
 		})
 		spawn_at = spawn_at + gap

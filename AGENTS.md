@@ -230,11 +230,15 @@ Each wave:
 
 ```json
 { "at": 5, "gap": 0.5, "count": 5, "type": "enemy1der", "origin": [-40, 40], "loops": 2, "path": "optional_override" }
+{ "at": 3, "type": "enemy24", "origin": [-100, -100], "lines": [{ "from": [100, 200], "to": [600, 200], "count": 6 }] }
 ```
 
 - `at/gap/count` expand to spawns at `at + i*gap` (`count` default 1, `gap` default 0).
 - `origin`: `[x, y]` spawn position. `x`/`y` fallback is still accepted.
 - `target` (optional): `[x, y]`. Without a `path` override, the enemy uses `quiet` at that position; with a `path` override (e.g. `"origin_to_target"`), it spawns at `origin`, travels the path to `target`, then runs `routine`/`quiet`.
+- `targets`: `[[x, y], ...]` expands one spawn per target; `count` is ignored when present.
+- `lines`: `[{ "from": [x,y], "to": [x,y], "count": n }, ...]` generates `n` targets interpolated from `from` to `to` (inclusive). Combined with `targets` in order.
+- With `targets`/`lines`, `gap` applies across the final list and `wave_count` is the expanded total.
 - Inside `origin`/`target`, each value accepts a number, `null` (type-based default), `rand`, `max`, `rand_half`, `mid`, or `[base, offset]`.
 - `mid` resolves to `PLAY_W / 2.0` for `x` and `PLAY_H / 2.0` for `y`.
 - `type` is a key from `data/enemies.json`; `path` optionally overrides the enemy's path.
