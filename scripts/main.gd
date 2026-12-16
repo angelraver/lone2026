@@ -210,13 +210,13 @@ func _setup_visuals() -> void:
 	_style_label(lbl_copyr, 15)
 
 	lbl_kills.text = "KILLS"
-	lbl_kills.position = Vector2(C.PLAY_X + (C.PLAY_W / 2.0) - 50, C.BLOCK_UNITY)
+	lbl_kills.position = Vector2(C.PLAY_X + (C.PLAY_W / 2.0) - 50, C.HUD_MARGIN)
 	lbl_kills.size = Vector2(100, 24)
-	lbl_kill_count.position = Vector2(C.PLAY_X + (C.PLAY_W / 2.0) - 50, C.BLOCK_UNITY * 3)
+	lbl_kill_count.position = Vector2(C.PLAY_X + (C.PLAY_W / 2.0) - 50, C.HUD_MARGIN + C.HUD_LINE_H)
 	lbl_kill_count.size = Vector2(100, 24)
-	lbl_level.position = Vector2(C.PLAY_X + (C.PLAY_W / 10.0) - 50, C.BLOCK_UNITY)
+	lbl_level.position = Vector2(C.PLAY_X + (C.PLAY_W / 10.0) - 50, C.HUD_MARGIN)
 	lbl_level.size = Vector2(120, 24)
-	lbl_lives.position = Vector2(C.PLAY_X + C.PLAY_W - 110, C.BLOCK_UNITY)
+	lbl_lives.position = Vector2(C.PLAY_X + C.PLAY_W - 110, C.HUD_MARGIN)
 	lbl_lives.size = Vector2(100, 24)
 
 	lbl_center_top.position = Vector2(C.PLAY_X, C.PLAY_H / 2.0 - 150)
@@ -312,7 +312,7 @@ func _new_game() -> void:
 	_clear_world()
 	level = L.level_config(current_level)
 	spawn_index = L.build_spawn_index(level)
-	hero.position = Vector2(C.PLAY_W / 2.0 - C.BLOCK_UNITY / 2.0, C.PLAY_H - C.PLAY_H / 5.0)
+	hero.position = Vector2(C.PLAY_W / 2.0 - C.HERO_W / 2.0, C.PLAY_H - C.PLAY_H / 5.0)
 	hero.rotation_degrees = 0
 	hero.scale = Vector2.ONE
 	hero.visible = true
@@ -576,15 +576,15 @@ func _spawn_player_shot(spawn_pos: Vector2) -> void:
 	shoots.append({
 		"x": spawn_pos.x,
 		"y": spawn_pos.y,
-		"w": float(C.BLOCK_UNITY),
-		"h": float(C.BLOCK_UNITY),
+		"w": C.SHOT_SIZE,
+		"h": C.SHOT_SIZE,
 		"hit": false,
 		"node": node,
 	})
 
 func _draw_shoots() -> void:
 	if shoot_pressed and hero.visible and not game_over:
-		var shot_w := float(C.BLOCK_UNITY)
+		var shot_w := C.SHOT_SIZE
 		var base_x := hero.position.x + hero_size.x / 3.0
 		var y := hero.position.y
 		var shot_count := 1 + maxi(0, hero_power)
@@ -705,7 +705,7 @@ func _place_stars() -> void:
 			if ch == " ":
 				continue
 			var star: Sprite2D = star_pool[idx]
-			star.position = Vector2(i * C.BLOCK_UNITY, float(line.y) - (int(ch) * 10))
+			star.position = Vector2(i * C.STAR_CELL_W, float(line.y) - (int(ch) * C.STAR_DEPTH_STEP))
 			star.visible = true
 			idx += 1
 	# hide unused pool items
@@ -714,7 +714,7 @@ func _place_stars() -> void:
 
 func _new_star_line() -> Dictionary:
 	var blocks := ""
-	for i in range(int(C.PLAY_W / float(C.BLOCK_UNITY))):
+	for i in range(int(C.PLAY_W / C.STAR_CELL_W)):
 		var block := " "
 		if C.randi_limit(10) == 1:
 			block = str(C.randi_limit(8) + 1)
@@ -1279,8 +1279,8 @@ func _spawn_enemy_shoot(enemy: Dictionary, shoot_path: String = "shoot_path_to_h
 		enemy_shoots.append({
 			"x": o.x,
 			"y": o.y,
-			"w": float(C.BLOCK_UNITY),
-			"h": float(C.BLOCK_UNITY),
+			"w": C.SHOT_SIZE,
+			"h": C.SHOT_SIZE,
 			"dir": dir,
 			"hit": false,
 			"node": node,

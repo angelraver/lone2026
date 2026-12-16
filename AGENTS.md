@@ -159,7 +159,7 @@ integer bucket used to look up spawns.
 - Origin is top-left. All sprites use `centered = false`; positions are top-left and
   collision rects use `(x, y, w, h)` directly.
 - z-order: background 0/1, hero and enemies 20, explosions 30, HUD via CanvasLayer.
-- `C.BLOCK_UNITY = 10` is the grid unit. `C.ENEMY_SIZE = 40`, hero 40x40.
+- `C.UNIT = 40` is the base gameplay unit (hero/enemy baseline). `C.HUD_MARGIN = 10` for playfield padding.
 
 ## Enemies (data-driven)
 
@@ -348,7 +348,7 @@ circular loop (diameter = half screen width), then continue to exit.
 ## Key constants (`config.gd`)
 
 ```
-BLOCK_UNITY = 10        GAME_WIDTH = 720       GAME_HEIGHT = 720
+UNIT = 40        PLAY_W = 720       PLAY_H = 720
 GAME_SPEED = 0.045      ENEMY_SPEED = 6        PLAYER_SPEED = 5
 SHOOT_SPEED = 20        ENEMY_SHOOT_SPEED = 10 ENEMY_SIZE = 40
 HERO_W = HERO_H = 40    JUPITER_SPEED = 1.5    ANIM_FPS = 15

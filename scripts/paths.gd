@@ -761,7 +761,7 @@ static func shoot_path_to_hero(ctx: Dictionary) -> Dictionary:
 
 static func shoot_path_double_down(ctx: Dictionary) -> Dictionary:
 	var origin: Vector2 = ctx.get("origin", Vector2.ZERO)
-	var sep := float(C.BLOCK_UNITY) * 5.0
+	var sep := 50.0
 	var half := sep / 2.0
 	return {
 		"shots": [
