@@ -33,6 +33,10 @@ color = Color(0, 0, 0, 1)
 texture = ExtResource("6")
 centered = false
 
+[node name="Terrain" type="Sprite2D" parent="Background/Playfield" unique_id=914938935]
+z_index = 2
+centered = false
+
 [node name="World" type="Node2D" parent="." unique_id=1955384423]
 
 [node name="Enemies" type="Node2D" parent="World" unique_id=986936168]

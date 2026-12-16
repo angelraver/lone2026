@@ -58,8 +58,11 @@ X=88, Enter=4194309, arrows 4194319..4194322.
 Main (Node2D, script scripts/main.gd)
 ├─ Background (Node2D)
 │  ├─ BG (ColorRect, black)
-│  ├─ Stars (Node2D)            # pooled Sprite2D stars, created at runtime
-│  └─ Jupiter (Sprite2D)        # scrolling background planet
+│  ├─ Playfield (Node2D)
+│  │  ├─ PlayBG (ColorRect, black)
+│  │  ├─ Stars (Node2D)         # pooled Sprite2D stars, created at runtime
+│  │  ├─ Jupiter (Sprite2D)     # scrolling background planet
+│  │  └─ Terrain (Sprite2D)     # scrolling map texture from data/maps.json
 ├─ World (Node2D)
 │  ├─ Enemies (Node2D)          # runtime AnimatedSprite2D enemies
 │  ├─ Powerups (Node2D)         # runtime AnimatedSprite2D powerups
@@ -79,7 +82,7 @@ Main (Node2D, script scripts/main.gd)
 
 Hero and GameName are `AnimatedSprite2D` scene nodes. Everything else animated
 (enemies, both bullet types, explosions) is created at runtime as `AnimatedSprite2D`.
-Stars and Jupiter remain plain `Sprite2D`.
+Stars, Jupiter and Terrain remain plain `Sprite2D`.
 
 ## Scripts
 
@@ -95,8 +98,10 @@ Stars and Jupiter remain plain `Sprite2D`.
 | `data/powerups.json` | Powerup type definitions (texture, frames, size) |
 | `scripts/paths.gd` | Path registry/builders returning `Array[Vector3]` (`P`) |
 | `scripts/hit_tint.gd` | Reusable HP pulse tint (`HT`) for enemies |
+| `scripts/map_defs.gd` | Map/terrain def loader/cache (`MAP`), reads `data/maps.json` |
+| `data/maps.json` | Scrollable map definitions (tile_size, speed_px, folder, legend, rows of token arrays) |
 
-All are preloaded in `main.gd` as `C`, `P`, `L`, `E`, `PW`, `HT`.
+All are preloaded in `main.gd` as `C`, `P`, `L`, `E`, `PW`, `HT`, `MAP`.
 
 ## Two clocks: logic tick vs continuous motion
 
@@ -107,7 +112,7 @@ This is the most important architectural detail.
    level/game-over timing. `TimeTimer` fires every 0.5 s and advances `global_time`
    (except during action while paused).
 2. **Continuous motion** — `_process(delta)` moves things in **pixels per second**:
-   stars, Jupiter, hero, enemies, and both bullet types. This is independent of the
+   stars, Jupiter, terrain, hero, enemies, and both bullet types. This is independent of the
    tick, so movement is smooth.
 3. **Sprite animation** — `AnimatedSprite2D` nodes animate on their own internal
    clock at `C.ANIM_FPS` (15 fps). There is no manual frame stepping anymore.
@@ -122,6 +127,7 @@ if pause: return
 if screen in [title, levelStart, action]: _update_stars(delta)
 if screen == action:
     _update_planet(delta)
+    _update_terrain(delta)
     _update_enemy_shots(delta)
     _update_enemies(delta)
     _update_powerups(delta)
@@ -158,7 +164,7 @@ integer bucket used to look up spawns.
 
 - Origin is top-left. All sprites use `centered = false`; positions are top-left and
   collision rects use `(x, y, w, h)` directly.
-- z-order: background 0/1, hero and enemies 20, explosions 30, HUD via CanvasLayer.
+- z-order: background 0/1, terrain 2, hero and enemies 20, explosions 30, HUD via CanvasLayer.
 - `C.UNIT = 40` is the base gameplay unit (hero/enemy baseline). `C.HUD_MARGIN = 10` for playfield padding.
 
 ## Enemies (data-driven)
@@ -276,6 +282,26 @@ Each wave:
 `levels.gd` loads/expands this into spawn dicts and groups them with
 `build_spawn_index` / `L.time_key(spawnAt)`. Wave enemies carry `wave_id/wave_count/powerup` for runtime drop tracking.
 
+## Maps / terrain
+
+`data/maps.json` is an object keyed by level number, like `"1"`. Each map has
+`tile_size`, `speed_px`, `folder`, `legend` and `rows`.
+
+- `rows` is an array of rows; each row is an array of string tokens, e.g.
+  `["01", "vein", ".", "core"]`. Rows may have different lengths.
+- `legend` maps each non-empty token to a PNG filename or `null`.
+- Tokens `"", ".", "none", "null"` (case-insensitive) and tokens mapped to `null`
+  in `legend` are transparent. `"."` does not need to be declared in `legend`.
+- `map_w = max_cols * tile_size` where `max_cols` is the longest row length;
+  `map_h = rows.size() * tile_size`.
+- `map_defs.gd` caches map definitions and tile `Image`s, composites an RGBA8
+  `Image` and returns an `ImageTexture` plus `size`, `speed_px` and `tile_size`.
+- Unknown non-empty tokens or failed tile loads emit `push_warning` and leave that
+  cell transparent; the rest of the map still builds.
+- `main.gd` calls `_setup_terrain()` in `_new_game()`, scrolls `Terrain` with
+  `_update_terrain(delta)` only in `action` and when `pause == false`, and clears
+  it in `_clear_world()`.
+
 ## Paths
 
 `paths.gd` returns `Array[Vector3]` where `Vector3(x, y, r_degrees)`;
@@ -371,7 +397,7 @@ Helpers: `rects_collide`, `top_limit`, `right_limit`, `bottom_limit`, `left_limi
 - Shared `SpriteFrames` resources are safe to reuse across instances.
 - Deleting nodes that are still referenced in `shoots`/`enemys`/`enemy_shoots`
   arrays requires removing the matching dict entry (see `_free_*` helpers).
-- `_clear_world()` frees all runtime nodes and clears the arrays (title/restart).
+- `_clear_world()` frees all runtime nodes, clears the arrays and clears the terrain texture/state (title/restart).
 - `.godot/` is generated; ignore it. Stray `.DS_Store` files exist and are noise.
 - No tests framework; verify with `--check-only` and headless harness scenes.
 
@@ -383,6 +409,7 @@ Helpers: `rects_collide`, `top_limit`, `right_limit`, `bottom_limit`, `left_limi
 - Waves/levels: `scripts/levels.gd`
 - Motion paths: `scripts/paths.gd`
 - Hit tint: `scripts/hit_tint.gd`
+- Map loader: `scripts/map_defs.gd` / `data/maps.json`
 - Scene: `scenes/main.tscn`
 - Smoke harness: `_t3.gd` / `_t3.tscn`
 - Art: `assets/images/` (vertical strips), Fonts: `assets/fonts/`,

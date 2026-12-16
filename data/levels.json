@@ -4,8 +4,7 @@
     "waves": [
       {
         "at": 3,
-        "type": "snake_head",
-        "origin": [-40, 80],
+        "type": "snake_head origin": [-40, 80],
         "formation": {
           "kind": "snake",
           "body_type": "snake_body",
@@ -20,8 +19,7 @@
     "waves": [
       {
         "at": 3,
-        "type": "enemy24",
-        "origin": ["mid", -100],
+        "type": "enemy24 origin": ["mid", -100],
         "lines": [
           {
             "from": [150, 150],
@@ -49,104 +47,91 @@
         "at": 1,
         "gap": 1,
         "count": 30,
-        "type": "enemy2",
-        "loops": 2,
+        "type": "enemy2 loops": 2,
         "origin": ["rand", 0]
       },
       {
         "at": 5,
         "gap": 0.5,
         "count": 5,
-        "type": "enemy1der",
-        "loops": 2,
+        "type": "enemy1der loops": 2,
         "origin": [-40, 40]
       },
       {
         "at": 10,
         "gap": 0.5,
         "count": 5,
-        "type": "pathAngular",
-        "loops": 1,
+        "type": "pathAngular loops": 1,
         "origin": [440, 0]
       },
       {
         "at": 15,
         "gap": 0.5,
         "count": 5,
-        "type": "pathAngular2",
-        "loops": 1,
+        "type": "pathAngular2 loops": 1,
         "origin": [-40, 0]
       },
       {
         "at": 25,
         "gap": 0.5,
         "count": 5,
-        "type": "pathAngular",
-        "loops": 1,
+        "type": "pathAngular loops": 1,
         "origin": [440, 0]
       },
       {
         "at": 30,
         "gap": 2,
         "count": 15,
-        "type": "enemy2",
-        "loops": 2,
+        "type": "enemy2 loops": 2,
         "origin": ["rand", 0]
       },
       {
         "at": 35,
         "gap": 0.5,
         "count": 5,
-        "type": "pathAngular2",
-        "loops": 1,
+        "type": "pathAngular2 loops": 1,
         "origin": [-40, 0]
       },
       {
         "at": 40,
         "gap": 0.5,
         "count": 5,
-        "type": "zigZagDown1",
-        "loops": 1,
+        "type": "zigZagDown1 loops": 1,
         "origin": [96, 0]
       },
       {
         "at": 45,
         "gap": 0.5,
         "count": 5,
-        "type": "zigZagDown2",
-        "loops": 1,
+        "type": "zigZagDown2 loops": 1,
         "origin": [384, 0]
       },
       {
         "at": 50,
         "gap": 0.5,
         "count": 5,
-        "type": "enemy2",
-        "loops": 2,
+        "type": "enemy2 loops": 2,
         "origin": [480, 120]
       },
       {
         "at": 55,
         "gap": 0.5,
         "count": 5,
-        "type": "enemy1der",
-        "loops": 2,
+        "type": "enemy1der loops": 2,
         "origin": [0, 60]
       },
       {
         "at": 60,
         "gap": 0.5,
         "count": 5,
-        "type": "randomLeftToRight",
-        "loops": 1,
+        "type": "randomLeftToRight loops": 1,
         "origin": [0, "rand_half"]
       },
       {
         "at": 65,
         "gap": 0.5,
         "count": 5,
-        "type": "randomRightToLeft",
-        "loops": 1,
+        "type": "randomRightToLeft loops": 1,
         "origin": [480, "rand_half"]
       }
     ]
@@ -158,104 +143,91 @@
         "at": 1,
         "gap": 1.5,
         "count": 50,
-        "type": "enemy2",
-        "loops": 2,
+        "type": "enemy2 loops": 2,
         "origin": ["rand", 0]
       },
       {
         "at": 5,
         "gap": 0.5,
         "count": 10,
-        "type": "enemy1der",
-        "loops": 2,
+        "type": "enemy1der loops": 2,
         "origin": [-40, 40]
       },
       {
         "at": 15,
         "gap": 0.5,
         "count": 10,
-        "type": "pathAngular",
-        "loops": 1,
+        "type": "pathAngular loops": 1,
         "origin": [440, 0]
       },
       {
         "at": 20,
         "gap": 0.5,
         "count": 10,
-        "type": "pathAngular2",
-        "loops": 1,
+        "type": "pathAngular2 loops": 1,
         "origin": [-40, 0]
       },
       {
         "at": 25,
         "gap": 0.5,
         "count": 10,
-        "type": "pathAngular",
-        "loops": 1,
+        "type": "pathAngular loops": 1,
         "origin": [440, 0]
       },
       {
         "at": 30,
         "gap": 1,
         "count": 25,
-        "type": "enemy2",
-        "loops": 2,
+        "type": "enemy2 loops": 2,
         "origin": ["rand", 0]
       },
       {
         "at": 35,
         "gap": 0.5,
         "count": 10,
-        "type": "pathAngular2",
-        "loops": 1,
+        "type": "pathAngular2 loops": 1,
         "origin": [-40, 0]
       },
       {
         "at": 40,
         "gap": 0.5,
         "count": 10,
-        "type": "zigZagDown1",
-        "loops": 1,
+        "type": "zigZagDown1 loops": 1,
         "origin": [96, 0]
       },
       {
         "at": 45,
         "gap": 0.5,
         "count": 10,
-        "type": "zigZagDown2",
-        "loops": 1,
+        "type": "zigZagDown2 loops": 1,
         "origin": [384, 0]
       },
       {
         "at": 50,
         "gap": 0.5,
         "count": 10,
-        "type": "enemy2",
-        "loops": 2,
+        "type": "enemy2 loops": 2,
         "origin": [480, 120]
       },
       {
         "at": 55,
         "gap": 0.5,
         "count": 10,
-        "type": "enemy1der",
-        "loops": 2,
+        "type": "enemy1der loops": 2,
         "origin": [0, 60]
       },
       {
         "at": 60,
         "gap": 0.5,
         "count": 20,
-        "type": "randomLeftToRight",
-        "loops": 1,
+        "type": "randomLeftToRight loops": 1,
         "origin": [0, "rand_half"]
       },
       {
         "at": 65,
         "gap": 0.5,
         "count": 20,
-        "type": "randomRightToLeft",
-        "loops": 1,
+        "type": "randomRightToLeft loops": 1,
         "origin": [480, "rand_half"]
       }
     ]
@@ -267,96 +239,84 @@
         "at": 1,
         "gap": 1,
         "count": 60,
-        "type": "enemy2",
-        "loops": 2,
+        "type": "enemy2 loops": 2,
         "origin": ["rand", 0]
       },
       {
         "at": 5,
         "gap": 0.5,
         "count": 10,
-        "type": "enemy1der",
-        "loops": 2,
+        "type": "enemy1der loops": 2,
         "origin": [-40, 40]
       },
       {
         "at": 15,
         "gap": 0.5,
         "count": 10,
-        "type": "pathAngular",
-        "loops": 1,
+        "type": "pathAngular loops": 1,
         "origin": [440, 0]
       },
       {
         "at": 20,
         "gap": 0.5,
         "count": 10,
-        "type": "pathAngular2",
-        "loops": 1,
+        "type": "pathAngular2 loops": 1,
         "origin": [-40, 0]
       },
       {
         "at": 25,
         "gap": 0.5,
         "count": 10,
-        "type": "pathAngular",
-        "loops": 1,
+        "type": "pathAngular loops": 1,
         "origin": [440, 0]
       },
       {
         "at": 35,
         "gap": 0.5,
         "count": 10,
-        "type": "pathAngular2",
-        "loops": 1,
+        "type": "pathAngular2 loops": 1,
         "origin": [-40, 0]
       },
       {
         "at": 40,
         "gap": 0.5,
         "count": 10,
-        "type": "zigZagDown1",
-        "loops": 1,
+        "type": "zigZagDown1 loops": 1,
         "origin": [96, 0]
       },
       {
         "at": 45,
         "gap": 0.5,
         "count": 10,
-        "type": "zigZagDown2",
-        "loops": 1,
+        "type": "zigZagDown2 loops": 1,
         "origin": [384, 0]
       },
       {
         "at": 50,
         "gap": 0.5,
         "count": 10,
-        "type": "enemy2",
-        "loops": 2,
+        "type": "enemy2 loops": 2,
         "origin": [480, 120]
       },
       {
         "at": 55,
         "gap": 0.5,
         "count": 10,
-        "type": "enemy1der",
-        "loops": 2,
+        "type": "enemy1der loops": 2,
         "origin": [0, 60]
       },
       {
         "at": 60,
         "gap": 0.5,
         "count": 10,
-        "type": "randomLeftToRight",
-        "loops": 1,
+        "type": "randomLeftToRight loops": 1,
         "origin": [0, "rand_half"]
       },
       {
         "at": 65,
         "gap": 0.5,
         "count": 10,
-        "type": "randomRightToLeft",
-        "loops": 1,
+        "type": "randomRightToLeft loops": 1,
         "origin": [480, "rand_half"]
       }
     ]
