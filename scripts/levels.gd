@@ -123,16 +123,47 @@ static func _wave_targets(wave: Dictionary, enemy_type: String) -> Array:
 				targets.append_array(_expand_line(line, enemy_type))
 	return targets
 
-static func _expand_wave(wave: Dictionary) -> Array:
-	var enemys: Array = []
-	var enemy_type := String(wave.get("type", "enemy2"))
+static func _make_spawn(enemy_type: String, wave: Dictionary, spawn_at: float, wave_id: int, wave_count: int, target_spec = null, use_target_list: bool = false) -> Dictionary:
 	var def: Dictionary = E.get_def(enemy_type)
-	var count := maxi(1, int(wave.get("count", 1)))
-	var gap := float(wave.get("gap", 0.0))
-	var spawn_at := float(wave.get("at", 0.0))
 	var path_override := String(wave.get("path", ""))
 	var loops := maxi(1, int(wave.get("loops", 1)))
 	var powerup := String(wave.get("powerup", ""))
+	var origin := _resolve_point_xy(wave.get("origin", [wave.get("x", null), wave.get("y", null)]), enemy_type)
+	var has_target := false
+	var target := Vector2.ZERO
+	if target_spec != null:
+		has_target = true
+		target = _resolve_point_xy(target_spec, enemy_type)
+	elif not use_target_list and wave.has("target"):
+		has_target = true
+		target = _resolve_point_xy(wave.get("target", [0, 0]), enemy_type)
+	return {
+		"spawnAt": spawn_at,
+		"type": enemy_type,
+		"path": path_override if path_override != "" else String(def.get("path", "")),
+		"has_path_override": path_override != "",
+		"h": int(def.get("h", C.ENEMY_SIZE)),
+		"w": int(def.get("w", C.ENEMY_SIZE)),
+		"x": origin.x,
+		"y": origin.y,
+		"origin": [origin.x, origin.y],
+		"target": [target.x, target.y] if has_target else [],
+		"has_target": has_target,
+		"s": float(def.get("speed", C.ENEMY_SPEED)),
+		"hp": int(def.get("hp", 1)),
+		"loops": loops,
+		"spawned": false,
+		"wave_id": wave_id,
+		"wave_count": wave_count,
+		"powerup": powerup,
+	}
+
+static func _expand_wave(wave: Dictionary) -> Array:
+	var enemys: Array = []
+	var enemy_type := String(wave.get("type", "enemy2"))
+	var count := maxi(1, int(wave.get("count", 1)))
+	var gap := float(wave.get("gap", 0.0))
+	var spawn_at := float(wave.get("at", 0.0))
 	var use_target_list := wave.has("targets") or wave.has("lines")
 	var target_specs := _wave_targets(wave, enemy_type)
 	var expanded_count := target_specs.size() if use_target_list else count
@@ -140,36 +171,43 @@ static func _expand_wave(wave: Dictionary) -> Array:
 		expanded_count = count
 	_wave_uid += 1
 	var wave_id := _wave_uid
+	var formation = wave.get("formation", null)
+	if typeof(formation) == TYPE_DICTIONARY and String((formation as Dictionary).get("kind", "")) == "snake":
+		var f: Dictionary = formation
+		var body_type := String(f.get("body_type", enemy_type))
+		var body_def: Dictionary = E.get_def(body_type)
+		var head_def: Dictionary = E.get_def(enemy_type)
+		var length := maxi(0, int(f.get("length", 4)))
+		var spacing := float(f.get("spacing", float(head_def.get("w", C.ENEMY_SIZE))))
+		var group_id := "snake_%d" % wave_id
+		var group_total := 1 + length
+		var head := _make_spawn(enemy_type, wave, spawn_at, wave_id, group_total, target_specs[0] if target_specs.size() > 0 else null, use_target_list)
+		head["group_id"] = group_id
+		head["group_role"] = "head"
+		head["group_slot"] = 0
+		head["group_spacing"] = spacing
+		head["group_length"] = length
+		enemys.append(head)
+		for i in range(length):
+			var body := _make_spawn(body_type, wave, spawn_at, wave_id, group_total, target_specs[0] if target_specs.size() > 0 else null, use_target_list)
+			body["type"] = body_type
+			body["path"] = String(body_def.get("path", "quiet"))
+			body["has_path_override"] = false
+			body["w"] = int(body_def.get("w", C.ENEMY_SIZE))
+			body["h"] = int(body_def.get("h", C.ENEMY_SIZE))
+			body["hp"] = int(body_def.get("hp", 1))
+			body["s"] = float(body_def.get("speed", C.ENEMY_SPEED))
+			body["group_id"] = group_id
+			body["group_role"] = "body"
+			body["group_slot"] = i + 1
+			body["group_spacing"] = spacing
+			body["group_length"] = length
+			enemys.append(body)
+		return enemys
 	for i in range(expanded_count):
-		var origin := _resolve_point_xy(wave.get("origin", [wave.get("x", null), wave.get("y", null)]), enemy_type)
-		var has_target := false
-		var target := Vector2.ZERO
-		if i < target_specs.size():
-			has_target = true
-			target = _resolve_point_xy(target_specs[i], enemy_type)
-		elif not use_target_list and wave.has("target"):
-			has_target = true
-			target = _resolve_point_xy(wave.get("target", [0, 0]), enemy_type)
-		enemys.append({
-			"spawnAt": spawn_at,
-			"type": enemy_type,
-			"path": path_override if path_override != "" else String(def.get("path", "")),
-			"has_path_override": path_override != "",
-			"h": int(def.get("h", C.ENEMY_SIZE)),
-			"w": int(def.get("w", C.ENEMY_SIZE)),
-			"x": origin.x,
-			"y": origin.y,
-			"origin": [origin.x, origin.y],
-			"target": [target.x, target.y] if has_target else [],
-			"has_target": has_target,
-			"s": float(def.get("speed", C.ENEMY_SPEED)),
-			"hp": int(def.get("hp", 1)),
-			"loops": loops,
-			"spawned": false,
-			"wave_id": wave_id,
-			"wave_count": expanded_count,
-			"powerup": powerup,
-		})
+		var spec = target_specs[i] if i < target_specs.size() else null
+		var e := _make_spawn(enemy_type, wave, spawn_at, wave_id, expanded_count, spec, use_target_list)
+		enemys.append(e)
 		spawn_at = spawn_at + gap
 	return enemys
 

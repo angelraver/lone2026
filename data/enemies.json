@@ -188,5 +188,29 @@
       "border_diamond",
       "border_clock"
     ]
+  },
+  "snake_head": {
+    "class": "boss",
+    "texture": "boss25.png",
+    "frames": 2,
+    "w": 80,
+    "h": 80,
+    "hp": 6,
+    "speed": 10,
+    "path": "lawnmower_sweep_down",
+    "rotation_mode": "movement",
+    "routine": [
+      "lawnmower_sweep_down"
+    ]
+  },
+  "snake_body": {
+    "class": "creep",
+    "texture": "enemy2.png",
+    "frames": 2,
+    "w": 40,
+    "h": 40,
+    "hp": 2,
+    "speed": 10,
+    "path": "quiet"
   }
 }

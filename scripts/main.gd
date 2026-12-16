@@ -91,6 +91,7 @@ var sf_title: SpriteFrames
 var enemy_tex_cache: Dictionary = {} # type -> {sprite_frames, w, h, hp, speed, shoot, path}
 var powerup_tex_cache: Dictionary = {} # type -> {sprite_frames, w, h}
 var wave_powerups: Dictionary = {} # wave_id -> {remaining:int, total:int, powerup:String, dropped:bool}
+var snake_groups: Dictionary = {} # group_id -> {trail:Array, head_dist:float, spacing:float, members:Array}
 
 func _ready() -> void:
 	randomize()
@@ -150,6 +151,7 @@ func _load_assets() -> void:
 			"shoot": d.get("shoot", ""),
 			"shoot_every": float(d.get("shoot_every", 1.0)),
 			"path": String(d.get("path", "")),
+			"rotation_mode": String(d.get("rotation_mode", "")),
 			"routines": routines_val if typeof(routines_val) == TYPE_ARRAY else [],
 		}
 
@@ -280,6 +282,7 @@ func _clear_world() -> void:
 	enemy_shoots.clear()
 	powerups.clear()
 	wave_powerups.clear()
+	snake_groups.clear()
 
 func _clear_nodes(node: Node) -> void:
 	for c in node.get_children():
@@ -328,7 +331,7 @@ func _show_title() -> void:
 	lbl_press_enter.visible = true
 	lbl_press_enter.text = "PRESS ENTER"
 	lbl_copyr.visible = true
-	lbl_copyr.text = "raver  games  2019"
+	lbl_copyr.text = "lone"
 	_hide_action_hud()
 	_hide_center_texts()
 
@@ -733,7 +736,116 @@ func _enemy_path(enemy_type: String, path_name: String, ctx: Dictionary) -> Arra
 		name = String(enemy_tex_cache[enemy_type].get("path", ""))
 	if name == "":
 		return []
-	return P.build_path(name, ctx)
+	var points: Array[Vector3] = P.build_path(name, ctx)
+	var def: Dictionary = enemy_tex_cache.get(enemy_type, {})
+	if String(def.get("rotation_mode", "")) == "movement":
+		points = P.apply_movement_rotations(points)
+	return points
+
+func _snake_group(group_id: String) -> Dictionary:
+	if not snake_groups.has(group_id):
+		snake_groups[group_id] = {
+			"trail": [], # Array[Vector4(x,y,r,d)]
+			"head_dist": 0.0,
+			"spacing": float(C.ENEMY_SIZE),
+			"members": [],
+		}
+	return snake_groups[group_id]
+
+func _register_snake_member(e: Dictionary) -> void:
+	var gid := String(e.get("group_id", ""))
+	if gid == "":
+		return
+	var g := _snake_group(gid)
+	g.spacing = maxf(1.0, float(e.get("group_spacing", g.get("spacing", C.ENEMY_SIZE))))
+	(g.members as Array).append(e)
+	if String(e.get("group_role", "")) == "head":
+		g["head_ref"] = e
+		var trail: Array = g.get("trail", [])
+		if trail.is_empty():
+			trail.append(Vector4(float(e.x) + float(e.w) / 2.0, float(e.y) + float(e.h) / 2.0, float(e.get("r", 0.0)), 0.0))
+			g.trail = trail
+
+func _prune_snake_group(g: Dictionary) -> void:
+	var alive: Array = []
+	for m in g.get("members", []):
+		var e: Dictionary = m
+		var node = e.get("node", null)
+		if is_instance_valid(node) and not (node as Node).is_queued_for_deletion() and not bool(e.get("dying", false)):
+			alive.append(e)
+	g.members = alive
+
+func _snake_trail_push(g: Dictionary, x: float, y: float, r: float) -> void:
+	var trail: Array = g.get("trail", [])
+	var d := float(g.get("head_dist", 0.0))
+	if trail.is_empty():
+		trail.append(Vector4(x, y, r, 0.0))
+	else:
+		var last: Vector4 = trail[trail.size() - 1]
+		var prev := Vector2(last.x, last.y)
+		var cur := Vector2(x, y)
+		var seg := prev.distance_to(cur)
+		if seg < 0.001:
+			trail[trail.size() - 1] = Vector4(x, y, r, last.w)
+			g.trail = trail
+			return
+		d += seg
+		g.head_dist = d
+		trail.append(Vector4(x, y, r, d))
+	# prune trail to what bodies need
+	var spacing := float(g.get("spacing", C.ENEMY_SIZE))
+	var max_slot := 0
+	for m in g.get("members", []):
+		max_slot = maxi(max_slot, int((m as Dictionary).get("group_slot", 0)))
+	var min_d: float = maxf(0.0, float(g.get("head_dist", 0.0)) - spacing * float(max_slot + 4))
+	while trail.size() > 2 and float((trail[1] as Vector4).w) < min_d:
+		trail.remove_at(0)
+	g.trail = trail
+
+func _snake_sample_trail(g: Dictionary, dist: float) -> Vector3:
+	var trail: Array = g.get("trail", [])
+	if trail.is_empty():
+		return Vector3.ZERO
+	if dist <= float((trail[0] as Vector4).w):
+		var p0: Vector4 = trail[0]
+		return Vector3(p0.x, p0.y, p0.z)
+	for i in range(trail.size() - 1):
+		var a: Vector4 = trail[i]
+		var b: Vector4 = trail[i + 1]
+		if dist <= float(b.w):
+			var span := maxf(0.001, float(b.w) - float(a.w))
+			var t := clampf((dist - float(a.w)) / span, 0.0, 1.0)
+			var x := lerpf(a.x, b.x, t)
+			var y := lerpf(a.y, b.y, t)
+			var r := a.z
+			if not is_nan(a.z) and not is_nan(b.z):
+				r = rad_to_deg(lerp_angle(deg_to_rad(a.z), deg_to_rad(b.z), t))
+			return Vector3(x, y, r)
+	var p: Vector4 = trail[trail.size() - 1]
+	return Vector3(p.x, p.y, p.z)
+
+func _kill_snake_group(group_id: String) -> void:
+	if group_id == "" or not snake_groups.has(group_id):
+		return
+	var g: Dictionary = snake_groups[group_id]
+	var members: Array = (g.get("members", []) as Array).duplicate()
+	snake_groups.erase(group_id)
+	for m in members:
+		var e: Dictionary = m
+		if bool(e.get("dying", false)):
+			continue
+		var node = e.get("node", null)
+		if not is_instance_valid(node):
+			continue
+		_start_boss_death(e)
+
+func _remove_snake_group(group_id: String, destroyed: bool = false) -> void:
+	if group_id == "" or not snake_groups.has(group_id):
+		return
+	snake_groups.erase(group_id)
+	for i in range(enemys.size() - 1, -1, -1):
+		if String(enemys[i].get("group_id", "")) == group_id:
+			_free_enemy(i, destroyed)
 
 func _register_wave_enemy(wave_id: int, wave_count: int, powerup_type: String) -> void:
 	if not wave_powerups.has(wave_id):
@@ -813,11 +925,15 @@ func _load_level_enemys() -> void:
 			var path_name := forced_path if forced_path != "" else entry_path_name
 			path_points = _enemy_path(etype, path_name, ctx)
 		var node := _make_animated(def.sprite_frames, spawn_pos, 20, Vector2(float(enemy.w), float(enemy.h)))
+		var initial_r := 0.0
+		if String(enemy.get("group_role", "")) == "head" and path_points.size() > 0 and not is_nan(path_points[0].z):
+			initial_r = path_points[0].z
+		node.rotation_degrees = initial_r
 		enemies_node.add_child(node)
 		var wid := int(enemy.get("wave_id", 0))
 		if wid > 0 and String(enemy.get("powerup", "")) != "":
 			_register_wave_enemy(wid, int(enemy.get("wave_count", 0)), String(enemy.get("powerup", "")))
-		enemys.append({
+		var edict := {
 			"type": etype,
 			"class": enemy_class,
 			"routine_mode": has_routine_mode,
@@ -827,7 +943,7 @@ func _load_level_enemys() -> void:
 			"y": spawn_pos.y,
 			"w": float(enemy.w),
 			"h": float(enemy.h),
-			"r": 0.0,
+			"r": initial_r,
 			"path": path_points,
 			"path_f": 0.0,
 			"hit": false,
@@ -847,8 +963,29 @@ func _load_level_enemys() -> void:
 			"tint_active": false,
 			"tint_speed": 0.0,
 			"node": node,
-		})
+			"group_id": String(enemy.get("group_id", "")),
+			"group_role": String(enemy.get("group_role", "")),
+			"group_slot": int(enemy.get("group_slot", 0)),
+			"group_spacing": float(enemy.get("group_spacing", C.ENEMY_SIZE)),
+			"group_follow_dist": float(enemy.get("group_slot", 0)) * float(enemy.get("group_spacing", C.ENEMY_SIZE)),
+		}
+		enemys.append(edict)
+		_register_snake_member(edict)
 		enemy.spawned = true
+
+func _compact_snake_after_body_death(group_id: String, removed_slot: int) -> void:
+	if group_id == "" or not snake_groups.has(group_id):
+		return
+	var g: Dictionary = snake_groups[group_id]
+	_prune_snake_group(g)
+	for m in g.get("members", []):
+		var e: Dictionary = m
+		if String(e.get("group_role", "")) != "body":
+			continue
+		var slot := int(e.get("group_slot", 0))
+		if slot > removed_slot:
+			e.group_slot = slot - 1
+	# keep group_follow_dist as-is for smooth catch-up; update loop eases it down
 
 func _draw_enemys() -> void:
 	_load_level_enemys()
@@ -867,6 +1004,17 @@ func _draw_enemys() -> void:
 				e.tint_active = true
 				e.tint_speed = HT.pulse_speed(hits_now, hp_now)
 			if hits_now >= hp_now:
+				var gid := String(e.get("group_id", ""))
+				if gid != "" and String(e.get("group_role", "")) == "head":
+					_kill_snake_group(gid)
+					continue
+				if gid != "" and String(e.get("group_role", "")) == "body":
+					var slot := int(e.get("group_slot", 0))
+					_spawn_explosion(Vector2(float(e.x), float(e.y)), Vector2(float(e.w), float(e.h)))
+					snd_explosion2.play()
+					_free_enemy(i, true)
+					_compact_snake_after_body_death(gid, slot)
+					continue
 				if String(e.get("class", "creep")) == "boss":
 					_start_boss_death(e)
 				else:
@@ -901,6 +1049,10 @@ func _update_enemies(delta: float) -> void:
 			e.tint_t = float(e.get("tint_t", 0.0)) + delta
 			var speed := float(e.get("tint_speed", HT.PULSE_SPEED))
 			HT.tick(e.node, float(e.tint_t), speed)
+		var gid := String(e.get("group_id", ""))
+		if gid != "" and String(e.get("group_role", "")) == "body":
+			_update_snake_body(i, e, delta)
+			continue
 		if bool(e.get("routine_mode", false)):
 			_update_boss_enemy(i, e, step)
 			continue
@@ -934,6 +1086,8 @@ func _update_enemies(delta: float) -> void:
 		var r = pos.z
 		node.rotation_degrees = 0.0 if (typeof(r) == TYPE_FLOAT and is_nan(r)) else float(r)
 		node.visible = true
+		if gid != "" and String(e.get("group_role", "")) == "head":
+			_record_snake_head(e)
 
 func _boss_ctx(e: Dictionary) -> Dictionary:
 	return {
@@ -945,6 +1099,8 @@ func _boss_ctx(e: Dictionary) -> Dictionary:
 		"type": String(e.get("type", "")),
 		"target": e.get("target", []),
 		"has_target": bool(e.get("has_target", false)),
+		"step_down": float(e.get("group_spacing", e.get("h", C.ENEMY_SIZE))),
+		"dir": int(e.get("group_dir", 1)),
 	}
 
 func _start_boss_routine(e: Dictionary, idx: int) -> void:
@@ -958,7 +1114,7 @@ func _start_boss_routine(e: Dictionary, idx: int) -> void:
 	for attempt in range(n):
 		var i: int = (idx + attempt) % n
 		var name := String(routines[i])
-		var path_points: Array[Vector3] = P.build_path(name, _boss_ctx(e))
+		var path_points: Array[Vector3] = _enemy_path(String(e.get("type", "")), name, _boss_ctx(e))
 		if path_points.size() >= 2:
 			e.routine_idx = i
 			e.boss_phase = "routine"
@@ -969,11 +1125,47 @@ func _start_boss_routine(e: Dictionary, idx: int) -> void:
 	e.path = []
 	e.path_f = 0.0
 
+func _record_snake_head(e: Dictionary) -> void:
+	var gid := String(e.get("group_id", ""))
+	if gid == "":
+		return
+	var g := _snake_group(gid)
+	_snake_trail_push(g, float(e.x) + float(e.w) / 2.0, float(e.y) + float(e.h) / 2.0, float(e.get("r", 0.0)))
+
+func _update_snake_body(index: int, e: Dictionary, delta: float) -> void:
+	var gid := String(e.get("group_id", ""))
+	if gid == "" or not snake_groups.has(gid):
+		return
+	var g: Dictionary = snake_groups[gid]
+	var trail: Array = g.get("trail", [])
+	if trail.is_empty():
+		return
+	var spacing := maxf(1.0, float(g.get("spacing", C.ENEMY_SIZE)))
+	var desired := spacing * float(e.get("group_slot", 0))
+	var follow := float(e.get("group_follow_dist", desired))
+	# smooth catch-up when a body segment is removed
+	follow = lerpf(follow, desired, minf(1.0, delta * 6.0))
+	e.group_follow_dist = follow
+	var target_dist := maxf(0.0, float(g.get("head_dist", 0.0)) - follow)
+	var pos := _snake_sample_trail(g, target_dist)
+	e.x = pos.x - float(e.w) / 2.0
+	e.y = pos.y - float(e.h) / 2.0
+	e.r = pos.z
+	var node: AnimatedSprite2D = e.node
+	node.position = Vector2(pos.x, pos.y)
+	var r = pos.z
+	node.rotation_degrees = 0.0 if (typeof(r) == TYPE_FLOAT and is_nan(r)) else float(r)
+	node.visible = true
+
 func _update_boss_enemy(index: int, e: Dictionary, step: float) -> void:
 	var node: AnimatedSprite2D = e.node
+	var gid := String(e.get("group_id", ""))
 	var path: Array = e.path
 	if path.size() < 2:
 		# no entry path / bad path: jump to routines or idle
+		if gid != "" and String(e.get("group_role", "")) == "head" and String(e.get("boss_phase", "")) == "entry":
+			_remove_snake_group(gid, false)
+			return
 		if String(e.get("boss_phase", "")) == "entry":
 			_start_boss_routine(e, 0)
 		elif String(e.get("boss_phase", "")) == "routine":
@@ -994,7 +1186,11 @@ func _update_boss_enemy(index: int, e: Dictionary, step: float) -> void:
 		var er = end_pos.z
 		node.rotation_degrees = 0.0 if (typeof(er) == TYPE_FLOAT and is_nan(er)) else float(er)
 		node.visible = true
+		_record_snake_head(e)
 		var phase := String(e.get("boss_phase", "entry"))
+		if phase == "entry" and String(e.get("group_role", "")) == "head":
+			_remove_snake_group(gid, false)
+			return
 		if phase == "entry":
 			_start_boss_routine(e, 0)
 		elif phase == "routine":
@@ -1011,6 +1207,7 @@ func _update_boss_enemy(index: int, e: Dictionary, step: float) -> void:
 	var r = pos.z
 	node.rotation_degrees = 0.0 if (typeof(r) == TYPE_FLOAT and is_nan(r)) else float(r)
 	node.visible = true
+	_record_snake_head(e)
 
 func _path_is_stationary(path: Array) -> bool:
 	if path.size() < 2:

@@ -4,12 +4,40 @@
     "waves": [
       {
         "at": 3,
+        "type": "snake_head",
+        "origin": [-40, 80],
+        "formation": {
+          "kind": "snake",
+          "body_type": "snake_body",
+          "length": 6,
+          "spacing": 40
+        }
+      }
+    ]
+  },
+  "22": {
+    "time": 70,
+    "waves": [
+      {
+        "at": 3,
         "type": "enemy24",
         "origin": ["mid", -100],
         "lines": [
-          { "from": [150, 150], "to": [550, 150], "count": 8 },
-          { "from": [100, 200], "to": [600, 200], "count": 10 },
-          { "from": [150, 250], "to": [550, 250], "count": 8 }
+          {
+            "from": [150, 150],
+            "to": [550, 150],
+            "count": 8
+          },
+          {
+            "from": [100, 200],
+            "to": [600, 200],
+            "count": 10
+          },
+          {
+            "from": [150, 250],
+            "to": [550, 250],
+            "count": 8
+          }
         ]
       }
     ]

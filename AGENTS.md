@@ -174,9 +174,12 @@ plus optional `shoot`, `shoot_every`, `anim_fps`, and boss `routine`/`routines`.
   from its current position.
 - `shoot`: omitted/empty = no fire. String = shoot path name. Array of strings = sequence (cycled).
 - `shoot_every`: seconds between shots (float, default `1.0`, min `0.05`).
+- `rotation_mode`: optional. `"movement"` converts path direction into sprite rotation via `P.apply_movement_rotations`: right = -90°, down = 0°, left = +90°, up = 180°. Only `snake_head` uses it.
 
-Registered types are defined in `data/enemies.json`; the current boss is `boss1`
-(80x80, 2 frames, hp 10, shoots `shoot_path_double_down`).
+Registered types are defined in `data/enemies.json`; bosses use the same schema.
+Current bosses: `boss1` (80x80, hp 10, shoots `shoot_path_double_down`) and
+`snake_head` (80x80, hp 6, path `lawnmower_sweep_down`, rotation on movement).
+`snake_body` is its 40x40 creep segment.
 
 ### Add a new enemy
 
@@ -198,6 +201,31 @@ Registered types are defined in `data/enemies.json`; the current boss is `boss1`
 3. Reference `"enemyNew"` from a wave in `data/levels.json` (see below).
 
 No editor resource work is needed; `SpriteFrames` are built at runtime from the strip.
+
+### Snake formation
+
+A wave can spawn a head plus a trailing body using `formation`:
+
+```json
+{
+  "at": 3,
+  "type": "snake_head",
+  "origin": [-40, 80],
+  "formation": {
+    "kind": "snake",
+    "body_type": "snake_body",
+    "length": 6,
+    "spacing": 40
+  }
+}
+```
+
+Level 1 uses this setup. The head follows `lawnmower_sweep_down` (entry path,
+sampled at ~speed spacing): horizontal run to a border, down by `spacing`,
+reverse, repeat until below the playfield, then the whole group is removed.
+Bodies follow the recorded head trail at `slot * spacing`; destroying a body
+compacts later slots and eases their follow distance to the new slot. Destroying
+the head starts the boss death sequence for every remaining segment.
 
 ## Sprite / animation system
 
@@ -253,9 +281,12 @@ Each wave:
 `paths.gd` returns `Array[Vector3]` where `Vector3(x, y, r_degrees)`;
 `r = NAN` means "no rotation". `P.build_path(name, ctx)` looks the name up in
 `path_registry()`. `ctx = {x, y, w, h, s, type}` (`s` = enemy speed).
+`P.apply_movement_rotations(points, down_rotation)` is opt-in post-processing;
+paths and enemies keep their existing rotations unless they request it.
 
 Registry names: `right_curve_down_left`, `left_curve_up_right`, `quiet`, `top_down`,
-`top_down_random`, `vertical_point`, `vertical_to_target`, `origin_to_target`, `go_back_mid`, `border_clock`,
+`top_down_random`, `vertical_point`, `vertical_to_target`, `origin_to_target`,
+`lawnmower_sweep_down`, `go_back_mid`, `border_clock`,
 `border_counter_clock`, `border_diamond`, `border_counter_diamond`,
 `zigzag_down_right`, `zigzag_down_left`, `up_down_right`, `up_down_left`,
 `up_down_right_short`, `up_down_left_short`, `angular_left`, `angular_right`,
@@ -276,6 +307,8 @@ screen border with an equal, opposite angle, then continue to the bottom
 `vertical_point` moves vertically from the spawn `y` to `PLAY_H / 5.0`.
 `vertical_to_target` keeps `target.x` and moves from the spawn `y` to `target.y`.
 `origin_to_target` moves in a straight line from `origin` to `target`.
+`lawnmower_sweep_down` runs horizontally to a border, drops by `step_down`
+(the snake `spacing`), reverses, and repeats until below the playfield.
 `go_back_mid` treats spawn `x` as the center and sweeps right/center/left/center.
 `border_clock` / `border_counter_clock` traverse the rectangular playfield border
 in opposite directions. `border_diamond` / `border_counter_diamond` are their

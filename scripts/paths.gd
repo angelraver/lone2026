@@ -209,6 +209,69 @@ static func path_origin_to_target(ctx: Dictionary) -> Array[Vector3]:
 		positions.append(Vector3(p.x, p.y, NAN))
 	return positions
 
+static func apply_movement_rotations(points: Array[Vector3], down_rotation: float = 0.0) -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	var size := points.size()
+	var last_rotation := down_rotation
+	for i in range(size):
+		var p: Vector3 = points[i]
+		var from := p
+		var to: Vector3 = p
+		if i + 1 < size:
+			to = points[i + 1]
+		elif i > 0:
+			from = points[i - 1]
+		var delta := Vector2(to.x - from.x, to.y - from.y)
+		var r := last_rotation
+		if delta.length_squared() > 0.0001:
+			if absf(delta.x) >= absf(delta.y):
+				r = down_rotation + (-90.0 if delta.x > 0.0 else 90.0)
+			else:
+				r = down_rotation + (0.0 if delta.y > 0.0 else 180.0)
+		elif is_nan(p.z):
+			r = last_rotation
+		else:
+			r = p.z
+		last_rotation = r
+		out.append(Vector3(p.x, p.y, r))
+	return out
+
+static func path_lawnmower_sweep_down(ctx: Dictionary) -> Array[Vector3]:
+	var positions: Array[Vector3] = []
+	var x := float(ctx.get("x", 0.0))
+	var y := float(ctx.get("y", 0.0))
+	var w := float(ctx.get("w", C.ENEMY_SIZE))
+	var h := float(ctx.get("h", C.ENEMY_SIZE))
+	var speed := maxf(1.0, float(ctx.get("s", C.ENEMY_SPEED)))
+	var step_down := maxf(1.0, float(ctx.get("step_down", h)))
+	var left := 0.0
+	var right := C.PLAY_W - w
+	var dir := int(ctx.get("dir", 1 if x <= C.PLAY_W / 2.0 else -1))
+	if dir == 0:
+		dir = 1
+	positions.append(Vector3(x, y, NAN))
+	var guard := 0
+	while y < C.PLAY_H + h and guard < 256:
+		guard += 1
+		var target_x := right if dir > 0 else left
+		var dx := target_x - x
+		if absf(dx) > 0.001:
+			var steps_x := maxi(1, int(ceil(absf(dx) / speed)))
+			for i in range(1, steps_x + 1):
+				var nx := x + signf(dx) * minf(absf(dx), speed * float(i))
+				positions.append(Vector3(nx, y, NAN))
+			x = target_x
+		var dy := minf(step_down, (C.PLAY_H + h) - y)
+		if dy <= 0.001:
+			break
+		var steps_y := maxi(1, int(ceil(absf(dy) / speed)))
+		for i in range(1, steps_y + 1):
+			var ny := y + minf(dy, speed * float(i))
+			positions.append(Vector3(x, ny, NAN))
+		y += dy
+		dir = -dir
+	return positions
+
 static func path_vertical_to_target(ctx: Dictionary) -> Array[Vector3]:
 	var origin := Vector2(float(ctx.get("x", 0.0)), float(ctx.get("y", 0.0)))
 	var target := _path_target(ctx)
@@ -647,6 +710,7 @@ static func path_registry() -> Dictionary:
 		"vertical_point": path_vertical_point,
 		"vertical_to_target": path_vertical_to_target,
 		"origin_to_target": path_origin_to_target,
+		"lawnmower_sweep_down": path_lawnmower_sweep_down,
 		"go_back_mid": path_go_back_mid,
 		"border_clock": path_border_clock,
 		"border_counter_clock": path_border_counter_clock,
