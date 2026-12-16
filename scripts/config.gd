@@ -1,9 +1,8 @@
 extends RefCounted
 class_name GameConfig
 
-# Base unit = hero size. All gameplay sizes/geometry should be expressed in UNITs.
+# Base unit = hero size. Gameplay sizes/geometry are expressed in pixels from this.
 const UNIT := 40.0
-const BLOCK_UNITY := UNIT / 4.0
 
 # Playfield (game world) is a centered vertical field inside the view.
 const PLAY_W := 720.0
@@ -13,26 +12,29 @@ const VIEW_H := 720.0
 const PLAY_X := (VIEW_W - PLAY_W) / 2.0
 const PLAY_Y := 0.0
 
-# Aliases for playfield space.
-const GAME_WIDTH := PLAY_W
-const GAME_HEIGHT := PLAY_H
-
-const SPEED_BACKGROUND_1 := 3
 const SHOOT_SPEED := 20
 const ENEMY_SHOOT_SPEED := 10
 const GAME_SPEED := 0.045
-const JUMP_HEIGHT := BLOCK_UNITY * 3
 const ENEMY_SPEED := 6
 const ENEMY_SIZE := UNIT
 const PLAYER_SPEED := 5
 const HERO_W := UNIT
 const HERO_H := UNIT
 
+# HUD / layout
+const HUD_MARGIN := 10.0
+const HUD_LINE_H := 30.0
+
 # Star background (pixels per second, independent of the logic tick)
 const STAR_SPEED_SLOW := 45.0
 const STAR_SPEED_FAST := 110.0
 const STAR_LINE_SPACING := 100.0
 const STAR_MAX_OFFSET := 80.0
+const STAR_CELL_W := 10.0
+const STAR_DEPTH_STEP := 10.0
+
+# Shots
+const SHOT_SIZE := 10.0
 
 # Motion speeds in pixels per second (derived from logic-tick tuning values)
 const PLAYER_SPEED_PX := PLAYER_SPEED / GAME_SPEED
@@ -58,16 +60,16 @@ static func rects_collide(a_pos: Vector2, a_size: Vector2, b_pos: Vector2, b_siz
 		and a_pos.y < b_pos.y + b_size.y
 
 static func top_limit(pos: Vector2) -> bool:
-	return pos.y < BLOCK_UNITY
+	return pos.y < HUD_MARGIN
 
 static func right_limit(pos: Vector2, size: Vector2) -> bool:
-	return pos.x + size.x + BLOCK_UNITY >= PLAY_W
+	return pos.x + size.x + HUD_MARGIN >= PLAY_W
 
 static func bottom_limit(pos: Vector2, size: Vector2) -> bool:
-	return pos.y + size.y >= PLAY_H - BLOCK_UNITY
+	return pos.y + size.y >= PLAY_H - HUD_MARGIN
 
 static func left_limit(pos: Vector2) -> bool:
-	return pos.x - BLOCK_UNITY <= 0
+	return pos.x - HUD_MARGIN <= 0
 
 static func randi_limit(limit: int) -> int:
 	return randi() % limit

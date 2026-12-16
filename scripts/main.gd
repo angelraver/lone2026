@@ -6,10 +6,12 @@ const L = preload("res://scripts/levels.gd")
 const E = preload("res://scripts/enemy_defs.gd")
 const PW = preload("res://scripts/powerup_defs.gd")
 const HT = preload("res://scripts/hit_tint.gd")
+const MAP = preload("res://scripts/map_defs.gd")
 
 @onready var playfield_node: Node2D = $Background/Playfield
 @onready var stars_node: Node2D = $Background/Playfield/Stars
 @onready var jupiter: Sprite2D = $Background/Playfield/Jupiter
+@onready var terrain: Sprite2D = $Background/Playfield/Terrain
 @onready var hero: AnimatedSprite2D = $World/Hero
 @onready var enemies_node: Node2D = $World/Enemies
 @onready var powerups_node: Node2D = $World/Powerups
@@ -92,6 +94,8 @@ var enemy_tex_cache: Dictionary = {} # type -> {sprite_frames, w, h, hp, speed, 
 var powerup_tex_cache: Dictionary = {} # type -> {sprite_frames, w, h}
 var wave_powerups: Dictionary = {} # wave_id -> {remaining:int, total:int, powerup:String, dropped:bool}
 var snake_groups: Dictionary = {} # group_id -> {trail:Array, head_dist:float, spacing:float, members:Array}
+var terrain_speed_px := 0.0
+var terrain_active := false
 
 func _ready() -> void:
 	randomize()
@@ -113,6 +117,7 @@ func _process(delta: float) -> void:
 		_update_stars(delta)
 	if screen_name == "action":
 		_update_planet(delta)
+		_update_terrain(delta)
 		_update_enemy_shots(delta)
 		_update_enemies(delta)
 		_update_powerups(delta)
@@ -210,13 +215,13 @@ func _setup_visuals() -> void:
 	_style_label(lbl_copyr, 15)
 
 	lbl_kills.text = "KILLS"
-	lbl_kills.position = Vector2(C.PLAY_X + (C.PLAY_W / 2.0) - 50, C.BLOCK_UNITY)
+	lbl_kills.position = Vector2(C.PLAY_X + (C.PLAY_W / 2.0) - 50, C.HUD_MARGIN)
 	lbl_kills.size = Vector2(100, 24)
-	lbl_kill_count.position = Vector2(C.PLAY_X + (C.PLAY_W / 2.0) - 50, C.BLOCK_UNITY * 3)
+	lbl_kill_count.position = Vector2(C.PLAY_X + (C.PLAY_W / 2.0) - 50, C.HUD_MARGIN + C.HUD_LINE_H)
 	lbl_kill_count.size = Vector2(100, 24)
-	lbl_level.position = Vector2(C.PLAY_X + (C.PLAY_W / 10.0) - 50, C.BLOCK_UNITY)
+	lbl_level.position = Vector2(C.PLAY_X + (C.PLAY_W / 10.0) - 50, C.HUD_MARGIN)
 	lbl_level.size = Vector2(120, 24)
-	lbl_lives.position = Vector2(C.PLAY_X + C.PLAY_W - 110, C.BLOCK_UNITY)
+	lbl_lives.position = Vector2(C.PLAY_X + C.PLAY_W - 110, C.HUD_MARGIN)
 	lbl_lives.size = Vector2(100, 24)
 
 	lbl_center_top.position = Vector2(C.PLAY_X, C.PLAY_H / 2.0 - 150)
@@ -283,6 +288,7 @@ func _clear_world() -> void:
 	powerups.clear()
 	wave_powerups.clear()
 	snake_groups.clear()
+	_clear_terrain()
 
 func _clear_nodes(node: Node) -> void:
 	for c in node.get_children():
@@ -312,7 +318,7 @@ func _new_game() -> void:
 	_clear_world()
 	level = L.level_config(current_level)
 	spawn_index = L.build_spawn_index(level)
-	hero.position = Vector2(C.PLAY_W / 2.0 - C.BLOCK_UNITY / 2.0, C.PLAY_H - C.PLAY_H / 5.0)
+	hero.position = Vector2(C.PLAY_W / 2.0 - C.HERO_W / 2.0, C.PLAY_H - C.PLAY_H / 5.0)
 	hero.rotation_degrees = 0
 	hero.scale = Vector2.ONE
 	hero.visible = true
@@ -320,6 +326,7 @@ func _new_game() -> void:
 	hero.play(&"move")
 	jupiter.position = Vector2(C.PLAY_W / 3.0, -C.PLAY_H)
 	jupiter.visible = true
+	_setup_terrain()
 
 func _show_title() -> void:
 	screen_name = "title"
@@ -576,15 +583,15 @@ func _spawn_player_shot(spawn_pos: Vector2) -> void:
 	shoots.append({
 		"x": spawn_pos.x,
 		"y": spawn_pos.y,
-		"w": float(C.BLOCK_UNITY),
-		"h": float(C.BLOCK_UNITY),
+		"w": C.SHOT_SIZE,
+		"h": C.SHOT_SIZE,
 		"hit": false,
 		"node": node,
 	})
 
 func _draw_shoots() -> void:
 	if shoot_pressed and hero.visible and not game_over:
-		var shot_w := float(C.BLOCK_UNITY)
+		var shot_w := C.SHOT_SIZE
 		var base_x := hero.position.x + hero_size.x / 3.0
 		var y := hero.position.y
 		var shot_count := 1 + maxi(0, hero_power)
@@ -705,7 +712,7 @@ func _place_stars() -> void:
 			if ch == " ":
 				continue
 			var star: Sprite2D = star_pool[idx]
-			star.position = Vector2(i * C.BLOCK_UNITY, float(line.y) - (int(ch) * 10))
+			star.position = Vector2(i * C.STAR_CELL_W, float(line.y) - (int(ch) * C.STAR_DEPTH_STEP))
 			star.visible = true
 			idx += 1
 	# hide unused pool items
@@ -714,7 +721,7 @@ func _place_stars() -> void:
 
 func _new_star_line() -> Dictionary:
 	var blocks := ""
-	for i in range(int(C.PLAY_W / float(C.BLOCK_UNITY))):
+	for i in range(int(C.PLAY_W / C.STAR_CELL_W)):
 		var block := " "
 		if C.randi_limit(10) == 1:
 			block = str(C.randi_limit(8) + 1)
@@ -724,6 +731,33 @@ func _new_star_line() -> Dictionary:
 func _update_planet(delta: float) -> void:
 	jupiter.visible = true
 	jupiter.position.y += C.JUPITER_SPEED_PX * delta
+
+func _clear_terrain() -> void:
+	terrain.texture = null
+	terrain.position = Vector2.ZERO
+	terrain.visible = false
+	terrain_speed_px = 0.0
+	terrain_active = false
+
+func _setup_terrain() -> void:
+	_clear_terrain()
+	var map_data := MAP.build_texture(str(current_level))
+	if map_data.is_empty():
+		return
+	var tex: Texture2D = map_data.get("texture", null)
+	if tex == null:
+		return
+	terrain.texture = tex
+	terrain_speed_px = float(map_data.get("speed_px", 80.0))
+	var map_h := float((map_data.get("size", Vector2.ZERO) as Vector2).y)
+	terrain.position = Vector2(0.0, -map_h + C.PLAY_H)
+	terrain.visible = true
+	terrain_active = true
+
+func _update_terrain(delta: float) -> void:
+	if not terrain_active or not terrain.visible:
+		return
+	terrain.position.y += terrain_speed_px * delta
 
 # -------------------------
 # Enemies
@@ -1279,8 +1313,8 @@ func _spawn_enemy_shoot(enemy: Dictionary, shoot_path: String = "shoot_path_to_h
 		enemy_shoots.append({
 			"x": o.x,
 			"y": o.y,
-			"w": float(C.BLOCK_UNITY),
-			"h": float(C.BLOCK_UNITY),
+			"w": C.SHOT_SIZE,
+			"h": C.SHOT_SIZE,
 			"dir": dir,
 			"hit": false,
 			"node": node,
