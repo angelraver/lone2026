@@ -1,0 +1,19 @@
+[remap]
+
+importer="oggvorbisstr"
+type="AudioStreamOggVorbis"
+uid="uid://cclfl7m6bn6c8"
+path="res://.godot/imported/The Final Override2.ogg-9391160caf083fa1c3ac58b0fb966ebe.oggvorbisstr"
+
+[deps]
+
+source_file="res://assets/sounds/themes/The Final Override2.ogg"
+dest_files=["res://.godot/imported/The Final Override2.ogg-9391160caf083fa1c3ac58b0fb966ebe.oggvorbisstr"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

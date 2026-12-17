@@ -1,10 +1,6 @@
-[gd_scene format=3 uid="uid://dbnido5wj346g"]
+﻿[gd_scene format=3 uid="uid://dbnido5wj346g"]
 
 [ext_resource type="Script" uid="uid://bu4h475s255uj" path="res://scripts/main.gd" id="1"]
-[ext_resource type="AudioStream" uid="uid://dg2kq8skguhak" path="res://assets/sounds/start.mp3" id="2"]
-[ext_resource type="AudioStream" uid="uid://dvw1tu7pf4b0p" path="res://assets/sounds/shoot1.mp3" id="3"]
-[ext_resource type="AudioStream" uid="uid://b6gs7wants7gc" path="res://assets/sounds/explosion1.mp3" id="4"]
-[ext_resource type="AudioStream" uid="uid://ccog8se3eln33" path="res://assets/sounds/explosion2.mp3" id="5"]
 [ext_resource type="Texture2D" uid="uid://cv6vqwcctxqj4" path="res://assets/images/jupiter.png" id="6"]
 
 [node name="Main" type="Node2D" unique_id=2055792451]
@@ -104,19 +100,40 @@ offset_bottom = 30.0
 offset_right = 720.0
 offset_bottom = 20.0
 
-[node name="Audio" type="Node" parent="." unique_id=826490328]
+[node name="OptionsButton" type="Button" parent="HUD" unique_id=755404818]
+offset_left = 560.0
+offset_top = 430.0
+offset_right = 720.0
+offset_bottom = 462.0
+text = "OPTIONS"
 
-[node name="Start" type="AudioStreamPlayer" parent="Audio" unique_id=911715569]
-stream = ExtResource("2")
+[node name="OptionsPanel" type="Panel" parent="HUD" unique_id=755404819]
+visible = false
+offset_left = 490.0
+offset_top = 220.0
+offset_right = 790.0
+offset_bottom = 420.0
 
-[node name="Shoot1" type="AudioStreamPlayer" parent="Audio" unique_id=1126071250]
-stream = ExtResource("3")
+[node name="VBox" type="VBoxContainer" parent="HUD/OptionsPanel" unique_id=755404820]
+layout_mode = 0
+offset_left = 20.0
+offset_top = 20.0
+offset_right = 280.0
+offset_bottom = 180.0
+theme_override_constants/separation = 12
 
-[node name="Explosion1" type="AudioStreamPlayer" parent="Audio" unique_id=125489953]
-stream = ExtResource("4")
+[node name="Title" type="Label" parent="HUD/OptionsPanel/VBox" unique_id=755404821]
+text = "OPTIONS"
+horizontal_alignment = 1
 
-[node name="Explosion2" type="AudioStreamPlayer" parent="Audio" unique_id=366529808]
-stream = ExtResource("5")
+[node name="MusicButton" type="Button" parent="HUD/OptionsPanel/VBox" unique_id=755404822]
+text = "MUSIC: ON"
+
+[node name="FxButton" type="Button" parent="HUD/OptionsPanel/VBox" unique_id=755404823]
+text = "FX: ON"
+
+[node name="BackButton" type="Button" parent="HUD/OptionsPanel/VBox" unique_id=755404824]
+text = "BACK"
 
 [node name="TickTimer" type="Timer" parent="." unique_id=1116098320]
 wait_time = 0.045

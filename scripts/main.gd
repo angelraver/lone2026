@@ -27,11 +27,11 @@ const HT = preload("res://scripts/hit_tint.gd")
 @onready var lbl_press_enter: Label = $HUD/PressEnter
 @onready var lbl_copyr: Label = $HUD/Copyr
 @onready var lbl_game_name: AnimatedSprite2D = $HUD/GameName
-
-@onready var snd_start: AudioStreamPlayer = $Audio/Start
-@onready var snd_shoot: AudioStreamPlayer = $Audio/Shoot1
-@onready var snd_explosion1: AudioStreamPlayer = $Audio/Explosion1
-@onready var snd_explosion2: AudioStreamPlayer = $Audio/Explosion2
+@onready var options_button: Button = $HUD/OptionsButton
+@onready var options_panel: Panel = $HUD/OptionsPanel
+@onready var music_button: Button = $HUD/OptionsPanel/VBox/MusicButton
+@onready var fx_button: Button = $HUD/OptionsPanel/VBox/FxButton
+@onready var back_button: Button = $HUD/OptionsPanel/VBox/BackButton
 
 @onready var tick_timer: Timer = $TickTimer
 @onready var time_timer: Timer = $TimeTimer
@@ -43,6 +43,7 @@ var screen_name: String = "title"
 var pause: bool = false
 var game_over: bool = false
 var set_new_game: bool = false
+var options_open: bool = false
 
 var current_level: int = 1
 var level: Dictionary = {}
@@ -98,6 +99,10 @@ func _ready() -> void:
 	_load_assets()
 	_setup_visuals()
 	_reset_stars()
+	options_button.pressed.connect(_on_options_button_pressed)
+	music_button.pressed.connect(_on_music_button_pressed)
+	fx_button.pressed.connect(_on_fx_button_pressed)
+	back_button.pressed.connect(_on_back_button_pressed)
 	_show_title()
 	tick_timer.wait_time = C.GAME_SPEED
 	tick_timer.timeout.connect(_on_tick)
@@ -312,6 +317,8 @@ func _new_game() -> void:
 	_clear_world()
 	level = L.level_config(current_level)
 	spawn_index = L.build_spawn_index(level)
+	if audio_manager:
+		audio_manager.play_level_music(String(level.get("music", "")))
 	hero.position = Vector2(C.PLAY_W / 2.0 - C.BLOCK_UNITY / 2.0, C.PLAY_H - C.PLAY_H / 5.0)
 	hero.rotation_degrees = 0
 	hero.scale = Vector2.ONE
@@ -332,8 +339,12 @@ func _show_title() -> void:
 	lbl_press_enter.text = "PRESS ENTER"
 	lbl_copyr.visible = true
 	lbl_copyr.text = "lone"
+	options_button.visible = true
+	_close_options()
 	_hide_action_hud()
 	_hide_center_texts()
+	if audio_manager:
+		audio_manager.stop_bgm()
 
 func _hide_action_hud() -> void:
 	lbl_level.visible = false
@@ -405,13 +416,16 @@ func _input(event: InputEvent) -> void:
 func _handle_enter() -> void:
 	match screen_name:
 		"title":
+			if options_open:
+				return
 			screen_name = "levelStart"
 			mark_time = global_time
 			set_new_game = true
 		"action":
 			pause = not pause
 			_set_anim_paused(pause)
-			snd_start.play()
+			if audio_manager:
+				audio_manager.play_start()
 			if pause:
 				tick_timer.stop()
 				time_timer.stop()
@@ -445,6 +459,8 @@ func _level_start_screen() -> void:
 	lbl_game_name.visible = false
 	lbl_press_enter.visible = false
 	lbl_copyr.visible = false
+	options_button.visible = false
+	options_panel.visible = false
 	_hide_action_hud()
 	lbl_center_top.visible = true
 	lbl_center_top.text = "LEVEL " + str(current_level)
@@ -522,6 +538,9 @@ func _game_over_screen() -> void:
 	lbl_center_bottom.visible = false
 	lbl_press_enter.visible = false
 	lbl_copyr.visible = false
+	options_button.visible = false
+	if audio_manager:
+		audio_manager.stop_bgm()
 
 # -------------------------
 # Hero / player shots
@@ -564,7 +583,8 @@ func _draw_hero() -> void:
 		if lives > 0:
 			lives -= 1
 			_spawn_explosion(hero.position, hero_size)
-			snd_explosion1.play()
+			if audio_manager:
+				audio_manager.play_explosion1()
 		hero_hit = false
 		hero.visible = false
 	else:
@@ -592,7 +612,8 @@ func _draw_shoots() -> void:
 		var start_x := base_x - shot_w * float(shot_count - 1)
 		for i in range(shot_count):
 			_spawn_player_shot(Vector2(start_x + shot_w * 2.0 * float(i), y))
-		snd_shoot.play()
+		if audio_manager:
+			audio_manager.play_shoot()
 		shoot_pressed = false
 		shoot_count += 1
 	elif shoot_pressed:
@@ -1011,7 +1032,8 @@ func _draw_enemys() -> void:
 				if gid != "" and String(e.get("group_role", "")) == "body":
 					var slot := int(e.get("group_slot", 0))
 					_spawn_explosion(Vector2(float(e.x), float(e.y)), Vector2(float(e.w), float(e.h)))
-					snd_explosion2.play()
+					if audio_manager:
+						audio_manager.play_explosion2()
 					_free_enemy(i, true)
 					_compact_snake_after_body_death(gid, slot)
 					continue
@@ -1019,12 +1041,14 @@ func _draw_enemys() -> void:
 					_start_boss_death(e)
 				else:
 					_spawn_explosion(Vector2(float(e.x), float(e.y)), Vector2(float(e.w), float(e.h)))
-					snd_explosion2.play()
+					if audio_manager:
+						audio_manager.play_explosion2()
 					_free_enemy(i, true)
 				continue
 			if String(e.get("class", "creep")) == "boss":
 				_spawn_explosion(Vector2(float(e.x), float(e.y)), Vector2(float(e.w), float(e.h)))
-				snd_explosion2.play()
+				if audio_manager:
+					audio_manager.play_explosion3()
 
 		var shoot_def = e.get("shoot", "")
 		var shoot_paths := _normalize_shoot_paths(shoot_def)
@@ -1337,7 +1361,8 @@ func _spawn_boss_death_boom(e: Dictionary) -> void:
 	var rx := float(e.x) + randf() * maxf(0.0, float(e.w) - size.x)
 	var ry := float(e.y) + randf() * maxf(0.0, float(e.h) - size.y)
 	_spawn_explosion(Vector2(rx, ry), size)
-	snd_explosion2.play()
+	if audio_manager:
+		audio_manager.play_explosion3()
 
 func _update_boss_death(index: int, e: Dictionary, delta: float) -> void:
 	var t := float(e.get("death_t", 0.0)) + delta
@@ -1461,3 +1486,40 @@ func _free_powerup(index: int) -> void:
 	if is_instance_valid(node):
 		node.queue_free()
 	powerups.remove_at(index)
+
+func _on_options_button_pressed() -> void:
+	if screen_name != "title":
+		return
+	options_open = not options_open
+	options_panel.visible = options_open
+	_refresh_options_ui()
+
+func _on_music_button_pressed() -> void:
+	if audio_manager:
+		audio_manager.set_music_enabled(not audio_manager.music_enabled)
+	_refresh_options_ui()
+
+func _on_fx_button_pressed() -> void:
+	if audio_manager:
+		audio_manager.set_sfx_enabled(not audio_manager.sfx_enabled)
+	_refresh_options_ui()
+
+func _on_back_button_pressed() -> void:
+	_close_options()
+
+func _close_options() -> void:
+	options_open = false
+	if options_panel:
+		options_panel.visible = false
+	_refresh_options_ui()
+
+func _refresh_options_ui() -> void:
+	var music_on := true
+	var sfx_on := true
+	if audio_manager:
+		music_on = audio_manager.music_enabled
+		sfx_on = audio_manager.sfx_enabled
+	if music_button:
+		music_button.text = "MUSIC: ON" if music_on else "MUSIC: OFF"
+	if fx_button:
+		fx_button.text = "FX: ON" if sfx_on else "FX: OFF"
