@@ -1,0 +1,19 @@
+[remap]
+
+importer="oggvorbisstr"
+type="AudioStreamOggVorbis"
+uid="uid://dm3yq0tcog7jj"
+path="res://.godot/imported/Biomechanical Override1.ogg-3252b9cb501ac963e7b32930ddba32ac.oggvorbisstr"
+
+[deps]
+
+source_file="res://assets/sounds/themes/Biomechanical Override1.ogg"
+dest_files=["res://.godot/imported/Biomechanical Override1.ogg-3252b9cb501ac963e7b32930ddba32ac.oggvorbisstr"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

@@ -220,12 +220,12 @@ static func level_config(n: int) -> Dictionary:
 		keys.sort()
 		src = levels.get(str(keys[0]), {})
 	if src.is_empty():
-		src = {"time": 70.0, "waves": []}
+		src = {"time": 70.0, "waves": [], "music": ""}
 	var enemys: Array = []
 	for w in src.get("waves", []):
 		if typeof(w) == TYPE_DICTIONARY:
 			enemys.append_array(_expand_wave(w))
-	return {"time": float(src.get("time", 70.0)), "enemys": enemys}
+	return {"time": float(src.get("time", 70.0)), "enemys": enemys, "music": String(src.get("music", ""))}
 
 # Pre-group spawns by time key for O(1) lookup per tick.
 # Key uses tenths-of-second integer to avoid float string drift.

@@ -1,0 +1,30 @@
+﻿[gd_scene format=3 uid="uid://d0loneaudio001"]
+
+[ext_resource type="Script" path="res://scripts/audio_manager.gd" id="1_script"]
+[ext_resource type="AudioStream" path="res://assets/sounds/fxs/start.mp3" id="2_start"]
+[ext_resource type="AudioStream" path="res://assets/sounds/fxs/shoot1.mp3" id="3_shoot1"]
+[ext_resource type="AudioStream" path="res://assets/sounds/fxs/shoot2.mp3" id="4_shoot2"]
+[ext_resource type="AudioStream" path="res://assets/sounds/fxs/explosion1.mp3" id="5_expl1"]
+[ext_resource type="AudioStream" path="res://assets/sounds/fxs/explosion2.mp3" id="6_expl2"]
+[ext_resource type="AudioStream" path="res://assets/sounds/fxs/explosion3.mp3" id="7_expl3"]
+
+[node name="AudioManager" type="Node"]
+script = ExtResource("1_script")
+
+[node name="Start" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("2_start")
+
+[node name="Shoot1" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("3_shoot1")
+
+[node name="Shoot2" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("4_shoot2")
+
+[node name="Explosion1" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("5_expl1")
+
+[node name="Explosion2" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("6_expl2")
+
+[node name="Explosion3" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("7_expl3")
