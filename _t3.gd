@@ -3,7 +3,7 @@ func _ready():
 	var scene = load("res://scenes/main.tscn").instantiate()
 	add_child(scene)
 	await get_tree().process_frame
-	scene._handle_enter(); scene._on_tick()
+	scene._on_tick()
 	scene.global_time = 3.0; scene.mark_time = 0.0; scene._on_tick()
 	# force game over
 	scene.lives = 0

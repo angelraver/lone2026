@@ -10,7 +10,7 @@ It is a new game built with idiomatic Godot nodes, prioritizing smooth, time-bas
 visuals and data-driven gameplay.
 
 - Engine: Godot 4.7.1 (features `4.7`, `Mobile`)
-- Main scene: `res://scenes/main.tscn`
+- Entry scenes: `res://scenes/title.tscn` (default) → `res://scenes/main.tscn` (gameplay)
 - Viewport: 1280 x 720 (16:9), stretch mode `canvas_items`, aspect `keep`. Playfield: 720x720 centered (unit = hero = 40px).
 - Window override 1280x720
 - Everything is drawn from code; there are almost no editor-authored resources.
@@ -29,12 +29,13 @@ GODOT="$HOME/Downloads/Godot.app/Contents/MacOS/Godot"
 "$GODOT" --headless --check-only --script res://scripts/main.gd --path .
 "$GODOT" --headless --check-only --script res://scripts/paths.gd --path .
 
-# Headless smoke test (loads main scene, drives ticks, quits)
+# Headless smoke test (loads gameplay scene, drives ticks, quits)
 "$GODOT" --headless --path . res://_t3.tscn
 ```
 
 `_t3.tscn` / `_t3.gd` is a throwaway smoke harness: instantiate `main.tscn`, call
-`_handle_enter()` / `_on_tick()` manually, print state, then `get_tree().quit()`.
+`_on_tick()` manually, print state, then `get_tree().quit()`. `main.gd` auto-starts
+level 1 via `start_level(INITIAL_LEVEL)` in `_ready()`.
 Temporary `_*_check.gd` harnesses are created for verification and deleted afterward.
 
 Do not commit unless explicitly asked.
@@ -46,13 +47,32 @@ Input actions are defined in `project.godot` (`[input]`), not in code:
 - Move: Arrow keys **or** WASD (`move_left` = Left/A, `move_right` = Right/D,
   `move_up` = Up/W, `move_down` = Down/S)
 - Shoot: **X** (`shoot`)
-- Enter / pause: **Enter** (`start_pause`) — starts game, toggles pause in action,
-  advances level-complete / game-over screens
+- Enter / pause: **Enter** (`start_pause`) — starts game from `title.tscn`, toggles
+  pause in action, advances level-complete / game-over screens (game-over returns to
+  `title.tscn`)
 
 Key events use `physical_keycode` (layout independent): A=65, D=68, W=87, S=83,
 X=88, Enter=4194309, arrows 4194319..4194322.
 
-## Scene tree (`scenes/main.tscn`)
+## Scene trees
+
+`scenes/title.tscn`:
+
+```
+Title (Node2D, script scripts/title.gd)
+├─ Background (Node2D)
+│  ├─ BG (ColorRect, black)
+│  └─ Playfield (Node2D)
+│     ├─ PlayBG (ColorRect, black)
+│     └─ Stars (Starfield instance, script scripts/starfield.gd)
+├─ SidePanels (CanvasLayer)     # black masks at x<280 and x>=1000
+├─ HUD (CanvasLayer)
+│  ├─ GameName (AnimatedSprite2D)
+│  ├─ PressEnter, Copyr (Label)
+│  └─ OptionsButton, OptionsPanel/VBox/{Title,MusicButton,FxButton,BackButton}
+```
+
+`scenes/main.tscn` (gameplay only):
 
 ```
 Main (Node2D, script scripts/main.gd)
@@ -60,35 +80,35 @@ Main (Node2D, script scripts/main.gd)
 │  ├─ BG (ColorRect, black)
 │  ├─ Playfield (Node2D)
 │  │  ├─ PlayBG (ColorRect, black)
-│  │  ├─ Stars (Node2D)         # pooled Sprite2D stars, created at runtime
-│  │  ├─ Jupiter (Sprite2D)     # scrolling background planet
-│  │  └─ Terrain (Sprite2D)     # scrolling map texture from data/maps.json
+│  │  ├─ Stars (Starfield instance)  # pooled Sprite2D stars
+│  │  ├─ Jupiter (Sprite2D)          # scrolling background planet
+│  │  └─ Terrain (Sprite2D)          # scrolling map texture from data/maps.json
 ├─ World (Node2D)
-│  ├─ Enemies (Node2D)          # runtime AnimatedSprite2D enemies
-│  ├─ Powerups (Node2D)         # runtime AnimatedSprite2D powerups
-│  ├─ PlayerShots (Node2D)      # runtime AnimatedSprite2D
-│  ├─ EnemyShots (Node2D)       # runtime AnimatedSprite2D
-│  ├─ Explosions (Node2D)       # runtime AnimatedSprite2D, self-freeing
-│  └─ Hero (AnimatedSprite2D)   # the player ship
+│  ├─ Enemies (Node2D)               # runtime AnimatedSprite2D enemies
+│  ├─ Powerups (Node2D)              # runtime AnimatedSprite2D powerups
+│  ├─ PlayerShots (Node2D)           # runtime AnimatedSprite2D
+│  ├─ EnemyShots (Node2D)            # runtime AnimatedSprite2D
+│  ├─ Explosions (Node2D)            # runtime AnimatedSprite2D, self-freeing
+│  └─ Hero (AnimatedSprite2D)        # the player ship
+├─ SidePanels (CanvasLayer)
 ├─ HUD (CanvasLayer)
-│  ├─ GameName (AnimatedSprite2D)  # title logo animation
 │  └─ Level, Lives, Kills, KillCount, CenterTop, CenterMid, CenterBottom,
 │     PressEnter, Copyr (Label)
-├─ Audio (Node)
-│  ├─ Start, Shoot1, Explosion1, Explosion2 (AudioStreamPlayer)
-├─ TickTimer (Timer)            # wait_time = GAME_SPEED = 0.045
-└─ TimeTimer (Timer)            # wait_time = 0.5
+├─ TickTimer (Timer)                 # wait_time = GAME_SPEED = 0.045
+└─ TimeTimer (Timer)                 # wait_time = 0.5
 ```
 
 Hero and GameName are `AnimatedSprite2D` scene nodes. Everything else animated
 (enemies, both bullet types, explosions) is created at runtime as `AnimatedSprite2D`.
-Stars, Jupiter and Terrain remain plain `Sprite2D`.
+Stars, Jupiter and Terrain remain plain `Sprite2D`. Audio is via the
+`/root/audio_manager` autoload, not scene nodes.
 
 ## Scripts
 
 | File | Responsibility |
 | --- | --- |
-| `scripts/main.gd` | All game logic, state machine, spawning, movement, collisions, rendering setup |
+| `scripts/title.gd` | Title screen: logo, slow stars, Enter, options, `stop_bgm()` |
+| `scripts/main.gd` | Gameplay: state machine, spawning, movement, collisions, rendering setup |
 | `scripts/config.gd` | Global constants, limits, collision/random helpers (`C`) |
 | `scripts/enemy_defs.gd` | Enemy def loader/cache (`E`), reads `data/enemies.json` |
 | `data/enemies.json` | Enemy type definitions (texture, frames, size, hp, speed, class, path/routine, shoot) |
@@ -100,8 +120,17 @@ Stars, Jupiter and Terrain remain plain `Sprite2D`.
 | `scripts/hit_tint.gd` | Reusable HP pulse tint (`HT`) for enemies |
 | `scripts/map_defs.gd` | Map/terrain def loader/cache (`MAP`), reads `data/maps.json` |
 | `data/maps.json` | Scrollable map definitions (tile_size, speed_px, folder, legend, rows of token arrays) |
+| `scripts/sprite_anim.gd` | Shared `SpriteFrames`/`AnimatedSprite2D` builders (`SpriteAnim`) |
+| `scripts/ui_styles.gd` | Shared label/button theming (`UIStyles`) |
+| `scripts/starfield.gd` | Shared pooled starfield motion (`scenes/starfield.tscn`) |
+| `scripts/projectiles.gd` | Player/enemy shot spawn, movement and free helpers |
+| `scripts/powerups.gd` | Powerup spawn, movement and free helpers |
+| `scripts/player_motion.gd` | Hero movement/banking helper |
+| `scripts/snake.gd` | Snake trail/group helpers (`Snake`) |
 
-All are preloaded in `main.gd` as `C`, `P`, `L`, `E`, `PW`, `HT`, `MAP`.
+`main.gd` preloads `C`, `P`, `L`, `E`, `PW`, `HT`, `MAP`, `SpriteAnim`, `UIStyles`,
+`Projectiles`, `Powerups`, `PlayerMotion`, `Snake`;
+`title.gd` preloads `C`, `SpriteAnim`, `UIStyles`; `starfield.gd` preloads `C`.
 
 ## Two clocks: logic tick vs continuous motion
 
@@ -124,7 +153,7 @@ Derived px/s speeds in `config.gd` convert tuning values with `GAME_SPEED`, e.g.
 
 ```gdscript
 if pause: return
-if screen in [title, levelStart, action]: _update_stars(delta)
+if screen in [levelStart, action]: stars_node.step_motion(delta, false)
 if screen == action:
     _update_planet(delta)
     _update_terrain(delta)
@@ -136,17 +165,24 @@ if screen == action:
         _update_hero(delta)
 ```
 
+`title.gd._process(delta)` only calls `stars_node.step_motion(delta, true)`.
+
 Pausing (`pause == true`) stops `_process` and the timers. Because `AnimatedSprite2D`
 keeps animating on its own, `_set_anim_paused()` sets `speed_scale` to 0/1 on every
 `AnimatedSprite2D` found via `find_children()` when pause is toggled.
 
 ## Screens / state machine
 
-`screen_name` holds one of: `title`, `levelStart`, `action`, `gameOver`,
-`levelCompleted`. `_on_tick` dispatches to `_title_screen`, `_level_start_screen`,
-`_action_screen`, `_game_over_screen`, `_level_completed_screen`.
+`main.gd` starts gameplay in `_ready()` with `start_level(INITIAL_LEVEL)`
+(`INITIAL_LEVEL = 1`, no save-manager dependency). `start_level(level)` is the seam
+for a future level selector.
 
-- **title**: animated logo, slow stars. Enter -> `levelStart` (`set_new_game = true`).
+`screen_name` holds one of: `levelStart`, `action`, `gameOver`, `levelCompleted`.
+`_on_tick` dispatches to `_level_start_screen`, `_action_screen`,
+`_game_over_screen`, `_level_completed_screen`.
+
+- **title** (`title.tscn`): animated logo, slow stars, options. Enter changes to
+  `main.tscn`.
 - **levelStart**: shows "LEVEL n / GET READY!". After 3.0 s of `global_time` ->
   `action` (times reset to 0). `_new_game()` builds level + spawn index on first tick.
 - **action**: collisions, HUD, spawning, free/cleanup. Hero has 1 life; on hit it
@@ -154,8 +190,9 @@ keeps animating on its own, `_set_anim_paused()` sets `speed_scale` to 0/1 on ev
   death -> `gameOver`. When `global_time > level.time` and no enemies remain ->
   `levelCompleted`. Enter toggles pause. Powerups collide with hero and update
   `hero_power`/`hero_energy`/`hero_speed` (speed scales hero movement).
-- **gameOver**: shows text; Enter -> `title`.
-- **levelCompleted**: shows kills/accuracy; Enter -> next level (wraps 1..4) or title.
+- **gameOver**: shows text; Enter -> `title.tscn`.
+- **levelCompleted**: shows kills/accuracy; Enter -> next level (wraps 1..4) or
+  `title.tscn`.
 
 `global_time` step size is 0.5 s. `L.time_key(t) = round(t * 2)` converts a time to an
 integer bucket used to look up spawns.
@@ -237,15 +274,15 @@ the head starts the boss death sequence for every remaining segment.
 
 `main.gd` builds shared `SpriteFrames` once in `_load_assets`:
 
-- `_make_sprite_frames(tex, frames, fps = C.ANIM_FPS, loop = true)` creates the
+- `SpriteAnim.frames(tex, frames, fps = C.ANIM_FPS, loop = true)` creates the
   `"move"` animation and one `AtlasTexture` per vertical slice. It warns if
   `tex.height % frames != 0`. `frames == 1` uses the whole texture (boss).
-- `_make_animated(sprite_frames, pos, z, size=Vector2.ZERO)` creates an
+- `SpriteAnim.node(sprite_frames, pos, z, size=Vector2.ZERO)` creates an
   `AnimatedSprite2D` (`play("move")`). When `size` is given it centers the node
   (pivot = `size/2`) so rotation stays visually centered; collisions still use
   top-left `x/y/w/h`.
 - Shared per-type `SpriteFrames` live in `enemy_tex_cache` (enemies) and
-  `sf_hero`/`sf_shoot`/`sf_shoot2`/`sf_explosion`/`sf_title`.
+  `sf_hero`/`sf_shoot`/`sf_shoot2`/`sf_explosion`; `title.gd` owns `sf_title`.
 - `sf_explosion` is `loop = false`; `_spawn_explosion` connects
   `animation_finished` to `_on_explosion_finished()`, which `queue_free()`s the node.
   Explosions are not stored in an array.
@@ -366,9 +403,10 @@ circular loop (diameter = half screen width), then continue to exit.
   freed on death with an explosion, while bosses stay visible for a 5 s sequence of
   20 random explosions before being freed. `hit_tint.gd` pulses red once hits reach
   half of `hp`, then doubles pulse speed when remaining `hp` is one fifth or less.
-- **Stars**: `_update_stars` scrolls row strings at px/s (slow on title, fast
-  otherwise), spawns rows by distance (`STAR_LINE_SPACING`) and recycles pooled
-  `Sprite2D`s at sub-pixel positions.
+- **Stars**: `scenes/starfield.tscn` / `scripts/starfield.gd` scrolls row strings at
+  px/s (`step_motion(delta, slow)`), spawns rows by distance (`STAR_LINE_SPACING`)
+  and recycles pooled `Sprite2D`s at sub-pixel positions. The title scene calls it
+  with `slow = true`; gameplay main with `slow = false`.
 - **Jupiter**: background `Sprite2D` scrolling down at `JUPITER_SPEED_PX`.
 
 ## Key constants (`config.gd`)
@@ -397,20 +435,25 @@ Helpers: `rects_collide`, `top_limit`, `right_limit`, `bottom_limit`, `left_limi
 - Shared `SpriteFrames` resources are safe to reuse across instances.
 - Deleting nodes that are still referenced in `shoots`/`enemys`/`enemy_shoots`
   arrays requires removing the matching dict entry (see `_free_*` helpers).
-- `_clear_world()` frees all runtime nodes, clears the arrays and clears the terrain texture/state (title/restart).
+- `_clear_world()` frees all runtime nodes, clears the arrays and clears the terrain texture/state (restart/level switch).
 - `.godot/` is generated; ignore it. Stray `.DS_Store` files exist and are noise.
 - No tests framework; verify with `--check-only` and headless harness scenes.
 
 ## Fast file map
 
-- Entry point / everything gameplay: `scripts/main.gd`
+- Title scene: `scenes/title.tscn` / `scripts/title.gd`
+- Gameplay: `scripts/main.gd` / `scenes/main.tscn`
+- Shared sprite builders: `scripts/sprite_anim.gd`
+- Shared UI styles: `scripts/ui_styles.gd`
+- Shared starfield: `scenes/starfield.tscn` / `scripts/starfield.gd`
+- Projectiles/powerups/hero: `scripts/projectiles.gd`, `scripts/powerups.gd`, `scripts/player_motion.gd`
+- Snake trail/group helpers: `scripts/snake.gd`
 - Tunables & math helpers: `scripts/config.gd`
 - Enemy catalog: `scripts/enemy_defs.gd`
 - Waves/levels: `scripts/levels.gd`
 - Motion paths: `scripts/paths.gd`
 - Hit tint: `scripts/hit_tint.gd`
 - Map loader: `scripts/map_defs.gd` / `data/maps.json`
-- Scene: `scenes/main.tscn`
 - Smoke harness: `_t3.gd` / `_t3.tscn`
 - Art: `assets/images/` (vertical strips), Fonts: `assets/fonts/`,
   Audio: `assets/sounds/`
