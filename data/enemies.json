@@ -51,7 +51,7 @@
   },
   "pathAngular": {
     "class": "creep",
-    "texture": "enemy2.png",
+    "texture": "enemy4.png",
     "frames": 4,
     "w": 40,
     "h": 40,
@@ -61,7 +61,7 @@
   },
   "pathAngular2": {
     "class": "creep",
-    "texture": "enemy2.png",
+    "texture": "enemy4.png",
     "frames": 4,
     "w": 40,
     "h": 40,

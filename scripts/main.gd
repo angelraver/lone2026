@@ -120,8 +120,8 @@ func _process(delta: float) -> void:
 		_update_enemy_shots(delta)
 		_update_enemies(delta)
 		_update_powerups(delta)
+		_update_player_shots(delta)
 		if not game_over:
-			_update_player_shots(delta)
 			_update_hero(delta)
 
 func _load_assets() -> void:
@@ -420,9 +420,9 @@ func _action_screen() -> void:
 	_show_action_hud()
 	_draw_enemy_shoots()
 	_draw_enemys()
+	_draw_shoots()
 
 	if not game_over:
-		_draw_shoots()
 		_draw_hero()
 
 	if lives == 0 and mark_time == 0.0:
