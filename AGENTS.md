@@ -47,9 +47,11 @@ Input actions are defined in `project.godot` (`[input]`), not in code:
 - Move: Arrow keys **or** WASD (`move_left` = Left/A, `move_right` = Right/D,
   `move_up` = Up/W, `move_down` = Down/S)
 - Shoot: **X** (`shoot`)
-- Enter / pause: **Enter** (`start_pause`) — starts game from `title.tscn`, toggles
-  pause in action, advances level-complete / game-over screens (game-over returns to
-  `title.tscn`)
+- Title menu: Up/Down (`move_up`/`move_down`) moves the `> ... <` cursor; **Enter**
+  (`start_pause`) or **X** (`shoot`) activates the selected button. Options panel uses
+  the same cursor/keys; `BACK` closes it.
+- Enter / pause: **Enter** (`start_pause`) — toggles pause in action, advances
+  level-complete / game-over screens (game-over returns to `title.tscn`)
 
 Key events use `physical_keycode` (layout independent): A=65, D=68, W=87, S=83,
 X=88, Enter=4194309, arrows 4194319..4194322.
@@ -68,8 +70,8 @@ Title (Node2D, script scripts/title.gd)
 ├─ SidePanels (CanvasLayer)     # black masks at x<280 and x>=1000
 ├─ HUD (CanvasLayer)
 │  ├─ GameName (AnimatedSprite2D)
-│  ├─ PressEnter, Copyr (Label)
-│  └─ OptionsButton, OptionsPanel/VBox/{Title,MusicButton,FxButton,BackButton}
+│  ├─ StartButton (Button), Copyr (Label)
+│  └─ OptionsButton (Button), OptionsPanel/VBox/{Title (Label),MusicButton,FxButton,BackButton (Button)}
 ```
 
 `scenes/main.tscn` (gameplay only):
@@ -121,7 +123,7 @@ Stars, Jupiter and Terrain remain plain `Sprite2D`. Audio is via the
 | `scripts/map_defs.gd` | Map/terrain def loader/cache (`MAP`), reads `data/maps.json` |
 | `data/maps.json` | Scrollable map definitions (tile_size, speed_px, folder, legend, rows of token arrays) |
 | `scripts/sprite_anim.gd` | Shared `SpriteFrames`/`AnimatedSprite2D` builders (`SpriteAnim`) |
-| `scripts/ui_styles.gd` | Shared label/button theming (`UIStyles`) |
+| `scripts/ui_styles.gd` | Shared label/flat menu button theming (`UIStyles`) |
 | `scripts/starfield.gd` | Shared pooled starfield motion (`scenes/starfield.tscn`) |
 | `scripts/projectiles.gd` | Player/enemy shot spawn, movement and free helpers |
 | `scripts/powerups.gd` | Powerup spawn, movement and free helpers |
@@ -181,8 +183,9 @@ for a future level selector.
 `_on_tick` dispatches to `_level_start_screen`, `_action_screen`,
 `_game_over_screen`, `_level_completed_screen`.
 
-- **title** (`title.tscn`): animated logo, slow stars, options. Enter changes to
-  `main.tscn`.
+- **title** (`title.tscn`): animated logo, slow stars, `> start <` / `> options <`
+  buttons with Up/Down cursor; Enter/X activates. Options panel uses the same
+  cursor/keys for `MUSIC`, `FX`, `BACK`. Starting changes to `main.tscn`.
 - **levelStart**: shows "LEVEL n / GET READY!". After 3.0 s of `global_time` ->
   `action` (times reset to 0). `_new_game()` builds level + spawn index on first tick.
 - **action**: collisions, HUD, spawning, free/cleanup. Hero has 1 life; on hit it
