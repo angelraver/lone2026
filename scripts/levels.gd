@@ -28,25 +28,27 @@ static func _load_levels() -> Dictionary:
 	_levels_cache = parsed
 	return _levels_cache
 
-static func _resolve_x(v) -> float:
+static func _resolve_x(v, enemy_type: String = "") -> float:
 	if typeof(v) == TYPE_ARRAY:
 		var arr: Array = v
-		var base := _resolve_x_scalar(arr[0]) if arr.size() > 0 else 0.0
+		var base := _resolve_x_scalar(arr[0], enemy_type) if arr.size() > 0 else 0.0
 		var offset := float(arr[1]) if arr.size() > 1 else 0.0
 		return base + offset
-	return _resolve_x_scalar(v)
+	return _resolve_x_scalar(v, enemy_type)
 
-static func _resolve_x_scalar(v) -> float:
+static func _resolve_x_scalar(v, enemy_type: String = "") -> float:
+	var w := float(E.get_def(enemy_type).get("w", C.ENEMY_SIZE)) if enemy_type != "" else C.ENEMY_SIZE
+	var max_x := maxf(0.0, C.PLAY_W - w)
 	if typeof(v) == TYPE_STRING:
 		match String(v):
 			"rand":
-				return float(C.randi_limit(max(1, int(C.PLAY_W))))
+				return float(C.randi_limit(max(1, int(max_x) + 1)))
 			"mid":
-				return C.PLAY_W / 2.0
+				return max_x / 2.0
 			"max":
-				return float(C.PLAY_W)
+				return max_x
 	if v == null:
-		return float(C.randi_limit(max(1, int(C.PLAY_W))))
+		return float(C.randi_limit(max(1, int(max_x) + 1)))
 	return float(v)
 
 static func _resolve_y(v, enemy_type: String) -> float:
@@ -58,35 +60,37 @@ static func _resolve_y(v, enemy_type: String) -> float:
 	return _resolve_y_scalar(v, enemy_type)
 
 static func _resolve_y_scalar(v, enemy_type: String) -> float:
+	var h := float(E.get_def(enemy_type).get("h", C.ENEMY_SIZE)) if enemy_type != "" else C.ENEMY_SIZE
+	var max_y := maxf(0.0, C.PLAY_H - h)
 	if typeof(v) == TYPE_STRING:
 		match String(v):
 			"rand":
-				return float(C.randi_limit(max(1, int(C.PLAY_H))))
+				return float(C.randi_limit(max(1, int(max_y) + 1)))
 			"rand_half":
-				return float(C.randi_limit(max(1, int(C.PLAY_H / 2.0))))
+				return float(C.randi_limit(max(1, int(max_y / 2.0) + 1)))
 			"mid":
-				return C.PLAY_H / 2.0
+				return max_y / 2.0
 			"max":
-				return float(C.PLAY_H)
+				return max_y
 	if v == null:
 		match enemy_type:
 			"randomLeftToRight", "randomRightToLeft":
-				return float(C.randi_limit(max(1, int(C.PLAY_H / 2.0))))
+				return float(C.randi_limit(max(1, int(max_y / 2.0) + 1)))
 			_:
-				return float(C.randi_limit(max(1, int(C.PLAY_H))))
+				return float(C.randi_limit(max(1, int(max_y) + 1)))
 	return float(v)
 
 static func _resolve_point_xy(point: Variant, enemy_type: String) -> Vector2:
 	if typeof(point) == TYPE_ARRAY:
 		var arr: Array = point
 		return Vector2(
-			_resolve_x(arr[0] if arr.size() > 0 else null),
+			_resolve_x(arr[0] if arr.size() > 0 else null, enemy_type),
 			_resolve_y(arr[1] if arr.size() > 1 else null, enemy_type)
 		)
 	if typeof(point) == TYPE_DICTIONARY:
 		var d: Dictionary = point
 		return Vector2(
-			_resolve_x(d.get("x", null)),
+			_resolve_x(d.get("x", null), enemy_type),
 			_resolve_y(d.get("y", null), enemy_type)
 		)
 	return Vector2.ZERO

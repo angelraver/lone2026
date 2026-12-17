@@ -302,7 +302,9 @@ static func path_top_down(ctx: Dictionary) -> Array[Vector3]:
 	return positions
 
 static func path_top_down_random(ctx: Dictionary) -> Array[Vector3]:
-	var target_x := float(C.randi_limit(max(1, int(C.PLAY_W))))
+	var w := float(ctx.get("w", C.ENEMY_SIZE))
+	var max_x := maxf(0.0, C.PLAY_W - w)
+	var target_x := float(C.randi_limit(max(1, int(max_x) + 1)))
 	return path_linear({"x": ctx.x, "y": ctx.y}, {"x": target_x, "y": C.PLAY_H}, float(ctx.get("s", C.ENEMY_SPEED)))
 
 static func path_vertical_point(ctx: Dictionary) -> Array[Vector3]:
@@ -686,7 +688,7 @@ static func path_right_to_left_loop(ctx: Dictionary) -> Array[Vector3]:
 
 static func path_left_to_right(ctx: Dictionary) -> Array[Vector3]:
 	var target_y := float(C.randi_limit(max(1, int(C.PLAY_H / 2.0))))
-	return path_linear_segment_h(ctx, {"x": C.PLAY_W, "y": target_y}, float(ctx.get("s", C.ENEMY_SPEED)))
+	return path_linear_segment_h(ctx, {"x": C.PLAY_W + C.UNIT, "y": target_y}, float(ctx.get("s", C.ENEMY_SPEED)))
 
 static func path_right_to_left(ctx: Dictionary) -> Array[Vector3]:
 	var target_y := float(C.randi_limit(max(1, int(C.PLAY_H / 2.0))))
@@ -694,7 +696,7 @@ static func path_right_to_left(ctx: Dictionary) -> Array[Vector3]:
 
 static func path_left_to_right_perpen(ctx: Dictionary) -> Array[Vector3]:
 	var target_y := float(ctx.y)
-	return path_linear_segment_h(ctx, {"x": C.PLAY_W, "y": target_y}, float(ctx.get("s", C.ENEMY_SPEED)))
+	return path_linear_segment_h(ctx, {"x": C.PLAY_W + C.UNIT, "y": target_y}, float(ctx.get("s", C.ENEMY_SPEED)))
 
 static func path_right_to_left_perpen(ctx: Dictionary) -> Array[Vector3]:
 	var target_y := float(ctx.y)

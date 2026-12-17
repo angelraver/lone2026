@@ -1,11 +1,14 @@
 {
-  "1": {
+  "111": {
     "time": 70,
     "waves": [
       {
         "at": 3,
         "type": "snake_head",
-        "origin": [-40, 80],
+        "origin": [
+          -40,
+          80
+        ],
         "formation": {
           "kind": "snake",
           "body_type": "snake_body",
@@ -22,28 +25,49 @@
       {
         "at": 3,
         "type": "enemy24",
-        "origin": ["mid", -100],
+        "origin": [
+          "mid",
+          -100
+        ],
         "lines": [
           {
-            "from": [150, 150],
-            "to": [550, 150],
+            "from": [
+              225,
+              150
+            ],
+            "to": [
+              680,
+              150
+            ],
             "count": 8
           },
           {
-            "from": [100, 200],
-            "to": [600, 200],
+            "from": [
+              150,
+              200
+            ],
+            "to": [
+              680,
+              200
+            ],
             "count": 10
           },
           {
-            "from": [150, 250],
-            "to": [550, 250],
+            "from": [
+              225,
+              250
+            ],
+            "to": [
+              680,
+              250
+            ],
             "count": 8
           }
         ]
       }
     ]
   },
-  "11": {
+  "1": {
     "time": 70,
     "waves": [
       {
@@ -52,7 +76,10 @@
         "count": 30,
         "type": "enemy2",
         "loops": 2,
-        "origin": ["rand", 0]
+        "origin": [
+          "rand",
+          0
+        ]
       },
       {
         "at": 5,
@@ -60,7 +87,11 @@
         "count": 5,
         "type": "enemy1der",
         "loops": 2,
-        "origin": [-40, 40]
+        "origin": [
+          -40,
+          40
+        ],
+        "powerup": "power"
       },
       {
         "at": 10,
@@ -68,7 +99,10 @@
         "count": 5,
         "type": "pathAngular",
         "loops": 1,
-        "origin": [440, 0]
+        "origin": [
+          "max",
+          0
+        ]
       },
       {
         "at": 15,
@@ -76,7 +110,10 @@
         "count": 5,
         "type": "pathAngular2",
         "loops": 1,
-        "origin": [-40, 0]
+        "origin": [
+          -40,
+          0
+        ]
       },
       {
         "at": 25,
@@ -84,7 +121,10 @@
         "count": 5,
         "type": "pathAngular",
         "loops": 1,
-        "origin": [440, 0]
+        "origin": [
+          "max",
+          0
+        ]
       },
       {
         "at": 30,
@@ -92,7 +132,10 @@
         "count": 15,
         "type": "enemy2",
         "loops": 2,
-        "origin": ["rand", 0]
+        "origin": [
+          "rand",
+          0
+        ]
       },
       {
         "at": 35,
@@ -100,7 +143,10 @@
         "count": 5,
         "type": "pathAngular2",
         "loops": 1,
-        "origin": [-40, 0]
+        "origin": [
+          -40,
+          0
+        ]
       },
       {
         "at": 40,
@@ -108,7 +154,10 @@
         "count": 5,
         "type": "zigZagDown1",
         "loops": 1,
-        "origin": [96, 0]
+        "origin": [
+          144,
+          0
+        ]
       },
       {
         "at": 45,
@@ -116,7 +165,10 @@
         "count": 5,
         "type": "zigZagDown2",
         "loops": 1,
-        "origin": [384, 0]
+        "origin": [
+          576,
+          0
+        ]
       },
       {
         "at": 50,
@@ -124,7 +176,10 @@
         "count": 5,
         "type": "enemy2",
         "loops": 2,
-        "origin": [480, 120]
+        "origin": [
+          680,
+          120
+        ]
       },
       {
         "at": 55,
@@ -132,7 +187,10 @@
         "count": 5,
         "type": "enemy1der",
         "loops": 2,
-        "origin": [0, 60]
+        "origin": [
+          0,
+          60
+        ]
       },
       {
         "at": 60,
@@ -140,7 +198,10 @@
         "count": 5,
         "type": "randomLeftToRight",
         "loops": 1,
-        "origin": [0, "rand_half"]
+        "origin": [
+          -40,
+          "rand_half"
+        ]
       },
       {
         "at": 65,
@@ -148,7 +209,13 @@
         "count": 5,
         "type": "randomRightToLeft",
         "loops": 1,
-        "origin": [480, "rand_half"]
+        "origin": [
+          [
+            "max",
+            40
+          ],
+          "rand_half"
+        ]
       }
     ]
   },
@@ -161,7 +228,10 @@
         "count": 50,
         "type": "enemy2",
         "loops": 2,
-        "origin": ["rand", 0]
+        "origin": [
+          "rand",
+          0
+        ]
       },
       {
         "at": 5,
@@ -169,7 +239,10 @@
         "count": 10,
         "type": "enemy1der",
         "loops": 2,
-        "origin": [-40, 40]
+        "origin": [
+          -40,
+          40
+        ]
       },
       {
         "at": 15,
@@ -177,7 +250,10 @@
         "count": 10,
         "type": "pathAngular",
         "loops": 1,
-        "origin": [440, 0]
+        "origin": [
+          "max",
+          0
+        ]
       },
       {
         "at": 20,
@@ -185,7 +261,10 @@
         "count": 10,
         "type": "pathAngular2",
         "loops": 1,
-        "origin": [-40, 0]
+        "origin": [
+          -40,
+          0
+        ]
       },
       {
         "at": 25,
@@ -193,7 +272,10 @@
         "count": 10,
         "type": "pathAngular",
         "loops": 1,
-        "origin": [440, 0]
+        "origin": [
+          "max",
+          0
+        ]
       },
       {
         "at": 30,
@@ -201,7 +283,10 @@
         "count": 25,
         "type": "enemy2",
         "loops": 2,
-        "origin": ["rand", 0]
+        "origin": [
+          "rand",
+          0
+        ]
       },
       {
         "at": 35,
@@ -209,7 +294,10 @@
         "count": 10,
         "type": "pathAngular2",
         "loops": 1,
-        "origin": [-40, 0]
+        "origin": [
+          -40,
+          0
+        ]
       },
       {
         "at": 40,
@@ -217,7 +305,10 @@
         "count": 10,
         "type": "zigZagDown1",
         "loops": 1,
-        "origin": [96, 0]
+        "origin": [
+          144,
+          0
+        ]
       },
       {
         "at": 45,
@@ -225,7 +316,10 @@
         "count": 10,
         "type": "zigZagDown2",
         "loops": 1,
-        "origin": [384, 0]
+        "origin": [
+          576,
+          0
+        ]
       },
       {
         "at": 50,
@@ -233,7 +327,10 @@
         "count": 10,
         "type": "enemy2",
         "loops": 2,
-        "origin": [480, 120]
+        "origin": [
+          680,
+          120
+        ]
       },
       {
         "at": 55,
@@ -241,7 +338,10 @@
         "count": 10,
         "type": "enemy1der",
         "loops": 2,
-        "origin": [0, 60]
+        "origin": [
+          0,
+          60
+        ]
       },
       {
         "at": 60,
@@ -249,7 +349,10 @@
         "count": 20,
         "type": "randomLeftToRight",
         "loops": 1,
-        "origin": [0, "rand_half"]
+        "origin": [
+          -40,
+          "rand_half"
+        ]
       },
       {
         "at": 65,
@@ -257,7 +360,13 @@
         "count": 20,
         "type": "randomRightToLeft",
         "loops": 1,
-        "origin": [480, "rand_half"]
+        "origin": [
+          [
+            "max",
+            40
+          ],
+          "rand_half"
+        ]
       }
     ]
   },
@@ -270,7 +379,10 @@
         "count": 60,
         "type": "enemy2",
         "loops": 2,
-        "origin": ["rand", 0]
+        "origin": [
+          "rand",
+          0
+        ]
       },
       {
         "at": 5,
@@ -278,7 +390,10 @@
         "count": 10,
         "type": "enemy1der",
         "loops": 2,
-        "origin": [-40, 40]
+        "origin": [
+          -40,
+          40
+        ]
       },
       {
         "at": 15,
@@ -286,7 +401,10 @@
         "count": 10,
         "type": "pathAngular",
         "loops": 1,
-        "origin": [440, 0]
+        "origin": [
+          "max",
+          0
+        ]
       },
       {
         "at": 20,
@@ -294,7 +412,10 @@
         "count": 10,
         "type": "pathAngular2",
         "loops": 1,
-        "origin": [-40, 0]
+        "origin": [
+          -40,
+          0
+        ]
       },
       {
         "at": 25,
@@ -302,7 +423,10 @@
         "count": 10,
         "type": "pathAngular",
         "loops": 1,
-        "origin": [440, 0]
+        "origin": [
+          "max",
+          0
+        ]
       },
       {
         "at": 35,
@@ -310,7 +434,10 @@
         "count": 10,
         "type": "pathAngular2",
         "loops": 1,
-        "origin": [-40, 0]
+        "origin": [
+          -40,
+          0
+        ]
       },
       {
         "at": 40,
@@ -318,7 +445,10 @@
         "count": 10,
         "type": "zigZagDown1",
         "loops": 1,
-        "origin": [96, 0]
+        "origin": [
+          144,
+          0
+        ]
       },
       {
         "at": 45,
@@ -326,7 +456,10 @@
         "count": 10,
         "type": "zigZagDown2",
         "loops": 1,
-        "origin": [384, 0]
+        "origin": [
+          576,
+          0
+        ]
       },
       {
         "at": 50,
@@ -334,7 +467,10 @@
         "count": 10,
         "type": "enemy2",
         "loops": 2,
-        "origin": [480, 120]
+        "origin": [
+          680,
+          120
+        ]
       },
       {
         "at": 55,
@@ -342,7 +478,10 @@
         "count": 10,
         "type": "enemy1der",
         "loops": 2,
-        "origin": [0, 60]
+        "origin": [
+          0,
+          60
+        ]
       },
       {
         "at": 60,
@@ -350,7 +489,10 @@
         "count": 10,
         "type": "randomLeftToRight",
         "loops": 1,
-        "origin": [0, "rand_half"]
+        "origin": [
+          -40,
+          "rand_half"
+        ]
       },
       {
         "at": 65,
@@ -358,7 +500,13 @@
         "count": 10,
         "type": "randomRightToLeft",
         "loops": 1,
-        "origin": [480, "rand_half"]
+        "origin": [
+          [
+            "max",
+            40
+          ],
+          "rand_half"
+        ]
       }
     ]
   }
