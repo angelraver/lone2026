@@ -193,7 +193,8 @@ the seam for a future level selector.
   `action` (times reset to 0). `_new_game()` builds level + spawn index on first tick.
 - **action**: collisions, HUD, spawning, free/cleanup. Debug HUD (top-right,
   outside the playfield, F2 toggle) shows LEVEL, KILLS, POWER, SPEED and real
-  TIME in seconds; no LIVES legend. Hero has 1 life; on hit it explodes and is
+  TIME in seconds (starts when action begins, freezes on pause); no LIVES legend.
+  Hero has 1 life; on hit it explodes and is
   hidden, `lives` -> 0. When `global_time - mark_time == 5.0` after
   death -> `gameOver`. When `global_time > level.time` and no enemies remain ->
   `levelCompleted`. Enter toggles pause. Powerups collide with hero and update

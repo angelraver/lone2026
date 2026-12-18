@@ -45,7 +45,8 @@ var global_time: float = 0.0
 var mark_time: float = 0.0
 
 var debug_hud_on: bool = true
-var debug_time_start_msec: int = 0
+var debug_time_seconds: float = 0.0
+var debug_time_running: bool = false
 
 var INITIAL_LEVEL: int = 1
 var screen_name: String = "levelStart"
@@ -115,7 +116,7 @@ func _ready() -> void:
 	time_timer.start()
 
 func _process(delta: float) -> void:
-	_update_debug_time()
+	_update_debug_time(delta)
 	if pause:
 		return
 	if screen_name in ["levelStart", "action"]:
@@ -295,7 +296,8 @@ func _new_game() -> void:
 func start_level(level_num: int) -> void:
 	current_level = L.resolve_level(level_num, INITIAL_LEVEL)
 	screen_name = "levelStart"
-	debug_time_start_msec = Time.get_ticks_msec()
+	debug_time_seconds = 0.0
+	debug_time_running = false
 	mark_time = global_time
 	set_new_game = true
 	_clear_world()
@@ -331,11 +333,11 @@ func _toggle_debug_hud() -> void:
 	debug_hud_on = not debug_hud_on
 	_apply_debug_hud_visibility()
 
-func _update_debug_time() -> void:
-	if not debug_hud_on:
-		return
-	var elapsed := (Time.get_ticks_msec() - debug_time_start_msec) / 1000.0
-	lbl_time.text = "TIME " + ("%.2f" % elapsed)
+func _update_debug_time(delta: float) -> void:
+	if debug_time_running and screen_name == "action" and not pause:
+		debug_time_seconds += delta
+	if debug_hud_on:
+		lbl_time.text = "TIME " + ("%.2f" % debug_time_seconds)
 
 # -------------------------
 # Timers / input
@@ -431,6 +433,8 @@ func _level_start_screen() -> void:
 
 	if is_equal_approx(global_time - mark_time, 3.0):
 		screen_name = "action"
+		debug_time_seconds = 0.0
+		debug_time_running = true
 		mark_time = 0.0
 		global_time = 0.0
 		_hide_center_texts()

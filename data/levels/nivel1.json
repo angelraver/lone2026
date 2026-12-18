@@ -1,15 +1,13 @@
 {
-  "time": 70,
+  "time": 120,
+  "music": "Arcade Hazard1",
   "waves": [
     {
       "at": 1,
       "gap": 1,
       "count": 30,
       "type": "yellowDown",
-      "origin": [
-        "rand",
-        -80
-      ]
+      "origin": ["rand", -80]
     },
     {
       "at": 5,
@@ -17,10 +15,7 @@
       "count": 10,
       "type": "trenDer",
       "loops": 2,
-      "origin": [
-        -40,
-        40
-      ],
+      "origin": [-40, 40],
       "powerup": "power"
     },
     {
@@ -29,10 +24,7 @@
       "count": 10,
       "type": "trenDiagonalIzq",
       "loops": 1,
-      "origin": [
-        1,
-        -80
-      ],
+      "origin": [0, -80],
       "powerup": "speed"
     },
     {
@@ -41,22 +33,16 @@
       "count": 10,
       "type": "trenDiagonalDer",
       "loops": 1,
-      "origin": [
-        "max",
-        -80
-      ],
+      "origin": ["max", -40],
       "powerup": "speed"
     },
     {
-      "at": 25,
+      "at": 1,
       "gap": 0.5,
-      "count": 5,
+      "count": 10,
       "type": "trenDiagonalIzq",
       "loops": 1,
-      "origin": [
-        "max",
-        0
-      ]
+      "origin": [-40, -40]
     },
     {
       "at": 30,
@@ -64,21 +50,15 @@
       "count": 15,
       "type": "yellowDown",
       "loops": 2,
-      "origin": [
-        "rand",
-        0
-      ]
+      "origin": ["rand", 0]
     },
     {
       "at": 35,
       "gap": 0.5,
-      "count": 5,
+      "count": 10,
       "type": "trenDiagonalDer",
       "loops": 1,
-      "origin": [
-        -40,
-        0
-      ]
+      "origin": [-40, -40]
     },
     {
       "at": 40,
@@ -86,22 +66,16 @@
       "count": 15,
       "type": "zigZagDown1",
       "loops": 1,
-      "origin": [
-        144,
-        0
-      ],
+      "origin": [144, 0],
       "powerup": "energy"
     },
     {
       "at": 45,
       "gap": 0.5,
-      "count": 5,
+      "count": 15,
       "type": "zigZagDown2",
       "loops": 1,
-      "origin": [
-        576,
-        0
-      ],
+      "origin": [576, 0],
       "powerup": "energy"
     },
     {
@@ -110,47 +84,46 @@
       "count": 5,
       "type": "yellowDown",
       "loops": 2,
-      "origin": [
-        680,
-        120
-      ]
+      "origin": [680, 120]
     },
     {
       "at": 55,
       "gap": 0.5,
-      "count": 5,
+      "count": 10,
       "type": "trenDer",
       "loops": 2,
-      "origin": [
-        -80,
-        60
-      ],
+      "origin": [-40, 60],
       "powerup": "power"
     },
     {
       "at": 60,
       "gap": 0.5,
-      "count": 5,
+      "count": 15,
       "type": "randomLeftToRight",
       "loops": 1,
-      "origin": [
-        -40,
-        "rand_half"
-      ]
+      "origin": [-40, "rand_half"]
     },
     {
       "at": 65,
       "gap": 0.5,
-      "count": 5,
+      "count": 15,
       "type": "randomRightToLeft",
       "loops": 1,
+      "origin": [["max", 40], "rand_half"]
+    },
+    {
+      "at": 75,
+      "type": "snake_head",
       "origin": [
-        [
-          "max",
-          40
-        ],
-        "rand_half"
-      ]
+        -40,
+        80
+      ],
+      "formation": {
+        "kind": "snake",
+        "body_type": "snake_body",
+        "length": 20,
+        "spacing": 40
+      }
     }
   ]
 }
