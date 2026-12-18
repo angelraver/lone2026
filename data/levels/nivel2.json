@@ -1,0 +1,151 @@
+{
+  "time": 75,
+  "waves": [
+    {
+      "at": 1,
+      "gap": 1.5,
+      "count": 50,
+      "type": "yellowDown",
+      "loops": 2,
+      "origin": [
+        "rand",
+        0
+      ]
+    },
+    {
+      "at": 5,
+      "gap": 0.5,
+      "count": 10,
+      "type": "trenDer",
+      "loops": 2,
+      "origin": [
+        -40,
+        40
+      ]
+    },
+    {
+      "at": 15,
+      "gap": 0.5,
+      "count": 10,
+      "type": "trenDiagonalIzq",
+      "loops": 1,
+      "origin": [
+        "max",
+        0
+      ]
+    },
+    {
+      "at": 20,
+      "gap": 0.5,
+      "count": 10,
+      "type": "trenDiagonalIzq2",
+      "loops": 1,
+      "origin": [
+        -40,
+        0
+      ]
+    },
+    {
+      "at": 25,
+      "gap": 0.5,
+      "count": 10,
+      "type": "trenDiagonalIzq",
+      "loops": 1,
+      "origin": [
+        "max",
+        0
+      ]
+    },
+    {
+      "at": 30,
+      "gap": 1,
+      "count": 25,
+      "type": "yellowDown",
+      "loops": 2,
+      "origin": [
+        "rand",
+        0
+      ]
+    },
+    {
+      "at": 35,
+      "gap": 0.5,
+      "count": 10,
+      "type": "trenDiagonalIzq2",
+      "loops": 1,
+      "origin": [
+        -40,
+        0
+      ]
+    },
+    {
+      "at": 40,
+      "gap": 0.5,
+      "count": 10,
+      "type": "zigZagDown1",
+      "loops": 1,
+      "origin": [
+        144,
+        0
+      ]
+    },
+    {
+      "at": 45,
+      "gap": 0.5,
+      "count": 10,
+      "type": "zigZagDown2",
+      "loops": 1,
+      "origin": [
+        576,
+        0
+      ]
+    },
+    {
+      "at": 50,
+      "gap": 0.5,
+      "count": 10,
+      "type": "yellowDown",
+      "loops": 2,
+      "origin": [
+        680,
+        120
+      ]
+    },
+    {
+      "at": 55,
+      "gap": 0.5,
+      "count": 10,
+      "type": "trenDer",
+      "loops": 2,
+      "origin": [
+        0,
+        60
+      ]
+    },
+    {
+      "at": 60,
+      "gap": 0.5,
+      "count": 20,
+      "type": "randomLeftToRight",
+      "loops": 1,
+      "origin": [
+        -40,
+        "rand_half"
+      ]
+    },
+    {
+      "at": 65,
+      "gap": 0.5,
+      "count": 20,
+      "type": "randomRightToLeft",
+      "loops": 1,
+      "origin": [
+        [
+          "max",
+          40
+        ],
+        "rand_half"
+      ]
+    }
+  ]
+}

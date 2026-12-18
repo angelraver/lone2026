@@ -1,0 +1,20 @@
+{
+  "time": 70,
+  "waves": [
+    {
+      "at": 3,
+      "type": "snake_head",
+      "origin": [
+        -40,
+        80
+      ],
+      "formation": {
+        "kind": "snake",
+        "body_type": "snake_body",
+        "length": 6,
+        "spacing": 40
+      }
+    }
+  ],
+  "music": "Arcade Hazard1"
+}

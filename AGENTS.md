@@ -115,8 +115,9 @@ Stars, Jupiter and Terrain remain plain `Sprite2D`. Audio is via the
 | `scripts/config.gd` | Global constants, limits, collision/random helpers (`C`) |
 | `scripts/enemy_defs.gd` | Enemy def loader/cache (`E`), reads `data/enemies.json` |
 | `data/enemies.json` | Enemy type definitions (texture, frames, size, hp, speed, class, path/routine, shoot) |
-| `scripts/levels.gd` | Level loader/wave expander + spawn index (`L`), reads `data/levels.json` |
-| `data/levels.json` | Level/wave definitions |
+| `scripts/levels.gd` | Level registry/loader/wave expander + spawn index (`L`), reads `data/levels.json` |
+| `data/levels.json` | Manual registry of level files |
+| `data/levels/` | Individual level definitions (`nivel1.json`, ...) |
 | `scripts/powerup_defs.gd` | Powerup def loader/cache (`PW`), reads `data/powerups.json` |
 | `data/powerups.json` | Powerup type definitions (texture, frames, size) |
 | `scripts/paths.gd` | Path registry/builders returning `Array[Vector3]` (`P`) |
@@ -177,8 +178,9 @@ keeps animating on its own, `_set_anim_paused()` sets `speed_scale` to 0/1 on ev
 ## Screens / state machine
 
 `main.gd` starts gameplay in `_ready()` with `start_level(INITIAL_LEVEL)`
-(`INITIAL_LEVEL = 1`, no save-manager dependency). `start_level(level)` is the seam
-for a future level selector.
+(`INITIAL_LEVEL = 1`, no save-manager dependency). `start_level(level)` resolves
+through `L.resolve_level` and completion advances through `L.next_level`; it is
+the seam for a future level selector.
 
 `screen_name` holds one of: `levelStart`, `action`, `gameOver`, `levelCompleted`.
 `_on_tick` dispatches to `_level_start_screen`, `_action_screen`,
@@ -197,8 +199,8 @@ for a future level selector.
   `levelCompleted`. Enter toggles pause. Powerups collide with hero and update
   `hero_power`/`hero_energy`/`hero_speed` (speed scales hero movement).
 - **gameOver**: shows text; Enter -> `title.tscn`.
-- **levelCompleted**: shows kills/accuracy; Enter -> next level (wraps 1..4) or
-  `title.tscn`.
+- **levelCompleted**: shows kills/accuracy; Enter -> next registered level or
+  `title.tscn` after the last one.
 
 `global_time` step size is 0.5 s. `L.time_key(t) = round(t * 2)` converts a time to an
 integer bucket used to look up spawns.
@@ -216,7 +218,9 @@ integer bucket used to look up spawns.
 plus optional `shoot`, `shoot_every`, `anim_fps`, and boss `routine`/`routines`.
 `texture` is the filename only; `enemy_defs.gd` prepends `res://assets/images/`
 (`E.texture_path`). `frames` = number of vertical slices in the PNG strip.
-`E.get_def(type)` returns a deep copy.
+`E.get_def(type)` returns a deep copy. Enemy type keys are data-only: GDScript
+must not hardcode any type name. Unknown types are warned once and skipped;
+`enemy2.png` is only a texture filename, not a type key.
 
 - `class`: `"creep"` (default) uses `path` with `loops`. `"boss"` plays `path`
   once as its entry, then cycles the paths in `routine`/`routines`/`rutines`
@@ -247,7 +251,7 @@ Current bosses: `boss1` (80x80, hp 10, shoots `shoot_path_double_down`) and
    ```
    (Add `"shoot": "shoot_path_to_hero"` and/or `"shoot_every": 0.5` to make it fire.)
    For a boss, use `"class": "boss"` with an entry `"path"` and `"routine": ["pathA", "pathB"]`.
-3. Reference `"enemyNew"` from a wave in `data/levels.json` (see below).
+3. Reference `"enemyNew"` from a wave in any registered file under `data/levels/` (see below).
 
 No editor resource work is needed; `SpriteFrames` are built at runtime from the strip.
 
@@ -301,13 +305,17 @@ Several other images exist but are not wired yet (`enemy3`, `enemy23-28`,
 
 ## Levels
 
-`data/levels.json` is an object keyed by level number:
-`{ "1": { "time": 70, "waves": [ ... ] }, "2": { ... } }`.
+`data/levels.json` is a manual registry keyed by level number:
+`{ "1": "nivel1.json", "2": "nivel2.json" }`. Values are filenames under
+`data/levels/` or explicit `res://` paths. Each registered file holds
+`{ "time": 70, "music": "...", "waves": [...] }`. There is no directory
+auto-discovery: to add a level, create its file and register it manually.
+
 Each wave:
 
 ```json
 { "at": 5, "gap": 0.5, "count": 5, "type": "enemy1der", "origin": [-40, 40], "loops": 2, "path": "optional_override" }
-{ "at": 3, "type": "enemy24", "origin": [-100, -100], "lines": [{ "from": [100, 200], "to": [600, 200], "count": 6 }] }
+{ "at": 3, "type": "enemyNew", "origin": [-100, -100], "lines": [{ "from": [100, 200], "to": [600, 200], "count": 6 }] }
 ```
 
 - `at/gap/count` expand to spawns at `at + i*gap` (`count` default 1, `gap` default 0).
@@ -322,8 +330,11 @@ Each wave:
 - `loops` = total path passes/repetitions (default 1); enemy is freed when passes complete.
 - `powerup` (optional): `"speed"|"power"|"energy"`. When the last enemy in that wave is destroyed, that powerup spawns at its position.
 
-`levels.gd` loads/expands this into spawn dicts and groups them with
-`build_spawn_index` / `L.time_key(spawnAt)`. Wave enemies carry `wave_id/wave_count/powerup` for runtime drop tracking.
+`levels.gd` loads the registry, caches each raw level body, then expands it into
+spawn dicts and groups them with `build_spawn_index` / `L.time_key(spawnAt)`.
+`L.level_numbers()` returns registered numeric ids in order; `L.next_level(id)`
+returns the next id or `0` after the last. Wave enemies carry
+`wave_id/wave_count/powerup` for runtime drop tracking.
 
 ## Maps / terrain
 
@@ -456,7 +467,7 @@ Helpers: `rects_collide`, `top_limit`, `right_limit`, `bottom_limit`, `left_limi
 - Snake trail/group helpers: `scripts/snake.gd`
 - Tunables & math helpers: `scripts/config.gd`
 - Enemy catalog: `scripts/enemy_defs.gd`
-- Waves/levels: `scripts/levels.gd`
+- Waves/levels: `scripts/levels.gd`, `data/levels.json`, `data/levels/`
 - Motion paths: `scripts/paths.gd`
 - Hit tint: `scripts/hit_tint.gd`
 - Map loader: `scripts/map_defs.gd` / `data/maps.json`

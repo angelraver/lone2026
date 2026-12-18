@@ -95,6 +95,7 @@ var enemy_tex_cache: Dictionary = {} # type -> {sprite_frames, w, h, hp, speed, 
 var powerup_tex_cache: Dictionary = {} # type -> {sprite_frames, w, h}
 var wave_powerups: Dictionary = {} # wave_id -> {remaining:int, total:int, powerup:String, dropped:bool}
 var snake_groups: Dictionary = {} # group_id -> {trail:Array, head_dist:float, spacing:float, members:Array}
+var missing_enemy_warned: Dictionary = {}
 var terrain_speed_px := 0.0
 var terrain_active := false
 var audio: Node
@@ -292,7 +293,7 @@ func _new_game() -> void:
 	_setup_terrain()
 
 func start_level(level_num: int) -> void:
-	current_level = clampi(level_num, 1, 4)
+	current_level = L.resolve_level(level_num, INITIAL_LEVEL)
 	screen_name = "levelStart"
 	debug_time_start_msec = Time.get_ticks_msec()
 	mark_time = global_time
@@ -402,13 +403,13 @@ func _handle_enter() -> void:
 				audio.stop_bgm()
 			get_tree().change_scene_to_file(TITLE_SCENE)
 		"levelCompleted":
-			if current_level >= 4:
-				current_level = INITIAL_LEVEL
+			var next_id := L.next_level(current_level)
+			if next_id == 0:
 				if audio:
 					audio.stop_bgm()
 				get_tree().change_scene_to_file(TITLE_SCENE)
 			else:
-				start_level(current_level + 1)
+				start_level(next_id)
 
 # -------------------------
 # Screens
@@ -670,7 +671,13 @@ func _load_level_enemys() -> void:
 		if bool(enemy.spawned):
 			continue
 		var etype := String(enemy.type)
-		var def: Dictionary = enemy_tex_cache.get(etype, enemy_tex_cache["enemy2"])
+		if not enemy_tex_cache.has(etype):
+			if not missing_enemy_warned.has(etype):
+				missing_enemy_warned[etype] = true
+				push_warning("main: unknown enemy type '%s' in level %d" % [etype, current_level])
+			enemy["spawned"] = true
+			continue
+		var def: Dictionary = enemy_tex_cache[etype]
 		var spawn_pos := Vector2(float(enemy.x), float(enemy.y))
 		var forced_path := ""
 		var target_arr: Array = enemy.get("target", [])

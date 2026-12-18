@@ -4,19 +4,21 @@ class_name Levels
 const C = preload("res://scripts/config.gd")
 const E = preload("res://scripts/enemy_defs.gd")
 const DATA_PATH := "res://data/levels.json"
+const LEVELS_DIR := "res://data/levels/"
 
-static var _levels_cache: Dictionary = {}
+static var _registry_cache: Dictionary = {}
+static var _level_cache: Dictionary = {}
 static var _wave_uid: int = 0
 
-# Levels are declarative in data/levels.json.
-# Format: { "1": { "time": <seconds>, "waves": [ ... ] }, ... }
+# data/levels.json registers level files manually: { "1": "nivel1.json", ... }.
+# Each registered file holds { "time": <seconds>, "music": "...", "waves": [ ... ] }.
 # origin/target: [x, y]. x/y fallback is also supported.
 # targets: [[x, y], ...] or lines: [{from, to, count}, ...] expand one enemy per point.
 # x/y values accept numbers, "rand", "mid", "max", "rand_half" (y), null, or [base, offset].
 
-static func _load_levels() -> Dictionary:
-	if not _levels_cache.is_empty():
-		return _levels_cache
+static func _load_registry() -> Dictionary:
+	if not _registry_cache.is_empty():
+		return _registry_cache
 	var file := FileAccess.open(DATA_PATH, FileAccess.READ)
 	if file == null:
 		push_error("Levels: could not open %s" % DATA_PATH)
@@ -25,8 +27,67 @@ static func _load_levels() -> Dictionary:
 	if typeof(parsed) != TYPE_DICTIONARY:
 		push_error("Levels: invalid JSON in %s" % DATA_PATH)
 		return {}
-	_levels_cache = parsed
-	return _levels_cache
+	_registry_cache = parsed
+	return _registry_cache
+
+static func _level_path(value: Variant) -> String:
+	var raw := String(value).strip_edges()
+	if raw == "":
+		return ""
+	if raw.begins_with("res://"):
+		return raw
+	return LEVELS_DIR + raw
+
+static func _load_level_body(key: String) -> Dictionary:
+	if _level_cache.has(key):
+		return _level_cache[key]
+	_level_cache[key] = {}
+	var registry := _load_registry()
+	if not registry.has(key):
+		return {}
+	var path := _level_path(registry[key])
+	if path == "":
+		push_warning("Levels: empty file for level %s" % key)
+		return {}
+	var file := FileAccess.open(path, FileAccess.READ)
+	if file == null:
+		push_error("Levels: could not open %s" % path)
+		return {}
+	var parsed = JSON.parse_string(file.get_as_text())
+	if typeof(parsed) != TYPE_DICTIONARY:
+		push_error("Levels: invalid JSON in %s" % path)
+		return {}
+	_level_cache[key] = parsed
+	return parsed
+
+static func level_numbers() -> Array[int]:
+	var ids: Array[int] = []
+	for key in _load_registry().keys():
+		var s := String(key)
+		if not s.is_valid_int():
+			continue
+		var n := s.to_int()
+		if not ids.has(n):
+			ids.append(n)
+	ids.sort()
+	return ids
+
+static func resolve_level(n: int, fallback: int = 1) -> int:
+	var ids := level_numbers()
+	if ids.is_empty():
+		return fallback
+	if ids.has(n):
+		return n
+	if ids.has(fallback):
+		return fallback
+	return ids[0]
+
+static func next_level(n: int) -> int:
+	var ids := level_numbers()
+	for i in range(ids.size()):
+		if ids[i] == n and i + 1 < ids.size():
+			return ids[i + 1]
+	return 0
 
 static func _resolve_x(v, enemy_type: String = "") -> float:
 	if typeof(v) == TYPE_ARRAY:
@@ -164,7 +225,9 @@ static func _make_spawn(enemy_type: String, wave: Dictionary, spawn_at: float, w
 
 static func _expand_wave(wave: Dictionary) -> Array:
 	var enemys: Array = []
-	var enemy_type := String(wave.get("type", "enemy2"))
+	var enemy_type := String(wave.get("type", ""))
+	if E.get_def(enemy_type).is_empty():
+		return enemys
 	var count := maxi(1, int(wave.get("count", 1)))
 	var gap := float(wave.get("gap", 0.0))
 	var spawn_at := float(wave.get("at", 0.0))
@@ -216,19 +279,19 @@ static func _expand_wave(wave: Dictionary) -> Array:
 	return enemys
 
 static func level_config(n: int) -> Dictionary:
-	var levels := _load_levels()
-	var key := str(n)
-	var src: Dictionary = levels.get(key, {})
-	if src.is_empty() and not levels.is_empty():
-		var keys := levels.keys()
-		keys.sort()
-		src = levels.get(str(keys[0]), {})
+	var src := _load_level_body(str(n))
+	if src.is_empty():
+		var ids := level_numbers()
+		if not ids.is_empty():
+			src = _load_level_body(str(ids[0]))
 	if src.is_empty():
 		src = {"time": 70.0, "waves": [], "music": ""}
 	var enemys: Array = []
-	for w in src.get("waves", []):
-		if typeof(w) == TYPE_DICTIONARY:
-			enemys.append_array(_expand_wave(w))
+	var waves = src.get("waves", [])
+	if typeof(waves) == TYPE_ARRAY:
+		for w in waves:
+			if typeof(w) == TYPE_DICTIONARY:
+				enemys.append_array(_expand_wave(w))
 	return {"time": float(src.get("time", 70.0)), "enemys": enemys, "music": String(src.get("music", ""))}
 
 # Pre-group spawns by time key for O(1) lookup per tick.

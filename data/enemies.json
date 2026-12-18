@@ -1,5 +1,5 @@
 {
-  "enemy1der": {
+  "trenDer": {
     "class": "creep",
     "texture": "enemy1.png",
     "frames": 2,
@@ -19,7 +19,7 @@
     "speed": 6,
     "path": "left_curve_up_right"
   },
-  "enemy2": {
+  "yellowDown": {
     "class": "creep",
     "texture": "enemy2.png",
     "frames": 2,
@@ -49,7 +49,7 @@
     "speed": 6,
     "path": "zigzag_down_left"
   },
-  "pathAngular": {
+  "trenDiagonalIzq": {
     "class": "creep",
     "texture": "enemy4.png",
     "frames": 4,
@@ -59,7 +59,7 @@
     "speed": 6,
     "path": "angular_left"
   },
-  "pathAngular2": {
+  "trenDiagonalDer": {
     "class": "creep",
     "texture": "enemy4.png",
     "frames": 4,
