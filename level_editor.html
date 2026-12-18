@@ -1,0 +1,1218 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LEVEL EDITOR</title>
+<style>
+  :root {
+    --bg: #0b0b0d;
+    --panel: #15161a;
+    --panel2: #1d1f25;
+    --line: #2d3038;
+    --text: #e8e8e8;
+    --muted: #8f939e;
+    --accent: #5ef2c2;
+    --accent2: #ffcc66;
+    --bad: #ff6b6b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 13px;
+  }
+  .topbar {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    padding: 12px 14px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--line);
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  .brand {
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    white-space: nowrap;
+  }
+  .brand small {
+    display: block;
+    color: var(--muted);
+    font-size: 10px;
+    font-weight: 400;
+    letter-spacing: 1px;
+  }
+  .controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: 1;
+    min-width: 0;
+  }
+  button, select, input, textarea {
+    font: inherit;
+    color: var(--text);
+    background: var(--panel2);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+  }
+  button { cursor: pointer; }
+  button:disabled, select:disabled { opacity: .45; cursor: default; }
+  .folder, .copy {
+    padding: 10px 14px;
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    background: transparent;
+    border-radius: 4px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    white-space: nowrap;
+  }
+  .folder:hover, .copy:hover:not(:disabled) { background: rgba(94,242,194,.1); }
+  .copy { font-size: 15px; }
+  #folderInput { display: none; }
+  #levelSelect {
+    min-width: 220px;
+    max-width: 420px;
+    padding: 9px 10px;
+  }
+  .status {
+    padding: 8px 14px;
+    background: #101115;
+    color: var(--muted);
+    border-bottom: 1px solid var(--line);
+  }
+  .status.error { color: var(--bad); }
+  .status.ok { color: var(--accent); }
+  main {
+    display: grid;
+    grid-template-columns: 300px minmax(0, 1fr);
+    gap: 14px;
+    padding: 14px;
+    align-items: start;
+  }
+  .hidden { display: none !important; }
+  aside, .workspace {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+  }
+  aside { position: sticky; top: 78px; }
+  .panel-title {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--line);
+    color: var(--accent2);
+    font-weight: 700;
+    letter-spacing: 1px;
+    display: flex;
+    justify-content: space-between;
+  }
+  .enemy-list {
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: calc(100vh - 150px);
+    overflow: auto;
+  }
+  .enemy-card {
+    display: grid;
+    grid-template-columns: 64px minmax(0, 1fr);
+    gap: 8px;
+    padding: 8px;
+    background: var(--panel2);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    cursor: grab;
+  }
+  .enemy-card:hover { border-color: var(--accent); }
+  .enemy-card.dragging { opacity: .5; }
+  .enemy-card canvas {
+    width: 64px;
+    height: 40px;
+    background: #000;
+    border: 1px solid #000;
+    image-rendering: pixelated;
+  }
+  .enemy-card strong { display: block; color: var(--text); overflow-wrap: anywhere; }
+  .enemy-card span { color: var(--muted); font-size: 11px; }
+  .workspace { min-height: 200px; }
+  .workspace-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 78px;
+    gap: 12px;
+    align-items: stretch;
+  }
+  .meta {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--line);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: end;
+  }
+  .meta-row { display: flex; flex-direction: column; gap: 4px; }
+  .meta-row label { color: var(--muted); font-size: 10px; letter-spacing: 1px; }
+  .meta-row input { padding: 6px 8px; width: 180px; }
+  .file-info { color: var(--accent2); margin-left: auto; align-self: center; }
+  .drop-zone {
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-height: 300px;
+  }
+  .drop-zone.dragover { outline: 2px dashed var(--accent); outline-offset: -6px; }
+  .timeline {
+    display: flex;
+    flex-direction: column;
+    padding: 10px 8px;
+    background: #101115;
+    border-left: 1px solid var(--line);
+    min-height: calc(100vh - 180px);
+  }
+  .timeline-head { display: flex; flex-direction: column; gap: 4px; }
+  .timeline-head label { color: var(--muted); font-size: 10px; letter-spacing: 1px; }
+  .timeline-head input { padding: 5px 6px; width: 100%; }
+  .timeline-bar {
+    position: relative;
+    flex: 1;
+    min-height: calc(100vh - 260px);
+    margin-top: 10px;
+  }
+  .timeline-bar::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, rgba(94,242,194,.03), rgba(94,242,194,.08), rgba(94,242,194,.03));
+    border-left: 1px solid var(--line);
+    border-right: 1px solid var(--line);
+  }
+  .timeline-tick {
+    position: absolute;
+    left: 0;
+    right: 0;
+    border-top: 1px dashed rgba(255,255,255,.07);
+  }
+  .timeline-tick span {
+    position: absolute;
+    right: 2px;
+    top: -7px;
+    color: var(--muted);
+    font-size: 9px;
+  }
+  .timeline-marker {
+    position: absolute;
+    left: 50%;
+    width: 10px;
+    height: 10px;
+    transform: translate(-50%, -50%);
+    cursor: ns-resize;
+    touch-action: none;
+    z-index: 2;
+  }
+  .timeline-marker canvas { width: 10px; height: 10px; image-rendering: pixelated; display: block; }
+  .timeline-extra {
+    position: absolute;
+    right: 2px;
+    transform: translateY(-50%);
+    color: var(--accent2);
+    font-size: 9px;
+    z-index: 3;
+  }
+  .empty {
+    padding: 60px 20px;
+    text-align: center;
+    color: var(--muted);
+    border: 1px dashed var(--line);
+    border-radius: 4px;
+  }
+  .wave-card {
+    background: var(--panel2);
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    overflow: hidden;
+    transition: transform .16s ease, box-shadow .16s ease;
+  }
+  .wave-card.shift-up { transform: translateY(-7px); box-shadow: 0 6px 14px rgba(0,0,0,.28); }
+  .wave-card.shift-down { transform: translateY(7px); box-shadow: 0 -6px 14px rgba(0,0,0,.28); }
+  .drop-placeholder {
+    flex: 0 0 auto;
+    height: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px dashed var(--accent);
+    border-radius: 4px;
+    background: rgba(94,242,194,.08);
+    color: var(--accent);
+    font-size: 10px;
+    letter-spacing: 1px;
+  }
+  .drop-zone.dragover .empty { display: none; }
+  .wave-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 8px;
+    border-bottom: 1px solid var(--line);
+    flex-wrap: wrap;
+  }
+  .wave-head canvas {
+    width: 64px;
+    height: 34px;
+    background: #000;
+    image-rendering: pixelated;
+  }
+  .wave-title { font-weight: 700; color: var(--accent); white-space: nowrap; }
+  .wave-type { color: var(--text); white-space: nowrap; }
+  .wave-type.bad { color: var(--bad); }
+  .wave-stats { margin-left: auto; color: var(--muted); font-size: 11px; white-space: nowrap; }
+  .fields {
+    padding: 8px;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+    gap: 6px;
+  }
+  .field { display: flex; flex-direction: column; gap: 3px; }
+  .field label { color: var(--muted); font-size: 9px; letter-spacing: 1px; }
+  .field input, .field select { padding: 5px 6px; min-width: 0; width: 100%; }
+  .field-small { max-width: 78px; }
+  .field-wide { grid-column: span 2; }
+  .delete {
+    margin-left: auto;
+    padding: 6px 10px;
+    color: var(--bad);
+    border-color: var(--bad);
+    background: transparent;
+    font-weight: 700;
+  }
+  .delete:hover { background: rgba(255,107,107,.12); }
+  details { grid-column: 1 / -1; border-top: 1px solid var(--line); padding-top: 8px; }
+  summary { cursor: pointer; color: var(--accent2); }
+  .json-fields { display: grid; gap: 8px; padding: 8px 0; }
+  .json-fields label { color: var(--muted); font-size: 10px; }
+  textarea {
+    width: 100%;
+    min-height: 58px;
+    padding: 7px;
+    resize: vertical;
+    font-size: 12px;
+  }
+  textarea.bad { border-color: var(--bad); }
+  .output {
+    margin: 0 14px 14px;
+    width: calc(100% - 28px);
+    height: 190px;
+  }
+  .toast {
+    position: fixed;
+    right: 16px;
+    bottom: 16px;
+    padding: 10px 14px;
+    background: var(--accent);
+    color: #06110d;
+    border-radius: 4px;
+    font-weight: 700;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .15s;
+  }
+  .toast.show { opacity: 1; }
+  .toast.bad { background: var(--bad); color: #180303; }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">LEVEL EDITOR<small>READ-ONLY DATA / IN-MEMORY EDITS</small></div>
+  <div class="controls">
+    <label class="folder" for="folderInput">SELECT DATA FOLDER</label>
+    <input id="folderInput" type="file" webkitdirectory directory multiple>
+    <select id="levelSelect" disabled><option>NO LEVELS</option></select>
+  </div>
+  <button id="copyBtn" class="copy" disabled>JSON TO CLIPBOARD</button>
+</header>
+<div id="status" class="status">Choose the project <b>data</b> folder to load levels.json, enemies.json and level files.</div>
+<main id="main" class="hidden">
+  <aside>
+    <div class="panel-title">ENEMIES <span id="enemyCount">0</span></div>
+    <div id="enemyList" class="enemy-list"></div>
+  </aside>
+  <section class="workspace">
+    <div id="meta" class="meta"></div>
+    <div class="workspace-body">
+      <div id="dropZone" class="drop-zone"></div>
+      <aside class="timeline">
+        <div id="timelineHead" class="timeline-head"></div>
+        <div id="timelineBar" class="timeline-bar"></div>
+      </aside>
+    </div>
+  </section>
+</main>
+<textarea id="output" class="output hidden" readonly></textarea>
+<div id="toast" class="toast"></div>
+<script>
+const $ = (selector) => document.querySelector(selector);
+const folderInput = $("#folderInput");
+const levelSelect = $("#levelSelect");
+const copyBtn = $("#copyBtn");
+const statusEl = $("#status");
+const mainEl = $("#main");
+const enemyList = $("#enemyList");
+const enemyCount = $("#enemyCount");
+const metaEl = $("#meta");
+const dropZone = $("#dropZone");
+const timelineHead = $("#timelineHead");
+const timelineBar = $("#timelineBar");
+const output = $("#output");
+const toastEl = $("#toast");
+
+const state = {
+  files: new Map(),
+  registry: {},
+  enemies: {},
+  enemyKeys: [],
+  selectedKey: "",
+  level: null,
+  dirty: false
+};
+
+const KNOWN_WAVE_KEYS = new Set(["at", "gap", "count", "type", "origin", "loops", "powerup", "targets", "lines", "formation"]);
+const VALUE_TOKENS = new Set(["rand", "max", "mid", "rand_half"]);
+const DEFAULT_FPS = 15;
+const previews = new Map();
+let previewLoopRunning = false;
+const dropPlaceholder = document.createElement("div");
+dropPlaceholder.className = "drop-placeholder";
+dropPlaceholder.textContent = "DROP WAVE HERE";
+let draggingType = "";
+let currentDropIndex = -1;
+
+function setStatus(text, kind) {
+  statusEl.className = "status" + (kind ? " " + kind : "");
+  statusEl.textContent = text;
+}
+
+function toast(text, bad) {
+  toastEl.textContent = text;
+  toastEl.className = "toast show" + (bad ? " bad" : "");
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => { toastEl.className = "toast"; }, 1800);
+}
+
+function normalizePath(file) {
+  const name = file.name;
+  const relative = (file.webkitRelativePath || name).replace(/\\/g, "/");
+  const marker = relative.indexOf("data/");
+  if (marker >= 0) return relative.slice(marker);
+  if (name === "levels.json" || name === "enemies.json") return "data/" + name;
+  if (/^nivel.+\.json$/i.test(name)) return "data/levels/" + name;
+  return "data/" + relative;
+}
+
+function readFileText(file) {
+  if (typeof file.text === "function") return file.text();
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(reader.error);
+    reader.readAsText(file);
+  });
+}
+
+async function readJSON(path) {
+  const file = state.files.get(path);
+  if (!file) throw new Error("Missing file: " + path);
+  const text = await readFileText(file);
+  return JSON.parse(text);
+}
+
+function resolveLevelPath(value) {
+  let raw = String(value || "").trim();
+  if (!raw) throw new Error("Empty registry entry");
+  if (raw.startsWith("res://")) raw = raw.slice(6);
+  if (raw.startsWith("/")) raw = raw.slice(1);
+  raw = raw.replace(/^\.\//, "");
+  if (raw.startsWith("data/")) return raw;
+  if (raw.startsWith("levels/")) return "data/" + raw;
+  return "data/levels/" + raw;
+}
+
+function levelKeys() {
+  return Object.keys(state.registry).sort((a, b) => {
+    const na = Number(a);
+    const nb = Number(b);
+    const aNum = Number.isFinite(na);
+    const bNum = Number.isFinite(nb);
+    if (aNum && bNum) return na - nb;
+    if (aNum) return -1;
+    if (bNum) return 1;
+    return a.localeCompare(b);
+  });
+}
+
+function markDirty() {
+  if (!state.dirty) {
+    state.dirty = true;
+    setStatus("Unsaved in-memory changes. Use JSON TO CLIPBOARD to export.", "ok");
+  }
+}
+
+function formatValue(value) {
+  if (typeof value === "string") return value;
+  if (value === undefined) return "";
+  return JSON.stringify(value);
+}
+
+function parseValue(raw) {
+  const text = String(raw).trim();
+  if (text === "") return null;
+  if (VALUE_TOKENS.has(text)) return text;
+  if (text === "null") return null;
+  if (/^-?\d+(\.\d+)?$/.test(text)) return Number(text);
+  try {
+    return JSON.parse(text);
+  } catch (_) {
+    return text;
+  }
+}
+
+function makeCanvas(type, width, height) {
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  startPreview(canvas, type);
+  return canvas;
+}
+
+function drawPreviewPlaceholder(canvas, text, color, size) {
+  const ctx = canvas.getContext("2d");
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = "#050505";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = color;
+  ctx.font = (size || 10) + "px monospace";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(text, canvas.width / 2, canvas.height / 2);
+}
+
+function drawPreviewFrame(preview, frame) {
+  const canvas = preview.canvas;
+  const ctx = preview.ctx;
+  const sy = Math.min(frame * preview.frameH, Math.max(0, preview.imageH - preview.frameH));
+  const scale = Math.min(canvas.width / preview.frameW, canvas.height / preview.frameH);
+  const drawW = preview.frameW * scale;
+  const drawH = preview.frameH * scale;
+  const dx = (canvas.width - drawW) / 2;
+  const dy = (canvas.height - drawH) / 2;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = "#050505";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(preview.image, 0, sy, preview.frameW, preview.frameH, dx, dy, drawW, drawH);
+  preview.frame = frame;
+}
+
+function startPreviewLoop() {
+  if (previewLoopRunning) return;
+  previewLoopRunning = true;
+  requestAnimationFrame(tickPreviews);
+}
+
+function tickPreviews(now) {
+  for (const [canvas, preview] of previews) {
+    if (!canvas.isConnected) {
+      previews.delete(canvas);
+      continue;
+    }
+    if (!preview.ready) continue;
+    const frame = Math.floor(((now - preview.start) / 1000) * preview.fps) % preview.frames;
+    if (frame !== preview.frame) drawPreviewFrame(preview, frame);
+  }
+  if (previews.size > 0) {
+    requestAnimationFrame(tickPreviews);
+  } else {
+    previewLoopRunning = false;
+  }
+}
+
+function startPreview(canvas, type) {
+  const def = state.enemies[type];
+  if (!def) {
+    drawPreviewPlaceholder(canvas, "?", "#ff6b6b", 14);
+    return;
+  }
+  const preview = {
+    canvas: canvas,
+    ctx: canvas.getContext("2d"),
+    image: new Image(),
+    frames: Math.max(1, Number(def.frames) || 1),
+    fps: Math.max(1, Number(def.anim_fps) || DEFAULT_FPS),
+    frame: -1,
+    ready: false,
+    start: performance.now(),
+    frameW: 0,
+    frameH: 0,
+    imageH: 0
+  };
+  previews.set(canvas, preview);
+  preview.image.onload = () => {
+    if (previews.get(canvas) !== preview) return;
+    preview.frameW = preview.image.naturalWidth || Number(def.w) || 40;
+    preview.imageH = preview.image.naturalHeight || preview.frameW * preview.frames;
+    preview.frameH = Math.max(1, preview.imageH / preview.frames);
+    preview.start = performance.now();
+    preview.ready = true;
+    drawPreviewFrame(preview, 0);
+    startPreviewLoop();
+  };
+  preview.image.onerror = () => {
+    if (previews.get(canvas) !== preview) return;
+    previews.delete(canvas);
+    drawPreviewPlaceholder(canvas, "NO IMG", "#ffcc66", 10);
+  };
+  preview.image.src = "assets/images/" + String(def.texture || "");
+}
+
+function drawStaticFrame(canvas, type) {
+  const ctx = canvas.getContext("2d");
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = "#050505";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  const def = state.enemies[type];
+  if (!def) {
+    ctx.fillStyle = "#ff6b6b";
+    ctx.fillRect(2, 2, 6, 6);
+    return;
+  }
+  const image = new Image();
+  image.onload = () => {
+    const frames = Math.max(1, Number(def.frames) || 1);
+    const frameW = image.naturalWidth || Number(def.w) || 40;
+    const frameH = Math.max(1, (image.naturalHeight || frameW * frames) / frames);
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(image, 0, 0, frameW, frameH, 0, 0, canvas.width, canvas.height);
+  };
+  image.src = "assets/images/" + String(def.texture || "");
+}
+
+function renderPalette() {
+  enemyList.innerHTML = "";
+  state.enemyKeys = Object.keys(state.enemies);
+  enemyCount.textContent = String(state.enemyKeys.length);
+  for (const key of state.enemyKeys) {
+    const def = state.enemies[key];
+    const card = document.createElement("div");
+    card.className = "enemy-card";
+    card.draggable = true;
+    card.title = "Drag into the level or click to add a wave";
+    card.appendChild(makeCanvas(key, 64, 40));
+    const info = document.createElement("div");
+    const name = document.createElement("strong");
+    name.textContent = key;
+    const stats = document.createElement("span");
+    stats.textContent = [def.class || "creep", "hp " + (def.hp ?? 1), "spd " + (def.speed ?? 0), def.path || "-"].join(" / ");
+    info.appendChild(name);
+    info.appendChild(stats);
+    card.appendChild(info);
+    card.addEventListener("dragstart", (event) => {
+      event.dataTransfer.setData("text/plain", key);
+      event.dataTransfer.effectAllowed = "copy";
+      draggingType = key;
+      card.classList.add("dragging");
+    });
+    card.addEventListener("dragend", () => {
+      card.classList.remove("dragging");
+      draggingType = "";
+      clearDropFeedback();
+    });
+    card.addEventListener("click", () => addWave(key));
+    enemyList.appendChild(card);
+  }
+}
+
+function addNumberField(parent, label, value, step, commit, small) {
+  const field = document.createElement("div");
+  field.className = "field" + (small ? " field-small" : "");
+  const input = document.createElement("input");
+  const labelEl = document.createElement("label");
+  labelEl.textContent = label;
+  input.type = "number";
+  input.step = String(step);
+  input.value = String(value ?? 0);
+  input.addEventListener("change", () => {
+    commit(Number(input.value));
+    markDirty();
+    renderWaves();
+  });
+  field.appendChild(labelEl);
+  field.appendChild(input);
+  parent.appendChild(field);
+}
+
+function addTextField(parent, label, value, commit, wide) {
+  const field = document.createElement("div");
+  field.className = "field" + (wide ? " field-wide" : "");
+  const input = document.createElement("input");
+  const labelEl = document.createElement("label");
+  labelEl.textContent = label;
+  input.type = "text";
+  input.value = String(value ?? "");
+  input.addEventListener("change", () => {
+    commit(input.value);
+    markDirty();
+    renderWaves();
+  });
+  field.appendChild(labelEl);
+  field.appendChild(input);
+  parent.appendChild(field);
+}
+
+function addJsonArea(parent, label, value, commit) {
+  const wrap = document.createElement("div");
+  const labelEl = document.createElement("label");
+  labelEl.textContent = label;
+  const area = document.createElement("textarea");
+  area.value = value === undefined ? "" : JSON.stringify(value, null, 2);
+  area.addEventListener("change", () => {
+    const raw = area.value.trim();
+    if (raw === "") {
+      commit(undefined);
+      markDirty();
+      renderWaves();
+      return;
+    }
+    try {
+      commit(JSON.parse(raw));
+      markDirty();
+      renderWaves();
+    } catch (error) {
+      area.classList.add("bad");
+      toast("Invalid JSON: " + label, true);
+    }
+  });
+  wrap.appendChild(labelEl);
+  wrap.appendChild(area);
+  parent.appendChild(wrap);
+}
+
+function renderWave(wave, index) {
+  const card = document.createElement("article");
+  card.className = "wave-card";
+  const head = document.createElement("div");
+  head.className = "wave-head";
+  head.appendChild(makeCanvas(wave.type, 64, 34));
+  const title = document.createElement("span");
+  title.className = "wave-title";
+  title.textContent = "WAVE " + (index + 1);
+  const type = document.createElement("span");
+  type.className = "wave-type" + (state.enemies[wave.type] ? "" : " bad");
+  type.textContent = state.enemies[wave.type] ? wave.type : wave.type + " (UNKNOWN)";
+  const stats = document.createElement("span");
+  stats.className = "wave-stats";
+  stats.textContent = [
+    "at " + formatValue(wave.at ?? 0),
+    "count " + formatValue(wave.count ?? 1),
+    "gap " + formatValue(wave.gap ?? 0),
+    "loops " + formatValue(wave.loops ?? 1),
+    wave.powerup ? "powerup " + wave.powerup : ""
+  ].filter(Boolean).join(" · ");
+  const del = document.createElement("button");
+  del.className = "delete";
+  del.textContent = "X";
+  del.title = "Delete wave";
+  del.addEventListener("click", () => deleteWave(index));
+  head.appendChild(title);
+  head.appendChild(type);
+  head.appendChild(stats);
+  head.appendChild(del);
+  card.appendChild(head);
+
+  const fields = document.createElement("div");
+  fields.className = "fields";
+  addNumberField(fields, "AT", wave.at ?? 0, 0.5, (value) => {
+    wave.at = value;
+    renderTimeline();
+  }, true);
+  addNumberField(fields, "GAP", wave.gap ?? 0, 0.5, (value) => { wave.gap = value; }, true);
+  addNumberField(fields, "COUNT", wave.count ?? 1, 1, (value) => { wave.count = value; }, true);
+  addNumberField(fields, "LOOPS", wave.loops ?? 1, 1, (value) => { wave.loops = value; }, true);
+
+  const typeField = document.createElement("div");
+  typeField.className = "field field-wide";
+  const typeLabel = document.createElement("label");
+  typeLabel.textContent = "TYPE";
+  const typeSelect = document.createElement("select");
+  for (const key of state.enemyKeys) {
+    const option = document.createElement("option");
+    option.value = key;
+    option.textContent = key;
+    typeSelect.appendChild(option);
+  }
+  if (!state.enemies[wave.type]) {
+    const option = document.createElement("option");
+    option.value = String(wave.type);
+    option.textContent = String(wave.type) + " (UNKNOWN)";
+    typeSelect.appendChild(option);
+  }
+  typeSelect.value = String(wave.type);
+  typeSelect.addEventListener("change", () => {
+    wave.type = typeSelect.value;
+    markDirty();
+    renderWaves();
+    renderTimeline();
+  });
+  typeField.appendChild(typeLabel);
+  typeField.appendChild(typeSelect);
+  fields.appendChild(typeField);
+
+  const powerField = document.createElement("div");
+  powerField.className = "field field-wide";
+  const powerLabel = document.createElement("label");
+  powerLabel.textContent = "POWERUP";
+  const powerSelect = document.createElement("select");
+  for (const value of ["", "speed", "power", "energy"]) {
+    const option = document.createElement("option");
+    option.value = value;
+    option.textContent = value === "" ? "none" : value;
+    powerSelect.appendChild(option);
+  }
+  powerSelect.value = String(wave.powerup || "");
+  powerSelect.addEventListener("change", () => {
+    if (powerSelect.value) wave.powerup = powerSelect.value;
+    else delete wave.powerup;
+    markDirty();
+    renderWaves();
+  });
+  powerField.appendChild(powerLabel);
+  powerField.appendChild(powerSelect);
+  fields.appendChild(powerField);
+
+  const origin = Array.isArray(wave.origin) ? wave.origin : [wave.origin, null];
+  const currentOrigin = () => Array.isArray(wave.origin) ? wave.origin : [wave.origin, null];
+  addTextField(fields, "ORIGIN X", formatValue(origin[0]), (value) => {
+    const next = currentOrigin();
+    next[0] = parseValue(value);
+    wave.origin = next;
+  }, true);
+  addTextField(fields, "ORIGIN Y", formatValue(origin[1]), (value) => {
+    const next = currentOrigin();
+    next[1] = parseValue(value);
+    wave.origin = next;
+  }, true);
+
+  const advanced = document.createElement("details");
+  const summary = document.createElement("summary");
+  summary.textContent = "ADVANCED JSON";
+  advanced.appendChild(summary);
+  const advancedFields = document.createElement("div");
+  advancedFields.className = "json-fields";
+  for (const key of ["targets", "lines", "formation"]) {
+    addJsonArea(advancedFields, key.toUpperCase(), wave[key], (value) => {
+      if (value === undefined) delete wave[key];
+      else wave[key] = value;
+    });
+  }
+  const extras = {};
+  for (const key of Object.keys(wave)) {
+    if (!KNOWN_WAVE_KEYS.has(key)) extras[key] = wave[key];
+  }
+  addJsonArea(advancedFields, "EXTRA KEYS", Object.keys(extras).length ? extras : undefined, (value) => {
+    for (const key of Object.keys(wave)) {
+      if (!KNOWN_WAVE_KEYS.has(key)) delete wave[key];
+    }
+    if (value && typeof value === "object" && !Array.isArray(value)) {
+      for (const key of Object.keys(value)) wave[key] = value[key];
+    }
+  });
+  advanced.appendChild(advancedFields);
+  fields.appendChild(advanced);
+  card.appendChild(fields);
+  return card;
+}
+
+function renderWaves() {
+  dropZone.innerHTML = "";
+  if (!state.level) return;
+  const waves = state.level.waves || [];
+  if (waves.length === 0) {
+    const empty = document.createElement("div");
+    empty.className = "empty";
+    empty.textContent = "Drop enemies here to create waves.";
+    dropZone.appendChild(empty);
+    return;
+  }
+  waves.forEach((wave, index) => dropZone.appendChild(renderWave(wave, index)));
+}
+
+function renderMeta() {
+  metaEl.innerHTML = "";
+  if (!state.level) return;
+  const musicField = document.createElement("div");
+  musicField.className = "meta-row";
+  const musicLabel = document.createElement("label");
+  musicLabel.textContent = "MUSIC";
+  const musicInput = document.createElement("input");
+  musicInput.type = "text";
+  musicInput.value = String(state.level.music || "");
+  musicInput.addEventListener("change", () => {
+    if (musicInput.value) state.level.music = musicInput.value;
+    else delete state.level.music;
+    markDirty();
+  });
+  musicField.appendChild(musicLabel);
+  musicField.appendChild(musicInput);
+
+  const fileInfo = document.createElement("div");
+  fileInfo.className = "file-info";
+  fileInfo.textContent = String(state.registry[state.selectedKey] || "") + " · " + (state.level.waves || []).length + " waves";
+
+  metaEl.appendChild(musicField);
+  metaEl.appendChild(fileInfo);
+}
+
+function timelineTotal() {
+  return Math.max(1, Number(state.level && state.level.time) || 1);
+}
+
+function renderTimeline() {
+  timelineHead.innerHTML = "";
+  timelineBar.innerHTML = "";
+  if (!state.level) return;
+
+  const label = document.createElement("label");
+  label.textContent = "TIME";
+  const input = document.createElement("input");
+  input.type = "number";
+  input.step = "1";
+  input.min = "1";
+  input.value = String(timelineTotal());
+  input.addEventListener("change", () => {
+    const value = Math.max(1, Number(input.value) || 1);
+    state.level.time = value;
+    input.value = String(value);
+    markDirty();
+    renderTimeline();
+  });
+  timelineHead.appendChild(label);
+  timelineHead.appendChild(input);
+
+  for (const ratio of [0, 0.25, 0.5, 0.75, 1]) {
+    const tick = document.createElement("div");
+    tick.className = "timeline-tick";
+    tick.style.top = (ratio * 100) + "%";
+    const tickLabel = document.createElement("span");
+    tickLabel.textContent = Math.round(ratio * 100) + "%";
+    tick.appendChild(tickLabel);
+    timelineBar.appendChild(tick);
+  }
+
+  const total = timelineTotal();
+  const waves = state.level.waves || [];
+  const laneHeight = Math.max(1, timelineBar.clientHeight || 1);
+  const groups = new Map();
+
+  waves.forEach((wave, index) => {
+    const ratio = Math.min(1, Math.max(0, (Number(wave.at) || 0) / total));
+    const row = Math.round(ratio * laneHeight);
+    const key = String(row);
+    if (!groups.has(key)) groups.set(key, { ratio: ratio, items: [] });
+    groups.get(key).items.push({ wave: wave, index: index });
+  });
+
+  for (const group of groups.values()) {
+    const shown = group.items.slice(0, 6);
+    const extra = group.items.length - shown.length;
+    const top = (group.ratio * 100) + "%";
+
+    shown.forEach((item, slot) => {
+      const marker = document.createElement("div");
+      marker.className = "timeline-marker";
+      marker.style.top = top;
+      const offset = (slot - (shown.length - 1) / 2) * 10;
+      marker.style.left = "calc(50% " + (offset < 0 ? "- " : "+ ") + Math.abs(offset) + "px)";
+      marker.title = "WAVE " + (item.index + 1) + " · " + item.wave.type + " · at " + (item.wave.at ?? 0);
+
+      const canvas = document.createElement("canvas");
+      canvas.width = 10;
+      canvas.height = 10;
+      drawStaticFrame(canvas, item.wave.type);
+      marker.appendChild(canvas);
+
+      let dragging = false;
+      const applyPointer = (event) => {
+        const rect = timelineBar.getBoundingClientRect();
+        if (rect.height <= 0) return;
+        let nextRatio = (event.clientY - rect.top) / rect.height;
+        nextRatio = Math.min(1, Math.max(0, nextRatio));
+        const value = Math.round(nextRatio * total * 10) / 10;
+        const target = state.level.waves[item.index];
+        if (!target) return;
+        target.at = value;
+        marker.style.top = (nextRatio * 100) + "%";
+        marker.title = "WAVE " + (item.index + 1) + " · " + target.type + " · at " + value;
+      };
+
+      marker.addEventListener("pointerdown", (event) => {
+        dragging = true;
+        marker.setPointerCapture(event.pointerId);
+        applyPointer(event);
+        event.preventDefault();
+      });
+      marker.addEventListener("pointermove", (event) => {
+        if (dragging) applyPointer(event);
+      });
+      const stopDrag = (event) => {
+        if (!dragging) return;
+        dragging = false;
+        if (marker.hasPointerCapture(event.pointerId)) marker.releasePointerCapture(event.pointerId);
+        markDirty();
+        renderWaves();
+        renderTimeline();
+      };
+      marker.addEventListener("pointerup", stopDrag);
+      marker.addEventListener("pointercancel", stopDrag);
+      timelineBar.appendChild(marker);
+    });
+
+    if (extra > 0) {
+      const badge = document.createElement("div");
+      badge.className = "timeline-extra";
+      badge.style.top = top;
+      badge.textContent = "+" + extra;
+      badge.title = extra + " more waves at this time";
+      timelineBar.appendChild(badge);
+    }
+  }
+}
+
+function addWave(type, insertIndex) {
+  if (!state.level) return;
+  if (!state.enemies[type]) {
+    toast("Unknown enemy type: " + type, true);
+    return;
+  }
+  if (!Array.isArray(state.level.waves)) state.level.waves = [];
+  let lastAt = 0;
+  for (const wave of state.level.waves) {
+    lastAt = Math.max(lastAt, Number(wave.at) || 0);
+  }
+  const wave = {
+    at: lastAt + 5,
+    gap: 0,
+    count: 1,
+    type: type,
+    origin: [-40, 40],
+    loops: 1
+  };
+  const waves = state.level.waves;
+  if (typeof insertIndex === "number" && insertIndex >= 0 && insertIndex <= waves.length) {
+    waves.splice(insertIndex, 0, wave);
+  } else {
+    waves.push(wave);
+  }
+  markDirty();
+  renderMeta();
+  renderWaves();
+  renderTimeline();
+}
+
+function deleteWave(index) {
+  if (!state.level || !Array.isArray(state.level.waves)) return;
+  state.level.waves.splice(index, 1);
+  markDirty();
+  renderMeta();
+  renderWaves();
+  renderTimeline();
+}
+
+async function loadLevel(key) {
+  if (state.dirty && !confirm("Discard unsaved in-memory changes and load another level?")) return;
+  try {
+    const path = resolveLevelPath(state.registry[key]);
+    const level = await readJSON(path);
+    if (!level || typeof level !== "object" || Array.isArray(level)) {
+      throw new Error("Level JSON must be an object: " + path);
+    }
+    if (!Array.isArray(level.waves)) level.waves = [];
+    state.level = level;
+    state.selectedKey = key;
+    state.dirty = false;
+    levelSelect.value = key;
+    output.classList.add("hidden");
+    mainEl.classList.remove("hidden");
+    copyBtn.disabled = false;
+    setStatus("Loaded " + path + ". Edits stay in memory only.", "ok");
+    renderMeta();
+    renderWaves();
+    renderTimeline();
+  } catch (error) {
+    setStatus("ERROR loading level: " + error.message, "error");
+  }
+}
+
+function populateLevelSelect() {
+  const keys = levelKeys();
+  levelSelect.innerHTML = "";
+  if (keys.length === 0) {
+    const option = document.createElement("option");
+    option.textContent = "NO LEVELS";
+    levelSelect.appendChild(option);
+    levelSelect.disabled = true;
+    return;
+  }
+  for (const key of keys) {
+    const option = document.createElement("option");
+    option.value = key;
+    option.textContent = "LEVEL " + key + " — " + String(state.registry[key]);
+    levelSelect.appendChild(option);
+  }
+  levelSelect.disabled = false;
+  levelSelect.value = keys[0];
+}
+
+function legacyCopy(text) {
+  const area = document.createElement("textarea");
+  area.value = text;
+  area.setAttribute("readonly", "");
+  area.style.position = "fixed";
+  area.style.top = "0";
+  area.style.left = "0";
+  area.style.opacity = "0";
+  document.body.appendChild(area);
+  area.select();
+  area.setSelectionRange(0, area.value.length);
+  let copied = false;
+  try {
+    copied = document.execCommand("copy");
+  } catch (_) {
+    copied = false;
+  }
+  area.remove();
+  return copied;
+}
+
+async function copyJSON() {
+  if (!state.level) return;
+  const text = JSON.stringify(state.level, null, 2);
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(text);
+      output.classList.add("hidden");
+      toast("JSON copied to clipboard");
+      return;
+    }
+    throw new Error("clipboard API unavailable");
+  } catch (_) {
+    if (legacyCopy(text)) {
+      output.classList.add("hidden");
+      toast("JSON copied to clipboard");
+      return;
+    }
+    output.value = text;
+    output.classList.remove("hidden");
+    output.focus();
+    output.select();
+    toast("Clipboard blocked: JSON selected, press Cmd/Ctrl+C", true);
+  }
+}
+
+folderInput.addEventListener("change", async (event) => {
+  const files = Array.from(event.target.files || []);
+  if (files.length === 0) return;
+  state.files = new Map(files.map((file) => [normalizePath(file), file]));
+  try {
+    state.registry = await readJSON("data/levels.json");
+    state.enemies = await readJSON("data/enemies.json");
+    if (!state.registry || typeof state.registry !== "object" || Array.isArray(state.registry)) {
+      throw new Error("levels.json must be an object");
+    }
+    if (!state.enemies || typeof state.enemies !== "object" || Array.isArray(state.enemies)) {
+      throw new Error("enemies.json must be an object");
+    }
+    state.dirty = false;
+    const keys = levelKeys();
+    if (keys.length === 0) {
+      setStatus("ERROR: levels.json has no registered levels", "error");
+      return;
+    }
+    populateLevelSelect();
+    renderPalette();
+    await loadLevel(keys[0]);
+  } catch (error) {
+    setStatus("ERROR loading data folder: " + error.message, "error");
+  }
+});
+
+levelSelect.addEventListener("change", () => loadLevel(levelSelect.value));
+copyBtn.addEventListener("click", copyJSON);
+
+function waveCards() {
+  return Array.from(dropZone.querySelectorAll(".wave-card"));
+}
+
+function updateDropPreview(event) {
+  const cards = waveCards();
+  let index = cards.length;
+  for (let i = 0; i < cards.length; i++) {
+    const rect = cards[i].getBoundingClientRect();
+    if (event.clientY < rect.top + rect.height / 2) {
+      index = i;
+      break;
+    }
+  }
+  if (index !== currentDropIndex) {
+    currentDropIndex = index;
+    cards.forEach((card, i) => {
+      card.classList.toggle("shift-up", i < index);
+      card.classList.toggle("shift-down", i >= index);
+    });
+    dropZone.insertBefore(dropPlaceholder, cards[index] || null);
+  }
+  dropPlaceholder.textContent = draggingType ? "DROP " + draggingType + " HERE" : "DROP WAVE HERE";
+  dropZone.classList.add("dragover");
+}
+
+function clearDropFeedback() {
+  currentDropIndex = -1;
+  dropPlaceholder.remove();
+  dropZone.classList.remove("dragover");
+  for (const card of waveCards()) {
+    card.classList.remove("shift-up", "shift-down");
+  }
+}
+
+dropZone.addEventListener("dragover", (event) => {
+  event.preventDefault();
+  event.dataTransfer.dropEffect = "copy";
+  updateDropPreview(event);
+});
+dropZone.addEventListener("dragenter", (event) => {
+  event.preventDefault();
+  updateDropPreview(event);
+});
+dropZone.addEventListener("dragleave", (event) => {
+  if (!dropZone.contains(event.relatedTarget)) clearDropFeedback();
+});
+dropZone.addEventListener("drop", (event) => {
+  event.preventDefault();
+  const type = draggingType || event.dataTransfer.getData("text/plain");
+  const index = currentDropIndex;
+  clearDropFeedback();
+  draggingType = "";
+  if (type) addWave(type, index);
+});
+document.addEventListener("dragend", () => {
+  draggingType = "";
+  clearDropFeedback();
+});
+</script>
+</body>
+</html>
