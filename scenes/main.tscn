@@ -70,7 +70,11 @@ layer = 11
 offset_right = 100.0
 offset_bottom = 24.0
 
-[node name="Lives" type="Label" parent="HUD" unique_id=1661460337]
+[node name="Power" type="Label" parent="HUD" unique_id=1661460337]
+offset_right = 100.0
+offset_bottom = 24.0
+
+[node name="Speed" type="Label" parent="HUD" unique_id=1661460338]
 offset_right = 100.0
 offset_bottom = 24.0
 
@@ -78,7 +82,7 @@ offset_bottom = 24.0
 offset_right = 100.0
 offset_bottom = 24.0
 
-[node name="KillCount" type="Label" parent="HUD" unique_id=1925912884]
+[node name="Time" type="Label" parent="HUD" unique_id=1925912884]
 offset_right = 100.0
 offset_bottom = 24.0
 

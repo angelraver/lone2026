@@ -47,6 +47,7 @@ Input actions are defined in `project.godot` (`[input]`), not in code:
 - Move: Arrow keys **or** WASD (`move_left` = Left/A, `move_right` = Right/D,
   `move_up` = Up/W, `move_down` = Down/S)
 - Shoot: **X** (`shoot`)
+- Debug HUD: **F2** (`debug_hud`) toggles the development-only HUD in gameplay; it does not pause/block the game. It is on by default during development.
 - Title menu: Up/Down (`move_up`/`move_down`) moves the `> ... <` cursor; **Enter**
   (`start_pause`) or **X** (`shoot`) activates the selected button. Options panel uses
   the same cursor/keys; `BACK` closes it.
@@ -94,8 +95,8 @@ Main (Node2D, script scripts/main.gd)
 │  └─ Hero (AnimatedSprite2D)        # the player ship
 ├─ SidePanels (CanvasLayer)
 ├─ HUD (CanvasLayer)
-│  └─ Level, Lives, Kills, KillCount, CenterTop, CenterMid, CenterBottom,
-│     PressEnter, Copyr (Label)
+│  └─ Level, Kills, Power, Speed, Time, CenterTop, CenterMid, CenterBottom,
+│     PressEnter, Copyr (Label)   # Level/Kills/Power/Speed/Time = debug HUD outside playfield
 ├─ TickTimer (Timer)                 # wait_time = GAME_SPEED = 0.045
 └─ TimeTimer (Timer)                 # wait_time = 0.5
 ```
@@ -188,8 +189,10 @@ for a future level selector.
   cursor/keys for `MUSIC`, `FX`, `BACK`. Starting changes to `main.tscn`.
 - **levelStart**: shows "LEVEL n / GET READY!". After 3.0 s of `global_time` ->
   `action` (times reset to 0). `_new_game()` builds level + spawn index on first tick.
-- **action**: collisions, HUD, spawning, free/cleanup. Hero has 1 life; on hit it
-  explodes and is hidden, `lives` -> 0. When `global_time - mark_time == 5.0` after
+- **action**: collisions, HUD, spawning, free/cleanup. Debug HUD (top-right,
+  outside the playfield, F2 toggle) shows LEVEL, KILLS, POWER, SPEED and real
+  TIME in seconds; no LIVES legend. Hero has 1 life; on hit it explodes and is
+  hidden, `lives` -> 0. When `global_time - mark_time == 5.0` after
   death -> `gameOver`. When `global_time > level.time` and no enemies remain ->
   `levelCompleted`. Enter toggles pause. Powerups collide with hero and update
   `hero_power`/`hero_energy`/`hero_speed` (speed scales hero movement).

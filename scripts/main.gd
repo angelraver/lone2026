@@ -28,9 +28,10 @@ const TITLE_SCENE := "res://scenes/title.tscn"
 @onready var explosions_node: Node2D = $World/Explosions
 
 @onready var lbl_level: Label = $HUD/Level
-@onready var lbl_lives: Label = $HUD/Lives
+@onready var lbl_power: Label = $HUD/Power
+@onready var lbl_speed: Label = $HUD/Speed
 @onready var lbl_kills: Label = $HUD/Kills
-@onready var lbl_kill_count: Label = $HUD/KillCount
+@onready var lbl_time: Label = $HUD/Time
 @onready var lbl_center_top: Label = $HUD/CenterTop
 @onready var lbl_center_mid: Label = $HUD/CenterMid
 @onready var lbl_center_bottom: Label = $HUD/CenterBottom
@@ -42,6 +43,9 @@ const TITLE_SCENE := "res://scenes/title.tscn"
 
 var global_time: float = 0.0
 var mark_time: float = 0.0
+
+var debug_hud_on: bool = true
+var debug_time_start_msec: int = 0
 
 var INITIAL_LEVEL: int = 1
 var screen_name: String = "levelStart"
@@ -110,6 +114,7 @@ func _ready() -> void:
 	time_timer.start()
 
 func _process(delta: float) -> void:
+	_update_debug_time()
 	if pause:
 		return
 	if screen_name in ["levelStart", "action"]:
@@ -196,24 +201,23 @@ func _setup_visuals() -> void:
 	jupiter.visible = false
 
 	UIStyles.label(lbl_level, 20, font_arcade)
-	UIStyles.label(lbl_lives, 20, font_arcade)
+	UIStyles.label(lbl_power, 20, font_arcade)
+	UIStyles.label(lbl_speed, 20, font_arcade)
 	UIStyles.label(lbl_kills, 20, font_arcade)
-	UIStyles.label(lbl_kill_count, 20, font_arcade)
+	UIStyles.label(lbl_time, 20, font_arcade)
 	UIStyles.label(lbl_center_top, 25, font_arcade)
 	UIStyles.label(lbl_center_mid, 25, font_arcade)
 	UIStyles.label(lbl_center_bottom, 25, font_arcade)
 	UIStyles.label(lbl_press_enter, 25, font_arcade)
 	UIStyles.label(lbl_copyr, 15, font_arcade)
 
-	lbl_kills.text = "KILLS"
-	lbl_kills.position = Vector2(C.PLAY_X + (C.PLAY_W / 2.0) - 50, C.HUD_MARGIN)
-	lbl_kills.size = Vector2(100, 24)
-	lbl_kill_count.position = Vector2(C.PLAY_X + (C.PLAY_W / 2.0) - 50, C.HUD_MARGIN + C.HUD_LINE_H)
-	lbl_kill_count.size = Vector2(100, 24)
-	lbl_level.position = Vector2(C.PLAY_X + (C.PLAY_W / 10.0) - 50, C.HUD_MARGIN)
-	lbl_level.size = Vector2(120, 24)
-	lbl_lives.position = Vector2(C.PLAY_X + C.PLAY_W - 110, C.HUD_MARGIN)
-	lbl_lives.size = Vector2(100, 24)
+	var debug_x := C.PLAY_X + C.PLAY_W + C.HUD_MARGIN
+	var debug_w := C.VIEW_W - (C.PLAY_X + C.PLAY_W) - C.HUD_MARGIN * 2.0
+	var debug_labels := [lbl_level, lbl_kills, lbl_power, lbl_speed, lbl_time]
+	for i in range(debug_labels.size()):
+		var l: Label = debug_labels[i]
+		l.position = Vector2(debug_x, C.HUD_MARGIN + C.HUD_LINE_H * float(i))
+		l.size = Vector2(debug_w, 24.0)
 
 	lbl_center_top.position = Vector2(C.PLAY_X, C.PLAY_H / 2.0 - 150)
 	lbl_center_top.size = Vector2(C.PLAY_W, 30)
@@ -226,7 +230,10 @@ func _setup_visuals() -> void:
 	lbl_copyr.position = Vector2(0, C.PLAY_H - (C.PLAY_H / 10.0))
 	lbl_copyr.size = Vector2(C.PLAY_W, 20)
 
-	for l in [lbl_level, lbl_lives, lbl_kills, lbl_kill_count, lbl_center_top, lbl_center_mid, lbl_center_bottom, lbl_press_enter, lbl_copyr]:
+	for l in [lbl_level, lbl_kills, lbl_power, lbl_speed, lbl_time]:
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	for l in [lbl_center_top, lbl_center_mid, lbl_center_bottom, lbl_press_enter, lbl_copyr]:
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 
@@ -287,6 +294,7 @@ func _new_game() -> void:
 func start_level(level_num: int) -> void:
 	current_level = clampi(level_num, 1, 4)
 	screen_name = "levelStart"
+	debug_time_start_msec = Time.get_ticks_msec()
 	mark_time = global_time
 	set_new_game = true
 	_clear_world()
@@ -299,10 +307,7 @@ func start_level(level_num: int) -> void:
 	_hide_center_texts()
 
 func _hide_action_hud() -> void:
-	lbl_level.visible = false
-	lbl_lives.visible = false
-	lbl_kills.visible = false
-	lbl_kill_count.visible = false
+	_apply_debug_hud_visibility()
 
 func _hide_center_texts() -> void:
 	lbl_center_top.visible = false
@@ -310,13 +315,26 @@ func _hide_center_texts() -> void:
 	lbl_center_bottom.visible = false
 
 func _show_action_hud() -> void:
-	lbl_level.visible = true
-	lbl_lives.visible = true
-	lbl_kills.visible = true
-	lbl_kill_count.visible = true
+	_apply_debug_hud_visibility()
 	lbl_level.text = "LEVEL " + str(current_level)
-	lbl_lives.text = "LIVES " + str(lives)
-	lbl_kill_count.text = str(kill_count)
+	lbl_kills.text = "KILLS " + str(kill_count)
+	lbl_power.text = "POWER " + str(hero_power)
+	lbl_speed.text = "SPEED " + str(snappedf(hero_speed, 0.1))
+
+func _apply_debug_hud_visibility() -> void:
+	var should_show := debug_hud_on and screen_name in ["levelStart", "action"]
+	for l in [lbl_level, lbl_kills, lbl_power, lbl_speed, lbl_time]:
+		l.visible = should_show
+
+func _toggle_debug_hud() -> void:
+	debug_hud_on = not debug_hud_on
+	_apply_debug_hud_visibility()
+
+func _update_debug_time() -> void:
+	if not debug_hud_on:
+		return
+	var elapsed := (Time.get_ticks_msec() - debug_time_start_msec) / 1000.0
+	lbl_time.text = "TIME " + ("%.2f" % elapsed)
 
 # -------------------------
 # Timers / input
@@ -340,6 +358,9 @@ func _on_tick() -> void:
 			_level_completed_screen()
 
 func _input(event: InputEvent) -> void:
+	if event.is_action_pressed("debug_hud"):
+		_toggle_debug_hud()
+		return
 	if event.is_action_pressed("start_pause"):
 		_handle_enter()
 		return

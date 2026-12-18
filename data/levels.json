@@ -134,7 +134,8 @@
         "count": 5,
         "type": "enemy1der",
         "loops": 2,
-        "origin": [0, 60]
+        "origin": [-80, 60],
+        "powerup": "power"
       },
       {
         "at": 60,
