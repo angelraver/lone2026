@@ -10,7 +10,7 @@
 var music_enabled: bool = true
 var sfx_enabled: bool = true
 
-const SFX_VOLUME_DB: float = linear_to_db(1.0)
+const SFX_VOLUME_DB: float = linear_to_db(0.3)
 const MUSIC_VOLUME_DB: float = linear_to_db(0.7)
 
 var bgm_player: AudioStreamPlayer

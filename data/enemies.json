@@ -26,6 +26,8 @@
     "w": 40,
     "h": 40,
     "hp": 1,
+    "shoot": "shoot_path_to_hero",
+    "shoot_every": 1,
     "speed": 6,
     "path": "top_down_random"
   },
@@ -195,7 +197,7 @@
     "frames": 2,
     "w": 80,
     "h": 80,
-    "hp": 6,
+    "hp": 60,
     "speed": 10,
     "path": "lawnmower_sweep_down",
     "rotation_mode": "movement",
@@ -209,7 +211,7 @@
     "frames": 2,
     "w": 40,
     "h": 40,
-    "hp": 2,
+    "hp": 5,
     "speed": 10,
     "path": "quiet"
   }

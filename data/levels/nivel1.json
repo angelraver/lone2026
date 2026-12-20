@@ -1,21 +1,27 @@
 {
-  "time": 120,
+  "time": 180,
   "music": "Arcade Hazard1",
   "waves": [
     {
-      "at": 1,
+      "at": 5,
       "gap": 1,
-      "count": 30,
+      "count": 20,
       "type": "yellowDown",
-      "origin": ["rand", -80]
+      "origin": [
+        "rand",
+        -40
+      ]
     },
     {
-      "at": 5,
+      "at": 7,
       "gap": 0.5,
       "count": 10,
       "type": "trenDer",
       "loops": 2,
-      "origin": [-40, 40],
+      "origin": [
+        -40,
+        40
+      ],
       "powerup": "power"
     },
     {
@@ -24,7 +30,10 @@
       "count": 10,
       "type": "trenDiagonalIzq",
       "loops": 1,
-      "origin": [0, -80],
+      "origin": [
+        0,
+        -40
+      ],
       "powerup": "speed"
     },
     {
@@ -33,16 +42,11 @@
       "count": 10,
       "type": "trenDiagonalDer",
       "loops": 1,
-      "origin": ["max", -40],
+      "origin": [
+        "max",
+        -40
+      ],
       "powerup": "speed"
-    },
-    {
-      "at": 1,
-      "gap": 0.5,
-      "count": 10,
-      "type": "trenDiagonalIzq",
-      "loops": 1,
-      "origin": [-40, -40]
     },
     {
       "at": 30,
@@ -50,7 +54,10 @@
       "count": 15,
       "type": "yellowDown",
       "loops": 2,
-      "origin": ["rand", 0]
+      "origin": [
+        "rand",
+        -40
+      ]
     },
     {
       "at": 35,
@@ -58,7 +65,11 @@
       "count": 10,
       "type": "trenDiagonalDer",
       "loops": 1,
-      "origin": [-40, -40]
+      "origin": [
+        -40,
+        -40
+      ],
+      "powerup": "speed"
     },
     {
       "at": 40,
@@ -66,8 +77,11 @@
       "count": 15,
       "type": "zigZagDown1",
       "loops": 1,
-      "origin": [144, 0],
-      "powerup": "energy"
+      "origin": [
+        144,
+        0
+      ],
+      "powerup": "power"
     },
     {
       "at": 45,
@@ -75,44 +89,108 @@
       "count": 15,
       "type": "zigZagDown2",
       "loops": 1,
-      "origin": [576, 0],
-      "powerup": "energy"
+      "origin": [
+        576,
+        0
+      ],
+      "powerup": "power"
     },
     {
       "at": 50,
       "gap": 0.5,
-      "count": 5,
+      "count": 10,
       "type": "yellowDown",
       "loops": 2,
-      "origin": [680, 120]
+      "origin": [
+        "rand",
+        -40
+      ]
     },
     {
       "at": 55,
       "gap": 0.5,
-      "count": 10,
+      "count": 15,
       "type": "trenDer",
       "loops": 2,
-      "origin": [-40, 60],
+      "origin": [
+        -40,
+        60
+      ],
       "powerup": "power"
     },
     {
       "at": 60,
       "gap": 0.5,
-      "count": 15,
+      "count": 30,
       "type": "randomLeftToRight",
       "loops": 1,
-      "origin": [-40, "rand_half"]
+      "origin": [
+        -40,
+        "rand_half"
+      ]
     },
     {
       "at": 65,
       "gap": 0.5,
-      "count": 15,
+      "count": 30,
       "type": "randomRightToLeft",
       "loops": 1,
-      "origin": [["max", 40], "rand_half"]
+      "origin": [
+        [
+          "max",
+          40
+        ],
+        "rand_half"
+      ]
     },
     {
-      "at": 75,
+      "at": 80,
+      "gap": 0.3,
+      "count": 30,
+      "type": "yellowDown",
+      "origin": [
+        "mid",
+        40
+      ],
+      "loops": 1
+    },
+    {
+      "at": 90,
+      "gap": 0.3,
+      "count": 10,
+      "type": "trenDiagonalIzq",
+      "origin": [
+        -40,
+        40
+      ],
+      "loops": 1,
+      "powerup": "speed"
+    },
+    {
+      "at": 100,
+      "gap": 0.3,
+      "count": 10,
+      "type": "trenDiagonalDer",
+      "origin": [
+        -40,
+        40
+      ],
+      "loops": 1,
+      "powerup": "speed"
+    },
+    {
+      "at": 110,
+      "gap": 0.2,
+      "count": 50,
+      "type": "yellowDown",
+      "origin": [
+        "mid",
+        40
+      ],
+      "loops": 1
+    },
+    {
+      "at": 170,
       "type": "snake_head",
       "origin": [
         -40,
@@ -121,7 +199,7 @@
       "formation": {
         "kind": "snake",
         "body_type": "snake_body",
-        "length": 20,
+        "length": 40,
         "spacing": 40
       }
     }

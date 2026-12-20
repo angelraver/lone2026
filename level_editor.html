@@ -271,27 +271,40 @@
     image-rendering: pixelated;
   }
   .wave-title { font-weight: 700; color: var(--accent); white-space: nowrap; }
-  .wave-type { color: var(--text); white-space: nowrap; }
-  .wave-type.bad { color: var(--bad); }
-  .wave-stats { margin-left: auto; color: var(--muted); font-size: 11px; white-space: nowrap; }
+  .mini { display: flex; flex-direction: column; gap: 2px; flex: 0 0 auto; }
+  .mini label { color: var(--muted); font-size: 9px; letter-spacing: 1px; white-space: nowrap; }
+  .mini input, .mini select { padding: 4px 5px; min-width: 0; font-size: 11px; }
+  .mini-num input { width: 58px; }
+  .mini-origin input { width: 64px; }
+  .mini-type select { width: 150px; max-width: 18vw; }
+  .mini-powerup select { width: 84px; }
   .fields {
-    padding: 8px;
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
-    gap: 6px;
+    padding: 6px 8px;
   }
+  .extras-wrap { border-top: 1px solid var(--line); }
+  .extras-toggle {
+    margin-left: auto;
+    padding: 6px 8px;
+    color: var(--accent2);
+    border-color: var(--accent2);
+    background: transparent;
+    font-size: 10px;
+    align-self: center;
+  }
+  .extras-toggle.active { background: rgba(255,210,74,.12); }
   .field { display: flex; flex-direction: column; gap: 3px; }
   .field label { color: var(--muted); font-size: 9px; letter-spacing: 1px; }
   .field input, .field select { padding: 5px 6px; min-width: 0; width: 100%; }
   .field-small { max-width: 78px; }
   .field-wide { grid-column: span 2; }
   .delete {
-    margin-left: auto;
+    margin-left: 0;
     padding: 6px 10px;
     color: var(--bad);
     border-color: var(--bad);
     background: transparent;
     font-weight: 700;
+    align-self: center;
   }
   .delete:hover { background: rgba(255,107,107,.12); }
   details { grid-column: 1 / -1; border-top: 1px solid var(--line); padding-top: 8px; }
@@ -703,50 +716,60 @@ function addJsonArea(parent, label, value, commit) {
   parent.appendChild(wrap);
 }
 
+function addMiniNumber(parent, label, value, step, onChange, rerenderTimeline) {
+  const wrap = document.createElement("div");
+  wrap.className = "mini mini-num";
+  const labelEl = document.createElement("label");
+  labelEl.textContent = label;
+  const input = document.createElement("input");
+  input.type = "number";
+  input.step = String(step);
+  input.value = String(value);
+  input.addEventListener("change", () => {
+    onChange(input.value === "" ? 0 : Number(input.value));
+    markDirty();
+    if (rerenderTimeline) renderTimeline();
+  });
+  wrap.appendChild(labelEl);
+  wrap.appendChild(input);
+  parent.appendChild(wrap);
+  return input;
+}
+
+function addMiniText(parent, label, value, onChange) {
+  const wrap = document.createElement("div");
+  wrap.className = "mini mini-origin";
+  const labelEl = document.createElement("label");
+  labelEl.textContent = label;
+  const input = document.createElement("input");
+  input.type = "text";
+  input.value = value;
+  input.addEventListener("change", () => {
+    onChange(input.value);
+    markDirty();
+  });
+  wrap.appendChild(labelEl);
+  wrap.appendChild(input);
+  parent.appendChild(wrap);
+  return input;
+}
+
 function renderWave(wave, index) {
   const card = document.createElement("article");
   card.className = "wave-card";
   const head = document.createElement("div");
   head.className = "wave-head";
   head.appendChild(makeCanvas(wave.type, 64, 34));
+
   const title = document.createElement("span");
   title.className = "wave-title";
   title.textContent = "WAVE " + (index + 1);
-  const type = document.createElement("span");
-  type.className = "wave-type" + (state.enemies[wave.type] ? "" : " bad");
-  type.textContent = state.enemies[wave.type] ? wave.type : wave.type + " (UNKNOWN)";
-  const stats = document.createElement("span");
-  stats.className = "wave-stats";
-  stats.textContent = [
-    "at " + formatValue(wave.at ?? 0),
-    "count " + formatValue(wave.count ?? 1),
-    "gap " + formatValue(wave.gap ?? 0),
-    "loops " + formatValue(wave.loops ?? 1),
-    wave.powerup ? "powerup " + wave.powerup : ""
-  ].filter(Boolean).join(" · ");
-  const del = document.createElement("button");
-  del.className = "delete";
-  del.textContent = "X";
-  del.title = "Delete wave";
-  del.addEventListener("click", () => deleteWave(index));
   head.appendChild(title);
-  head.appendChild(type);
-  head.appendChild(stats);
-  head.appendChild(del);
-  card.appendChild(head);
 
-  const fields = document.createElement("div");
-  fields.className = "fields";
-  addNumberField(fields, "AT", wave.at ?? 0, 0.5, (value) => {
-    wave.at = value;
-    renderTimeline();
-  }, true);
-  addNumberField(fields, "GAP", wave.gap ?? 0, 0.5, (value) => { wave.gap = value; }, true);
-  addNumberField(fields, "COUNT", wave.count ?? 1, 1, (value) => { wave.count = value; }, true);
-  addNumberField(fields, "LOOPS", wave.loops ?? 1, 1, (value) => { wave.loops = value; }, true);
+  addMiniNumber(head, "AT", wave.at ?? 0, 0.5, (value) => { wave.at = value; }, true);
 
   const typeField = document.createElement("div");
-  typeField.className = "field field-wide";
+  typeField.className = "mini mini-type";
   const typeLabel = document.createElement("label");
   typeLabel.textContent = "TYPE";
   const typeSelect = document.createElement("select");
@@ -771,10 +794,14 @@ function renderWave(wave, index) {
   });
   typeField.appendChild(typeLabel);
   typeField.appendChild(typeSelect);
-  fields.appendChild(typeField);
+  head.appendChild(typeField);
+
+  addMiniNumber(head, "GAP", wave.gap ?? 0, 0.5, (value) => { wave.gap = value; }, false);
+  addMiniNumber(head, "COUNT", wave.count ?? 1, 1, (value) => { wave.count = value; }, false);
+  addMiniNumber(head, "LOOPS", wave.loops ?? 1, 1, (value) => { wave.loops = value; }, false);
 
   const powerField = document.createElement("div");
-  powerField.className = "field field-wide";
+  powerField.className = "mini mini-powerup";
   const powerLabel = document.createElement("label");
   powerLabel.textContent = "POWERUP";
   const powerSelect = document.createElement("select");
@@ -793,25 +820,24 @@ function renderWave(wave, index) {
   });
   powerField.appendChild(powerLabel);
   powerField.appendChild(powerSelect);
-  fields.appendChild(powerField);
+  head.appendChild(powerField);
 
   const origin = Array.isArray(wave.origin) ? wave.origin : [wave.origin, null];
   const currentOrigin = () => Array.isArray(wave.origin) ? wave.origin : [wave.origin, null];
-  addTextField(fields, "ORIGIN X", formatValue(origin[0]), (value) => {
+  addMiniText(head, "ORIGIN X", formatValue(origin[0]), (value) => {
     const next = currentOrigin();
     next[0] = parseValue(value);
     wave.origin = next;
-  }, true);
-  addTextField(fields, "ORIGIN Y", formatValue(origin[1]), (value) => {
+  });
+  addMiniText(head, "ORIGIN Y", formatValue(origin[1]), (value) => {
     const next = currentOrigin();
     next[1] = parseValue(value);
     wave.origin = next;
-  }, true);
+  });
 
-  const advanced = document.createElement("details");
-  const summary = document.createElement("summary");
-  summary.textContent = "ADVANCED JSON";
-  advanced.appendChild(summary);
+  const extrasWrap = document.createElement("div");
+  extrasWrap.className = "fields extras-wrap";
+  extrasWrap.hidden = true;
   const advancedFields = document.createElement("div");
   advancedFields.className = "json-fields";
   for (const key of ["targets", "lines", "formation"]) {
@@ -832,9 +858,26 @@ function renderWave(wave, index) {
       for (const key of Object.keys(value)) wave[key] = value[key];
     }
   });
-  advanced.appendChild(advancedFields);
-  fields.appendChild(advanced);
-  card.appendChild(fields);
+  extrasWrap.appendChild(advancedFields);
+
+  const extrasBtn = document.createElement("button");
+  extrasBtn.className = "extras-toggle";
+  extrasBtn.textContent = "extras";
+  extrasBtn.title = "Show extra wave fields";
+  extrasBtn.addEventListener("click", () => {
+    extrasWrap.hidden = !extrasWrap.hidden;
+    extrasBtn.classList.toggle("active", !extrasWrap.hidden);
+  });
+  head.appendChild(extrasBtn);
+
+  const del = document.createElement("button");
+  del.className = "delete";
+  del.textContent = "X";
+  del.title = "Delete wave";
+  del.addEventListener("click", () => deleteWave(index));
+  head.appendChild(del);
+  card.appendChild(head);
+  card.appendChild(extrasWrap);
   return card;
 }
 
