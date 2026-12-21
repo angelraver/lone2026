@@ -1,4 +1,4 @@
-{
+﻿{
   "time": 180,
   "music": "Arcade Hazard1",
   "waves": [
@@ -10,7 +10,9 @@
       "origin": [
         "rand",
         -40
-      ]
+      ],
+      "shoot": "shoot_path_to_hero",
+      "shoot_every": 4
     },
     {
       "at": 7,
@@ -34,7 +36,9 @@
         0,
         -40
       ],
-      "powerup": "speed"
+      "powerup": "speed",
+      "shoot": "shoot_path_to_hero",
+      "shoot_every": 4
     },
     {
       "at": 20,
@@ -46,7 +50,9 @@
         "max",
         -40
       ],
-      "powerup": "speed"
+      "powerup": "speed",
+      "shoot": "shoot_path_to_hero",
+      "shoot_every": 4
     },
     {
       "at": 30,
@@ -57,7 +63,9 @@
       "origin": [
         "rand",
         -40
-      ]
+      ],
+      "shoot": "shoot_path_to_hero",
+      "shoot_every": 4
     },
     {
       "at": 35,
@@ -69,7 +77,9 @@
         -40,
         -40
       ],
-      "powerup": "speed"
+      "powerup": "speed",
+      "shoot_every": 4,
+      "shoot": "shoot_path_to_hero"
     },
     {
       "at": 40,
@@ -104,7 +114,9 @@
       "origin": [
         "rand",
         -40
-      ]
+      ],
+      "shoot": "shoot_path_to_hero",
+      "shoot_every": 4
     },
     {
       "at": 55,
@@ -149,10 +161,12 @@
       "count": 30,
       "type": "yellowDown",
       "origin": [
-        "mid",
-        40
+        "rand",
+        -40
       ],
-      "loops": 1
+      "loops": 1,
+      "shoot": "shoot_path_to_hero",
+      "shoot_every": 4
     },
     {
       "at": 90,
@@ -161,10 +175,12 @@
       "type": "trenDiagonalIzq",
       "origin": [
         -40,
-        40
+        -40
       ],
       "loops": 1,
-      "powerup": "speed"
+      "powerup": "speed",
+      "shoot": "shoot_path_to_hero",
+      "shoot_every": 4
     },
     {
       "at": 100,
@@ -172,11 +188,16 @@
       "count": 10,
       "type": "trenDiagonalDer",
       "origin": [
-        -40,
-        40
+        [
+          "max",
+          40
+        ],
+        -40
       ],
       "loops": 1,
-      "powerup": "speed"
+      "powerup": "speed",
+      "shoot": "shoot_path_to_hero",
+      "shoot_every": 4
     },
     {
       "at": 110,
@@ -184,10 +205,99 @@
       "count": 50,
       "type": "yellowDown",
       "origin": [
-        "mid",
-        40
+        "rand",
+        -40
       ],
-      "loops": 1
+      "loops": 1,
+      "shoot": "shoot_path_to_hero",
+      "shoot_every": 4
+    },
+    {
+      "at": 120,
+      "gap": 0.3,
+      "count": 12,
+      "type": "zigZagDown1",
+      "origin": [
+        200,
+        -40
+      ],
+      "loops": 1,
+      "powerup": "power"
+    },
+    {
+      "at": 120,
+      "gap": 0.3,
+      "count": 12,
+      "type": "zigZagDown2",
+      "origin": [
+        [
+          "max",
+          -200
+        ],
+        -40
+      ],
+      "loops": 1,
+      "powerup": "speed"
+    },
+    {
+      "at": 140,
+      "gap": 0.3,
+      "count": 12,
+      "type": "trenDiagonalIzq",
+      "origin": [
+        -40,
+        -40
+      ],
+      "loops": 1,
+      "powerup": "power",
+      "shoot": "shoot_path_to_hero",
+      "shoot_every": 4
+    },
+    {
+      "at": 140,
+      "gap": 0.3,
+      "count": 12,
+      "type": "trenDiagonalDer",
+      "origin": [
+        [
+          "max",
+          -40
+        ],
+        -40
+      ],
+      "loops": 1,
+      "powerup": "speed",
+      "shoot": "shoot_path_to_hero",
+      "shoot_every": 4
+    },
+    {
+      "at": 150,
+      "gap": 0.5,
+      "count": 20,
+      "type": "randomLeftToRight",
+      "origin": [
+        -40,
+        "rand_half"
+      ],
+      "loops": 1,
+      "shoot": "shoot_path_to_hero",
+      "shoot_every": 3
+    },
+    {
+      "at": 155,
+      "gap": 0.5,
+      "count": 20,
+      "type": "randomRightToLeft",
+      "origin": [
+        [
+          "max",
+          40
+        ],
+        "rand_half"
+      ],
+      "loops": 1,
+      "shoot": "shoot_path_to_hero",
+      "shoot_every": 3
     },
     {
       "at": 170,
@@ -201,7 +311,9 @@
         "body_type": "snake_body",
         "length": 40,
         "spacing": 40
-      }
+      },
+      "shoot": "shoot_path_double_down",
+      "shoot_every": 3
     }
   ]
 }

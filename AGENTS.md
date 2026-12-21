@@ -216,7 +216,7 @@ integer bucket used to look up spawns.
 ## Enemies (data-driven)
 
 `data/enemies.json` maps `type -> {texture, frames, w, h, hp, speed, class, path}`
-plus optional `shoot`, `shoot_every`, `anim_fps`, and boss `routine`/`routines`.
+plus optional `anim_fps`, and boss `routine`/`routines`.
 `texture` is the filename only; `enemy_defs.gd` prepends `res://assets/images/`
 (`E.texture_path`). `frames` = number of vertical slices in the PNG strip.
 `E.get_def(type)` returns a deep copy. Enemy type keys are data-only: GDScript
@@ -226,12 +226,10 @@ must not hardcode any type name. Unknown types are warned once and skipped;
 - `class`: `"creep"` (default) uses `path` with `loops`. `"boss"` plays `path`
   once as its entry, then cycles the paths in `routine`/`routines`/`rutines`
   from its current position.
-- `shoot`: omitted/empty = no fire. String = shoot path name. Array of strings = sequence (cycled).
-- `shoot_every`: seconds between shots (float, default `1.0`, min `0.05`).
 - `rotation_mode`: optional. `"movement"` converts path direction into sprite rotation via `P.apply_movement_rotations`: right = -90°, down = 0°, left = +90°, up = 180°. Only `snake_head` uses it.
 
 Registered types are defined in `data/enemies.json`; bosses use the same schema.
-Current bosses: `boss1` (80x80, hp 10, shoots `shoot_path_double_down`) and
+Current bosses: `boss1` (80x80, hp 10, routine `go_back_mid`/`border_diamond`/`border_clock`) and
 `snake_head` (80x80, hp 6, path `lawnmower_sweep_down`, rotation on movement).
 `snake_body` is its 40x40 creep segment.
 
@@ -250,7 +248,6 @@ Current bosses: `boss1` (80x80, hp 10, shoots `shoot_path_double_down`) and
      "path": "top_down"
    }
    ```
-   (Add `"shoot": "shoot_path_to_hero"` and/or `"shoot_every": 0.5` to make it fire.)
    For a boss, use `"class": "boss"` with an entry `"path"` and `"routine": ["pathA", "pathB"]`.
 3. Reference `"enemyNew"` from a wave in any registered file under `data/levels/` (see below).
 

@@ -193,6 +193,8 @@ static func _make_spawn(enemy_type: String, wave: Dictionary, spawn_at: float, w
 	var path_override := String(wave.get("path", ""))
 	var loops := maxi(1, int(wave.get("loops", 1)))
 	var powerup := String(wave.get("powerup", ""))
+	var shoot = wave.get("shoot", "")
+	var shoot_every := float(wave.get("shoot_every", 1.0))
 	var origin := _resolve_point_xy(wave.get("origin", [wave.get("x", null), wave.get("y", null)]), enemy_type)
 	var has_target := false
 	var target := Vector2.ZERO
@@ -216,6 +218,8 @@ static func _make_spawn(enemy_type: String, wave: Dictionary, spawn_at: float, w
 		"has_target": has_target,
 		"s": float(def.get("speed", C.ENEMY_SPEED)),
 		"hp": int(def.get("hp", 1)),
+		"shoot": shoot,
+		"shoot_every": shoot_every,
 		"loops": loops,
 		"spawned": false,
 		"wave_id": wave_id,

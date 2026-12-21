@@ -15,6 +15,7 @@ const PlayerMotion = preload("res://scripts/player_motion.gd")
 const Snake = preload("res://scripts/snake.gd")
 
 const TITLE_SCENE := "res://scenes/title.tscn"
+const god_mode := true
 
 @onready var playfield_node: Node2D = $Background/Playfield
 @onready var stars_node = $Background/Playfield/Stars
@@ -32,6 +33,7 @@ const TITLE_SCENE := "res://scenes/title.tscn"
 @onready var lbl_speed: Label = $HUD/Speed
 @onready var lbl_kills: Label = $HUD/Kills
 @onready var lbl_time: Label = $HUD/Time
+@onready var lbl_hits_taken: Label = $HUD/HitsTaken
 @onready var lbl_center_top: Label = $HUD/CenterTop
 @onready var lbl_center_mid: Label = $HUD/CenterMid
 @onready var lbl_center_bottom: Label = $HUD/CenterBottom
@@ -60,6 +62,7 @@ var spawn_index: Dictionary = {}
 var lives: int = 1
 var kill_count: int = 0
 var shoot_count: int = 0
+var hero_hits_taken: int = 0
 
 var shoots: Array = []
 var enemys: Array = []
@@ -207,6 +210,7 @@ func _setup_visuals() -> void:
 	UIStyles.label(lbl_speed, 20, font_arcade)
 	UIStyles.label(lbl_kills, 20, font_arcade)
 	UIStyles.label(lbl_time, 20, font_arcade)
+	UIStyles.label(lbl_hits_taken, 20, font_arcade)
 	UIStyles.label(lbl_center_top, 25, font_arcade)
 	UIStyles.label(lbl_center_mid, 25, font_arcade)
 	UIStyles.label(lbl_center_bottom, 25, font_arcade)
@@ -215,7 +219,7 @@ func _setup_visuals() -> void:
 
 	var debug_x := C.PLAY_X + C.PLAY_W + C.HUD_MARGIN
 	var debug_w := C.VIEW_W - (C.PLAY_X + C.PLAY_W) - C.HUD_MARGIN * 2.0
-	var debug_labels := [lbl_level, lbl_kills, lbl_power, lbl_speed, lbl_time]
+	var debug_labels := [lbl_level, lbl_kills, lbl_power, lbl_speed, lbl_time, lbl_hits_taken]
 	for i in range(debug_labels.size()):
 		var l: Label = debug_labels[i]
 		l.position = Vector2(debug_x, C.HUD_MARGIN + C.HUD_LINE_H * float(i))
@@ -232,7 +236,7 @@ func _setup_visuals() -> void:
 	lbl_copyr.position = Vector2(0, C.PLAY_H - (C.PLAY_H / 10.0))
 	lbl_copyr.size = Vector2(C.PLAY_W, 20)
 
-	for l in [lbl_level, lbl_kills, lbl_power, lbl_speed, lbl_time]:
+	for l in [lbl_level, lbl_kills, lbl_power, lbl_speed, lbl_time, lbl_hits_taken]:
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	for l in [lbl_center_top, lbl_center_mid, lbl_center_bottom, lbl_press_enter, lbl_copyr]:
@@ -266,6 +270,7 @@ func _new_game() -> void:
 	mark_time = 0.0
 	shoot_count = 0
 	kill_count = 0
+	hero_hits_taken = 0
 	lives = 1
 	game_over = false
 	set_new_game = false
@@ -323,10 +328,11 @@ func _show_action_hud() -> void:
 	lbl_kills.text = "KILLS " + str(kill_count)
 	lbl_power.text = "POWER " + str(hero_power)
 	lbl_speed.text = "SPEED " + str(snappedf(hero_speed, 0.1))
+	lbl_hits_taken.text = "KILLED " + str(hero_hits_taken)
 
 func _apply_debug_hud_visibility() -> void:
 	var should_show := debug_hud_on and screen_name in ["levelStart", "action"]
-	for l in [lbl_level, lbl_kills, lbl_power, lbl_speed, lbl_time]:
+	for l in [lbl_level, lbl_kills, lbl_power, lbl_speed, lbl_time, lbl_hits_taken]:
 		l.visible = should_show
 
 func _toggle_debug_hud() -> void:
@@ -526,13 +532,17 @@ func _update_hero(delta: float) -> void:
 
 func _draw_hero() -> void:
 	if hero_hit:
-		if lives > 0:
-			lives -= 1
-			_spawn_explosion(hero.position, hero_size)
-			if audio:
-				audio.play_explosion1()
+		hero_hits_taken += 1
+		_spawn_explosion(hero.position, hero_size)
+		if audio:
+			audio.play_explosion1()
 		hero_hit = false
-		hero.visible = false
+		if god_mode:
+			hero.visible = true
+		else:
+			if lives > 0:
+				lives -= 1
+			hero.visible = false
 	else:
 		hero.visible = true
 
@@ -755,8 +765,8 @@ func _load_level_enemys() -> void:
 			"hp": int(enemy.get("hp", def.hp)),
 			"loops": int(enemy.loops),
 			"current_loop": 0,
-			"shoot": def.get("shoot", ""),
-			"shoot_every": float(def.get("shoot_every", 1.0)),
+			"shoot": enemy.get("shoot", ""),
+			"shoot_every": float(enemy.get("shoot_every", 1.0)),
 			"shoot_cd": 0.0,
 			"shot_idx": 0,
 			"wave_id": wid,

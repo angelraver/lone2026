@@ -92,7 +92,7 @@
   .status.ok { color: var(--accent); }
   main {
     display: grid;
-    grid-template-columns: 300px minmax(0, 1fr);
+    grid-template-columns: 260px minmax(0, 1fr);
     gap: 14px;
     padding: 14px;
     align-items: start;
@@ -123,9 +123,9 @@
   }
   .enemy-card {
     display: grid;
-    grid-template-columns: 64px minmax(0, 1fr);
-    gap: 8px;
-    padding: 8px;
+    grid-template-columns: 56px minmax(0, 1fr);
+    gap: 6px;
+    padding: 6px;
     background: var(--panel2);
     border: 1px solid var(--line);
     border-radius: 4px;
@@ -134,8 +134,8 @@
   .enemy-card:hover { border-color: var(--accent); }
   .enemy-card.dragging { opacity: .5; }
   .enemy-card canvas {
-    width: 64px;
-    height: 40px;
+    width: 56px;
+    height: 36px;
     background: #000;
     border: 1px solid #000;
     image-rendering: pixelated;
@@ -259,14 +259,14 @@
   .wave-head {
     display: flex;
     align-items: center;
-    gap: 8px;
-    padding: 6px 8px;
+    gap: 3px;
+    padding: 4px 0;
     border-bottom: 1px solid var(--line);
     flex-wrap: wrap;
   }
   .wave-head canvas {
-    width: 64px;
-    height: 34px;
+    width: 58px;
+    height: 32px;
     background: #000;
     image-rendering: pixelated;
   }
@@ -278,6 +278,7 @@
   .mini-origin input { width: 64px; }
   .mini-type select { width: 150px; max-width: 18vw; }
   .mini-powerup select { width: 84px; }
+  .mini-narrow input { width: 46px; }
   .fields {
     padding: 6px 8px;
   }
@@ -396,8 +397,9 @@ const state = {
   dirty: false
 };
 
-const KNOWN_WAVE_KEYS = new Set(["at", "gap", "count", "type", "origin", "loops", "powerup", "targets", "lines", "formation"]);
+const KNOWN_WAVE_KEYS = new Set(["at", "gap", "count", "type", "origin", "loops", "powerup", "shoot", "shoot_every", "targets", "lines", "formation"]);
 const VALUE_TOKENS = new Set(["rand", "max", "mid", "rand_half"]);
+const SHOOT_PATHS = ["", "shoot_path_to_hero", "shoot_path_double_down"];
 const DEFAULT_FPS = 15;
 const previews = new Map();
 let previewLoopRunning = false;
@@ -716,9 +718,9 @@ function addJsonArea(parent, label, value, commit) {
   parent.appendChild(wrap);
 }
 
-function addMiniNumber(parent, label, value, step, onChange, rerenderTimeline) {
+function addMiniNumber(parent, label, value, step, onChange, rerenderTimeline, narrow) {
   const wrap = document.createElement("div");
-  wrap.className = "mini mini-num";
+  wrap.className = "mini mini-num" + (narrow ? " mini-narrow" : "");
   const labelEl = document.createElement("label");
   labelEl.textContent = label;
   const input = document.createElement("input");
@@ -796,9 +798,9 @@ function renderWave(wave, index) {
   typeField.appendChild(typeSelect);
   head.appendChild(typeField);
 
-  addMiniNumber(head, "GAP", wave.gap ?? 0, 0.5, (value) => { wave.gap = value; }, false);
-  addMiniNumber(head, "COUNT", wave.count ?? 1, 1, (value) => { wave.count = value; }, false);
-  addMiniNumber(head, "LOOPS", wave.loops ?? 1, 1, (value) => { wave.loops = value; }, false);
+  addMiniNumber(head, "GAP", wave.gap ?? 0, 0.5, (value) => { wave.gap = value; }, false, true);
+  addMiniNumber(head, "COUNT", wave.count ?? 1, 1, (value) => { wave.count = value; }, false, true);
+  addMiniNumber(head, "LOOPS", wave.loops ?? 1, 1, (value) => { wave.loops = value; }, false, true);
 
   const powerField = document.createElement("div");
   powerField.className = "mini mini-powerup";
@@ -834,6 +836,44 @@ function renderWave(wave, index) {
     next[1] = parseValue(value);
     wave.origin = next;
   });
+
+  const shootField = document.createElement("div");
+  shootField.className = "mini mini-type";
+  const shootLabel = document.createElement("label");
+  shootLabel.textContent = "SHOOT";
+  const shootSelect = document.createElement("select");
+  for (const value of SHOOT_PATHS) {
+    const option = document.createElement("option");
+    option.value = value;
+    option.textContent = value === "" ? "none" : value;
+    shootSelect.appendChild(option);
+  }
+  const shootValue = typeof wave.shoot === "string" ? wave.shoot : "";
+  if (shootValue && !SHOOT_PATHS.includes(shootValue)) {
+    const option = document.createElement("option");
+    option.value = shootValue;
+    option.textContent = shootValue + " (custom)";
+    shootSelect.appendChild(option);
+  }
+  shootSelect.value = shootValue;
+  shootSelect.addEventListener("change", () => {
+    if (shootSelect.value) {
+      wave.shoot = shootSelect.value;
+      if (wave.shoot_every === undefined) wave.shoot_every = 1;
+    } else {
+      delete wave.shoot;
+      delete wave.shoot_every;
+    }
+    markDirty();
+  });
+  shootField.appendChild(shootLabel);
+  shootField.appendChild(shootSelect);
+  head.appendChild(shootField);
+
+  addMiniNumber(head, "SHOOT EVERY", wave.shoot_every ?? 1, 0.05, (value) => {
+    wave.shoot_every = value;
+    if (!wave.shoot && value === 1) delete wave.shoot_every;
+  }, false);
 
   const extrasWrap = document.createElement("div");
   extrasWrap.className = "fields extras-wrap";
