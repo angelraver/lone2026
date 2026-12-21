@@ -18,8 +18,8 @@ const GAME_SPEED := 0.045
 const ENEMY_SPEED := 6
 const ENEMY_SIZE := UNIT
 const PLAYER_SPEED := 5
-const HERO_W := UNIT
-const HERO_H := UNIT
+const HERO_W := 80
+const HERO_H := 80
 
 # HUD / layout
 const HUD_MARGIN := 10.0

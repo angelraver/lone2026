@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://sk2gadssepqy"
-path="res://.godot/imported/hero22.png-bd467c9ba4ff3884079d3a322d4c5695.ctex"
+uid="uid://b54ktyjogjsas"
+path="res://.godot/imported/shiphero60x60.png-0c36d208c243c08e2514aa241876213a.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/images/hero22.png"
-dest_files=["res://.godot/imported/hero22.png-bd467c9ba4ff3884079d3a322d4c5695.ctex"]
+source_file="res://assets/images/shiphero60x60.png"
+dest_files=["res://.godot/imported/shiphero60x60.png-0c36d208c243c08e2514aa241876213a.ctex"]
 
 [params]
 
