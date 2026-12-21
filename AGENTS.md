@@ -244,11 +244,14 @@ Current bosses: `boss1` (80x80, hp 10, routine `go_back_mid`/`border_diamond`/`b
      "texture": "enemyNew.png",
      "frames": 3,
      "w": 40, "h": 40,
-     "hp": 1, "speed": 6,
-     "path": "top_down"
-   }
-   ```
-   For a boss, use `"class": "boss"` with an entry `"path"` and `"routine": ["pathA", "pathB"]`.
+      "hp": 1, "speed": 6,
+      "path": "top_down",
+      "origin_x": -40, "origin_y": 40
+    }
+    ```
+    Wave spawns always take their origin from `origin_x`/`origin_y` on the enemy def.
+    For a boss, use `"class": "boss"` with an entry `"path"` and `"routine": ["pathA", "pathB"]`.
+
 3. Reference `"enemyNew"` from a wave in any registered file under `data/levels/` (see below).
 
 No editor resource work is needed; `SpriteFrames` are built at runtime from the strip.
@@ -261,7 +264,6 @@ A wave can spawn a head plus a trailing body using `formation`:
 {
   "at": 3,
   "type": "snake_head",
-  "origin": [-40, 80],
   "formation": {
     "kind": "snake",
     "body_type": "snake_body",
@@ -312,21 +314,22 @@ auto-discovery: to add a level, create its file and register it manually.
 Each wave:
 
 ```json
-{ "at": 5, "gap": 0.5, "count": 5, "type": "enemy1der", "origin": [-40, 40], "loops": 2, "path": "optional_override" }
-{ "at": 3, "type": "enemyNew", "origin": [-100, -100], "lines": [{ "from": [100, 200], "to": [600, 200], "count": 6 }] }
+{ "at": 5, "gap": 0.5, "count": 5, "type": "enemy1der", "loops": 2, "path": "optional_override" }
+{ "at": 3, "type": "enemyNew", "lines": [{ "from": [100, 200], "to": [600, 200], "count": 6 }] }
 ```
 
 - `at/gap/count` expand to spawns at `at + i*gap` (`count` default 1, `gap` default 0).
-- `origin`: `[x, y]` spawn position. `x`/`y` fallback is still accepted.
-- `target` (optional): `[x, y]`. Without a `path` override, the enemy uses `quiet` at that position; with a `path` override (e.g. `"origin_to_target"`), it spawns at `origin`, travels the path to `target`, then runs `routine`/`quiet`.
+- Spawn origin comes from `origin_x`/`origin_y` on the enemy def; waves no longer define `origin`.
+- `target` (optional): `[x, y]`. Without a `path` override, the enemy uses `quiet` at that position; with a `path` override (e.g. `"origin_to_target"`), it spawns at the enemy origin, travels the path to `target`, then runs `routine`/`quiet`.
 - `targets`: `[[x, y], ...]` expands one spawn per target; `count` is ignored when present.
 - `lines`: `[{ "from": [x,y], "to": [x,y], "count": n }, ...]` generates `n` targets interpolated from `from` to `to` (inclusive). Combined with `targets` in order.
 - With `targets`/`lines`, `gap` applies across the final list and `wave_count` is the expanded total.
-- Inside `origin`/`target`, each value accepts a number, `null` (type-based default), `rand`, `max`, `rand_half`, `mid`, or `[base, offset]`.
+- Inside enemy `origin_x`/`origin_y` or wave `target`, each value accepts a number, `null` (type-based default), `rand`, `max`, `rand_half`, `mid`, or `[base, offset]`.
 - `mid` resolves to `PLAY_W / 2.0` for `x` and `PLAY_H / 2.0` for `y`.
 - `type` is a key from `data/enemies.json`; `path` optionally overrides the enemy's path.
 - `loops` = total path passes/repetitions (default 1); enemy is freed when passes complete.
 - `powerup` (optional): `"speed"|"power"|"energy"`. When the last enemy in that wave is destroyed, that powerup spawns at its position.
+- `shoot`/`shoot_every` (optional): shoot paths and seconds between firing events. `shoot_once` (optional, default `false`) limits each spawned enemy to one firing event.
 
 `levels.gd` loads the registry, caches each raw level body, then expands it into
 spawn dicts and groups them with `build_spawn_index` / `L.time_key(spawnAt)`.
@@ -409,7 +412,7 @@ circular loop (diameter = half screen width), then continue to exit.
   `node.rotation_degrees`, then loops creeps on the path while on screen. On each full
   path wrap it increments pass count; when `current_loop >= max(1, loops)` the creep
   is freed. Bosses switch from the entry `path` to `routine` paths instead of using `loops`.
-- **Enemy shooting**: driven by `shoot` (string or array of shoot-path names) on a time cooldown (`shoot_every` seconds, `C.GAME_SPEED` step). Each shot resolves via `P.build_shoot_path(...)` (e.g. `shoot_path_to_hero`, `shoot_path_double_down`); paths may return multiple shots.
+- **Enemy shooting**: driven by `shoot` (string or array of shoot-path names) on a time cooldown (`shoot_every` seconds, `C.GAME_SPEED` step). The cooldown starts when the enemy spawns, so the first shot happens after one full `shoot_every` interval rather than immediately. With `shoot_once: true`, each enemy fires one volley and then stops. Each shot resolves via `P.build_shoot_path(...)` (e.g. `shoot_path_to_hero`, `shoot_path_double_down`); paths may return multiple shots.
 - **Player shots**: move up at `SHOOT_SPEED_PX`, freed at `y < 0`.
 - **Enemy shots**: spawn with a normalized direction toward the hero, move at
   `ENEMY_SHOOT_SPEED_PX`, freed when far off-screen.

@@ -92,7 +92,7 @@
   .status.ok { color: var(--accent); }
   main {
     display: grid;
-    grid-template-columns: 260px minmax(0, 1fr);
+    grid-template-columns: 360px minmax(0, 1fr);
     gap: 14px;
     padding: 14px;
     align-items: start;
@@ -123,8 +123,8 @@
   }
   .enemy-card {
     display: grid;
-    grid-template-columns: 56px minmax(0, 1fr);
-    gap: 6px;
+    grid-template-columns: 72px minmax(0, 1fr);
+    gap: 8px;
     padding: 6px;
     background: var(--panel2);
     border: 1px solid var(--line);
@@ -134,14 +134,15 @@
   .enemy-card:hover { border-color: var(--accent); }
   .enemy-card.dragging { opacity: .5; }
   .enemy-card canvas {
-    width: 56px;
-    height: 36px;
+    width: 72px;
+    height: 44px;
     background: #000;
     border: 1px solid #000;
     image-rendering: pixelated;
   }
   .enemy-card strong { display: block; color: var(--text); overflow-wrap: anywhere; }
   .enemy-card span { color: var(--muted); font-size: 11px; }
+  .enemy-origin { color: var(--accent2); font-size: 11px; }
   .workspace { min-height: 200px; }
   .workspace-body {
     display: grid;
@@ -270,14 +271,14 @@
     background: #000;
     image-rendering: pixelated;
   }
-  .wave-title { font-weight: 700; color: var(--accent); white-space: nowrap; }
   .mini { display: flex; flex-direction: column; gap: 2px; flex: 0 0 auto; }
   .mini label { color: var(--muted); font-size: 9px; letter-spacing: 1px; white-space: nowrap; }
   .mini input, .mini select { padding: 4px 5px; min-width: 0; font-size: 11px; }
   .mini-num input { width: 58px; }
-  .mini-origin input { width: 64px; }
-  .mini-type select { width: 150px; max-width: 18vw; }
+  .mini-type select, .mini-type-text span { width: 150px; max-width: 18vw; }
+  .mini-type-text span { padding: 4px 5px; color: var(--text); font-size: 11px; overflow-wrap: anywhere; }
   .mini-powerup select { width: 84px; }
+  .mini-check input { width: 14px; height: 14px; padding: 0; min-width: 0; accent-color: var(--accent); }
   .mini-narrow input { width: 46px; }
   .fields {
     padding: 6px 8px;
@@ -397,8 +398,7 @@ const state = {
   dirty: false
 };
 
-const KNOWN_WAVE_KEYS = new Set(["at", "gap", "count", "type", "origin", "loops", "powerup", "shoot", "shoot_every", "targets", "lines", "formation"]);
-const VALUE_TOKENS = new Set(["rand", "max", "mid", "rand_half"]);
+const KNOWN_WAVE_KEYS = new Set(["at", "gap", "count", "type", "loops", "powerup", "shoot", "shoot_every", "shoot_once", "targets", "lines", "formation"]);
 const SHOOT_PATHS = ["", "shoot_path_to_hero", "shoot_path_double_down"];
 const DEFAULT_FPS = 15;
 const previews = new Map();
@@ -481,20 +481,16 @@ function markDirty() {
 
 function formatValue(value) {
   if (typeof value === "string") return value;
-  if (value === undefined) return "";
+  if (value === undefined) return "-";
   return JSON.stringify(value);
 }
 
-function parseValue(raw) {
-  const text = String(raw).trim();
-  if (text === "") return null;
-  if (VALUE_TOKENS.has(text)) return text;
-  if (text === "null") return null;
-  if (/^-?\d+(\.\d+)?$/.test(text)) return Number(text);
-  try {
-    return JSON.parse(text);
-  } catch (_) {
-    return text;
+function stripWaveOrigins(level) {
+  if (!level || !Array.isArray(level.waves)) return;
+  for (const wave of level.waves) {
+    delete wave.origin;
+    delete wave.origin_x;
+    delete wave.origin_y;
   }
 }
 
@@ -628,14 +624,18 @@ function renderPalette() {
     card.className = "enemy-card";
     card.draggable = true;
     card.title = "Drag into the level or click to add a wave";
-    card.appendChild(makeCanvas(key, 64, 40));
+    card.appendChild(makeCanvas(key, 72, 44));
     const info = document.createElement("div");
     const name = document.createElement("strong");
     name.textContent = key;
     const stats = document.createElement("span");
     stats.textContent = [def.class || "creep", "hp " + (def.hp ?? 1), "spd " + (def.speed ?? 0), def.path || "-"].join(" / ");
+    const origin = document.createElement("span");
+    origin.className = "enemy-origin";
+    origin.textContent = " / x: " + formatValue(def.origin_x) + " y: " + formatValue(def.origin_y);
     info.appendChild(name);
     info.appendChild(stats);
+    info.appendChild(origin);
     card.appendChild(info);
     card.addEventListener("dragstart", (event) => {
       event.dataTransfer.setData("text/plain", key);
@@ -738,64 +738,23 @@ function addMiniNumber(parent, label, value, step, onChange, rerenderTimeline, n
   return input;
 }
 
-function addMiniText(parent, label, value, onChange) {
-  const wrap = document.createElement("div");
-  wrap.className = "mini mini-origin";
-  const labelEl = document.createElement("label");
-  labelEl.textContent = label;
-  const input = document.createElement("input");
-  input.type = "text";
-  input.value = value;
-  input.addEventListener("change", () => {
-    onChange(input.value);
-    markDirty();
-  });
-  wrap.appendChild(labelEl);
-  wrap.appendChild(input);
-  parent.appendChild(wrap);
-  return input;
-}
-
-function renderWave(wave, index) {
+function renderWave(wave) {
   const card = document.createElement("article");
   card.className = "wave-card";
   const head = document.createElement("div");
   head.className = "wave-head";
   head.appendChild(makeCanvas(wave.type, 64, 34));
 
-  const title = document.createElement("span");
-  title.className = "wave-title";
-  title.textContent = "WAVE " + (index + 1);
-  head.appendChild(title);
-
   addMiniNumber(head, "AT", wave.at ?? 0, 0.5, (value) => { wave.at = value; }, true);
 
   const typeField = document.createElement("div");
-  typeField.className = "mini mini-type";
+  typeField.className = "mini mini-type-text";
   const typeLabel = document.createElement("label");
   typeLabel.textContent = "TYPE";
-  const typeSelect = document.createElement("select");
-  for (const key of state.enemyKeys) {
-    const option = document.createElement("option");
-    option.value = key;
-    option.textContent = key;
-    typeSelect.appendChild(option);
-  }
-  if (!state.enemies[wave.type]) {
-    const option = document.createElement("option");
-    option.value = String(wave.type);
-    option.textContent = String(wave.type) + " (UNKNOWN)";
-    typeSelect.appendChild(option);
-  }
-  typeSelect.value = String(wave.type);
-  typeSelect.addEventListener("change", () => {
-    wave.type = typeSelect.value;
-    markDirty();
-    renderWaves();
-    renderTimeline();
-  });
+  const typeValue = document.createElement("span");
+  typeValue.textContent = String(wave.type);
   typeField.appendChild(typeLabel);
-  typeField.appendChild(typeSelect);
+  typeField.appendChild(typeValue);
   head.appendChild(typeField);
 
   addMiniNumber(head, "GAP", wave.gap ?? 0, 0.5, (value) => { wave.gap = value; }, false, true);
@@ -824,19 +783,6 @@ function renderWave(wave, index) {
   powerField.appendChild(powerSelect);
   head.appendChild(powerField);
 
-  const origin = Array.isArray(wave.origin) ? wave.origin : [wave.origin, null];
-  const currentOrigin = () => Array.isArray(wave.origin) ? wave.origin : [wave.origin, null];
-  addMiniText(head, "ORIGIN X", formatValue(origin[0]), (value) => {
-    const next = currentOrigin();
-    next[0] = parseValue(value);
-    wave.origin = next;
-  });
-  addMiniText(head, "ORIGIN Y", formatValue(origin[1]), (value) => {
-    const next = currentOrigin();
-    next[1] = parseValue(value);
-    wave.origin = next;
-  });
-
   const shootField = document.createElement("div");
   shootField.className = "mini mini-type";
   const shootLabel = document.createElement("label");
@@ -863,6 +809,7 @@ function renderWave(wave, index) {
     } else {
       delete wave.shoot;
       delete wave.shoot_every;
+      delete wave.shoot_once;
     }
     markDirty();
   });
@@ -874,6 +821,22 @@ function renderWave(wave, index) {
     wave.shoot_every = value;
     if (!wave.shoot && value === 1) delete wave.shoot_every;
   }, false);
+
+  const onceField = document.createElement("div");
+  onceField.className = "mini mini-check";
+  const onceLabel = document.createElement("label");
+  onceLabel.textContent = "SHOOT ONCE";
+  const onceInput = document.createElement("input");
+  onceInput.type = "checkbox";
+  onceInput.checked = Boolean(wave.shoot_once);
+  onceInput.addEventListener("change", () => {
+    if (onceInput.checked) wave.shoot_once = true;
+    else delete wave.shoot_once;
+    markDirty();
+  });
+  onceField.appendChild(onceLabel);
+  onceField.appendChild(onceInput);
+  head.appendChild(onceField);
 
   const extrasWrap = document.createElement("div");
   extrasWrap.className = "fields extras-wrap";
@@ -1092,7 +1055,6 @@ function addWave(type, insertIndex) {
     gap: 0,
     count: 1,
     type: type,
-    origin: [-40, 40],
     loops: 1
   };
   const waves = state.level.waves;
@@ -1125,6 +1087,7 @@ async function loadLevel(key) {
       throw new Error("Level JSON must be an object: " + path);
     }
     if (!Array.isArray(level.waves)) level.waves = [];
+    stripWaveOrigins(level);
     state.level = level;
     state.selectedKey = key;
     state.dirty = false;
@@ -1182,9 +1145,15 @@ function legacyCopy(text) {
   return copied;
 }
 
+function levelExportText() {
+  const cloned = JSON.parse(JSON.stringify(state.level));
+  stripWaveOrigins(cloned);
+  return JSON.stringify(cloned, null, 2);
+}
+
 async function copyJSON() {
   if (!state.level) return;
-  const text = JSON.stringify(state.level, null, 2);
+  const text = levelExportText();
   try {
     if (navigator.clipboard && navigator.clipboard.writeText) {
       await navigator.clipboard.writeText(text);

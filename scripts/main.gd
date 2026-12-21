@@ -767,7 +767,9 @@ func _load_level_enemys() -> void:
 			"current_loop": 0,
 			"shoot": enemy.get("shoot", ""),
 			"shoot_every": float(enemy.get("shoot_every", 1.0)),
-			"shoot_cd": 0.0,
+			"shoot_once": bool(enemy.get("shoot_once", false)),
+			"shoot_cd": _enemy_shoot_every(enemy) + C.GAME_SPEED,
+			"shot_fired": false,
 			"shot_idx": 0,
 			"wave_id": wid,
 			"routines": routines,
@@ -845,12 +847,15 @@ func _draw_enemys() -> void:
 
 		var shoot_def = e.get("shoot", "")
 		var shoot_paths := _normalize_shoot_paths(shoot_def)
-		if shoot_paths.size() > 0:
-			var every_s := maxf(0.05, float(e.get("shoot_every", 1.0)))
+		var shoot_once := bool(e.get("shoot_once", false))
+		if shoot_paths.size() > 0 and not (shoot_once and bool(e.get("shot_fired", false))):
+			var every_s := _enemy_shoot_every(e)
 			var cd := float(e.get("shoot_cd", 0.0)) - C.GAME_SPEED
 			e.shoot_cd = cd
 			if cd <= 0.0:
-				e.shoot_cd = every_s
+				if not shoot_once:
+					e.shoot_cd = every_s
+				e.shot_fired = true
 				var shot_idx := int(e.get("shot_idx", 0))
 				_spawn_enemy_shoot(e, String(shoot_paths[shot_idx % shoot_paths.size()]))
 				e.shot_idx = shot_idx + 1
@@ -1064,6 +1069,9 @@ func _free_enemy(index: int, destroyed: bool = false) -> void:
 # -------------------------
 # Enemy shots / explosions
 # -------------------------
+
+func _enemy_shoot_every(enemy: Dictionary) -> float:
+	return maxf(0.05, float(enemy.get("shoot_every", 1.0)))
 
 func _normalize_shoot_paths(shoot_def) -> Array[String]:
 	var out: Array[String] = []

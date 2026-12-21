@@ -7,12 +7,9 @@
       "gap": 1,
       "count": 20,
       "type": "yellowDown",
-      "origin": [
-        "rand",
-        -40
-      ],
       "shoot": "shoot_path_to_hero",
-      "shoot_every": 4
+      "shoot_every": 2,
+      "shoot_once": true
     },
     {
       "at": 7,
@@ -20,11 +17,8 @@
       "count": 10,
       "type": "trenDer",
       "loops": 2,
-      "origin": [
-        -40,
-        40
-      ],
-      "powerup": "power"
+      "powerup": "power",
+      "shoot_once": true
     },
     {
       "at": 10,
@@ -32,13 +26,10 @@
       "count": 10,
       "type": "trenDiagonalIzq",
       "loops": 1,
-      "origin": [
-        0,
-        -40
-      ],
       "powerup": "speed",
       "shoot": "shoot_path_to_hero",
-      "shoot_every": 4
+      "shoot_every": 2,
+      "shoot_once": true
     },
     {
       "at": 20,
@@ -46,13 +37,10 @@
       "count": 10,
       "type": "trenDiagonalDer",
       "loops": 1,
-      "origin": [
-        "max",
-        -40
-      ],
       "powerup": "speed",
       "shoot": "shoot_path_to_hero",
-      "shoot_every": 4
+      "shoot_every": 2,
+      "shoot_once": true
     },
     {
       "at": 30,
@@ -60,12 +48,9 @@
       "count": 15,
       "type": "yellowDown",
       "loops": 2,
-      "origin": [
-        "rand",
-        -40
-      ],
       "shoot": "shoot_path_to_hero",
-      "shoot_every": 4
+      "shoot_every": 2,
+      "shoot_once": true
     },
     {
       "at": 35,
@@ -73,13 +58,10 @@
       "count": 10,
       "type": "trenDiagonalDer",
       "loops": 1,
-      "origin": [
-        -40,
-        -40
-      ],
       "powerup": "speed",
-      "shoot_every": 4,
-      "shoot": "shoot_path_to_hero"
+      "shoot_every": 2,
+      "shoot": "shoot_path_to_hero",
+      "shoot_once": true
     },
     {
       "at": 40,
@@ -87,11 +69,8 @@
       "count": 15,
       "type": "zigZagDown1",
       "loops": 1,
-      "origin": [
-        144,
-        0
-      ],
-      "powerup": "power"
+      "powerup": "power",
+      "shoot_once": true
     },
     {
       "at": 45,
@@ -99,11 +78,8 @@
       "count": 15,
       "type": "zigZagDown2",
       "loops": 1,
-      "origin": [
-        576,
-        0
-      ],
-      "powerup": "power"
+      "powerup": "power",
+      "shoot_once": true
     },
     {
       "at": 50,
@@ -111,12 +87,9 @@
       "count": 10,
       "type": "yellowDown",
       "loops": 2,
-      "origin": [
-        "rand",
-        -40
-      ],
       "shoot": "shoot_path_to_hero",
-      "shoot_every": 4
+      "shoot_every": 2,
+      "shoot_once": true
     },
     {
       "at": 55,
@@ -124,11 +97,8 @@
       "count": 15,
       "type": "trenDer",
       "loops": 2,
-      "origin": [
-        -40,
-        60
-      ],
-      "powerup": "power"
+      "powerup": "power",
+      "shoot_once": true
     },
     {
       "at": 60,
@@ -136,10 +106,7 @@
       "count": 30,
       "type": "randomLeftToRight",
       "loops": 1,
-      "origin": [
-        -40,
-        "rand_half"
-      ]
+      "shoot_once": true
     },
     {
       "at": 65,
@@ -147,95 +114,64 @@
       "count": 30,
       "type": "randomRightToLeft",
       "loops": 1,
-      "origin": [
-        [
-          "max",
-          40
-        ],
-        "rand_half"
-      ]
+      "shoot_once": true
     },
     {
       "at": 80,
       "gap": 0.3,
       "count": 30,
       "type": "yellowDown",
-      "origin": [
-        "rand",
-        -40
-      ],
       "loops": 1,
       "shoot": "shoot_path_to_hero",
-      "shoot_every": 4
+      "shoot_every": 2,
+      "shoot_once": true
     },
     {
       "at": 90,
       "gap": 0.3,
       "count": 10,
       "type": "trenDiagonalIzq",
-      "origin": [
-        -40,
-        -40
-      ],
       "loops": 1,
       "powerup": "speed",
       "shoot": "shoot_path_to_hero",
-      "shoot_every": 4
+      "shoot_every": 2,
+      "shoot_once": true
     },
     {
       "at": 100,
       "gap": 0.3,
       "count": 10,
       "type": "trenDiagonalDer",
-      "origin": [
-        [
-          "max",
-          40
-        ],
-        -40
-      ],
       "loops": 1,
       "powerup": "speed",
       "shoot": "shoot_path_to_hero",
-      "shoot_every": 4
+      "shoot_every": 2,
+      "shoot_once": true
     },
     {
       "at": 110,
       "gap": 0.2,
       "count": 50,
       "type": "yellowDown",
-      "origin": [
-        "rand",
-        -40
-      ],
       "loops": 1,
       "shoot": "shoot_path_to_hero",
-      "shoot_every": 4
+      "shoot_every": 2,
+      "shoot_once": true
     },
     {
       "at": 120,
       "gap": 0.3,
       "count": 12,
       "type": "zigZagDown1",
-      "origin": [
-        200,
-        -40
-      ],
       "loops": 1,
-      "powerup": "power"
+      "powerup": "power",
+      "shoot_once": true
     },
     {
       "at": 120,
       "gap": 0.3,
       "count": 12,
       "type": "zigZagDown2",
-      "origin": [
-        [
-          "max",
-          -200
-        ],
-        -40
-      ],
       "loops": 1,
       "powerup": "speed"
     },
@@ -244,68 +180,46 @@
       "gap": 0.3,
       "count": 12,
       "type": "trenDiagonalIzq",
-      "origin": [
-        -40,
-        -40
-      ],
       "loops": 1,
       "powerup": "power",
       "shoot": "shoot_path_to_hero",
-      "shoot_every": 4
+      "shoot_every": 2,
+      "shoot_once": true
     },
     {
       "at": 140,
       "gap": 0.3,
       "count": 12,
       "type": "trenDiagonalDer",
-      "origin": [
-        [
-          "max",
-          -40
-        ],
-        -40
-      ],
       "loops": 1,
       "powerup": "speed",
       "shoot": "shoot_path_to_hero",
-      "shoot_every": 4
+      "shoot_every": 2,
+      "shoot_once": true
     },
     {
       "at": 150,
       "gap": 0.5,
       "count": 20,
       "type": "randomLeftToRight",
-      "origin": [
-        -40,
-        "rand_half"
-      ],
       "loops": 1,
       "shoot": "shoot_path_to_hero",
-      "shoot_every": 3
+      "shoot_every": 2,
+      "shoot_once": true
     },
     {
       "at": 155,
       "gap": 0.5,
       "count": 20,
       "type": "randomRightToLeft",
-      "origin": [
-        [
-          "max",
-          40
-        ],
-        "rand_half"
-      ],
       "loops": 1,
       "shoot": "shoot_path_to_hero",
-      "shoot_every": 3
+      "shoot_every": 2,
+      "shoot_once": true
     },
     {
       "at": 170,
       "type": "snake_head",
-      "origin": [
-        -40,
-        80
-      ],
       "formation": {
         "kind": "snake",
         "body_type": "snake_body",

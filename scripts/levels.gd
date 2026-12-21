@@ -12,7 +12,7 @@ static var _wave_uid: int = 0
 
 # data/levels.json registers level files manually: { "1": "nivel1.json", ... }.
 # Each registered file holds { "time": <seconds>, "music": "...", "waves": [ ... ] }.
-# origin/target: [x, y]. x/y fallback is also supported.
+# spawn origin comes from the enemy def origin_x/origin_y; target: [x, y].
 # targets: [[x, y], ...] or lines: [{from, to, count}, ...] expand one enemy per point.
 # x/y values accept numbers, "rand", "mid", "max", "rand_half" (y), null, or [base, offset].
 
@@ -195,7 +195,11 @@ static func _make_spawn(enemy_type: String, wave: Dictionary, spawn_at: float, w
 	var powerup := String(wave.get("powerup", ""))
 	var shoot = wave.get("shoot", "")
 	var shoot_every := float(wave.get("shoot_every", 1.0))
-	var origin := _resolve_point_xy(wave.get("origin", [wave.get("x", null), wave.get("y", null)]), enemy_type)
+	var shoot_once := bool(wave.get("shoot_once", false))
+	var origin := Vector2(
+		_resolve_x(def.get("origin_x", null), enemy_type),
+		_resolve_y(def.get("origin_y", null), enemy_type)
+	)
 	var has_target := false
 	var target := Vector2.ZERO
 	if target_spec != null:
@@ -220,6 +224,7 @@ static func _make_spawn(enemy_type: String, wave: Dictionary, spawn_at: float, w
 		"hp": int(def.get("hp", 1)),
 		"shoot": shoot,
 		"shoot_every": shoot_every,
+		"shoot_once": shoot_once,
 		"loops": loops,
 		"spawned": false,
 		"wave_id": wave_id,

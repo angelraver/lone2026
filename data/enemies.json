@@ -1,214 +1,246 @@
 ﻿{
-    "trenDer":  {
-                    "class":  "creep",
-                    "texture":  "enemy1.png",
-                    "frames":  2,
-                    "w":  40,
-                    "h":  40,
-                    "hp":  1,
-                    "speed":  6,
-                    "path":  "right_curve_down_left"
-                },
-    "enemy1izq":  {
-                      "class":  "creep",
-                      "texture":  "enemy1.png",
-                      "frames":  2,
-                      "w":  40,
-                      "h":  40,
-                      "hp":  1,
-                      "speed":  6,
-                      "path":  "left_curve_up_right"
-                  },
-    "yellowDown":  {
-                       "class":  "creep",
-                       "texture":  "enemy2.png",
-                       "frames":  2,
-                       "w":  40,
-                       "h":  40,
-                       "hp":  1,
-                       "speed":  6,
-                       "path":  "top_down_random"
-                   },
-    "zigZagDown1":  {
-                        "class":  "creep",
-                        "texture":  "enemy1.png",
-                        "frames":  2,
-                        "w":  40,
-                        "h":  40,
-                        "hp":  1,
-                        "speed":  6,
-                        "path":  "zigzag_down_right"
-                    },
-    "zigZagDown2":  {
-                        "class":  "creep",
-                        "texture":  "enemy1.png",
-                        "frames":  2,
-                        "w":  40,
-                        "h":  40,
-                        "hp":  1,
-                        "speed":  6,
-                        "path":  "zigzag_down_left"
-                    },
-    "trenDiagonalIzq":  {
-                            "class":  "creep",
-                            "texture":  "enemy4.png",
-                            "frames":  4,
-                            "w":  40,
-                            "h":  40,
-                            "hp":  1,
-                            "speed":  6,
-                            "path":  "angular_left"
-                        },
-    "trenDiagonalDer":  {
-                            "class":  "creep",
-                            "texture":  "enemy4.png",
-                            "frames":  4,
-                            "w":  40,
-                            "h":  40,
-                            "hp":  1,
-                            "speed":  6,
-                            "path":  "angular_right"
-                        },
-    "randomLeftToRight":  {
-                              "class":  "creep",
-                              "texture":  "enemy7.png",
-                              "frames":  18,
-                              "w":  40,
-                              "h":  40,
-                              "hp":  1,
-                              "speed":  6,
-                              "path":  "left_to_right"
-                          },
-    "randomRightToLeft":  {
-                              "class":  "creep",
-                              "texture":  "enemy7.png",
-                              "frames":  18,
-                              "w":  40,
-                              "h":  40,
-                              "hp":  1,
-                              "speed":  6,
-                              "path":  "right_to_left"
-                          },
-    "enemy3":  {
-                   "class":  "creep",
-                   "texture":  "enemy8.png",
-                   "frames":  28,
-                   "w":  40,
-                   "h":  40,
-                   "hp":  1,
-                   "speed":  10,
-                   "path":  "up_down_right"
-               },
-    "enemy23izq":  {
-                       "class":  "creep",
-                       "texture":  "enemy23.png",
-                       "frames":  3,
-                       "w":  40,
-                       "h":  32,
-                       "hp":  1,
-                       "speed":  10,
-                       "path":  "up_down_right_short"
-                   },
-    "enemy23der":  {
-                       "class":  "creep",
-                       "texture":  "enemy23.png",
-                       "frames":  3,
-                       "w":  40,
-                       "h":  32,
-                       "hp":  1,
-                       "speed":  10,
-                       "path":  "up_down_left_short"
-                   },
-    "enemy24":  {
-                    "class":  "creep",
-                    "texture":  "enemy24.png",
-                    "frames":  4,
-                    "w":  40,
-                    "h":  45,
-                    "hp":  1,
-                    "speed":  10,
-                    "path":  "origin_to_target",
-                    "routine":  [
-                                    "quiet"
-                                ]
-                },
-    "enemy26izq":  {
-                       "class":  "creep",
-                       "texture":  "enemy26.png",
-                       "frames":  3,
-                       "w":  40,
-                       "h":  40,
-                       "hp":  1,
-                       "speed":  10,
-                       "path":  "left_to_right_loop"
-                   },
-    "enemy26der":  {
-                       "class":  "creep",
-                       "texture":  "enemy26.png",
-                       "frames":  3,
-                       "w":  40,
-                       "h":  40,
-                       "hp":  1,
-                       "speed":  10,
-                       "path":  "right_to_left_loop"
-                   },
-    "enemy27izq":  {
-                       "class":  "creep",
-                       "texture":  "enemy27.png",
-                       "frames":  3,
-                       "w":  40,
-                       "h":  40,
-                       "hp":  1,
-                       "speed":  10,
-                       "path":  "left_to_right_perpen"
-                   },
-    "enemy27der":  {
-                       "class":  "creep",
-                       "texture":  "enemy27.png",
-                       "frames":  3,
-                       "w":  40,
-                       "h":  40,
-                       "hp":  1,
-                       "speed":  10,
-                       "path":  "right_to_left_perpen"
-                   },
-    "boss1":  {
-                  "class":  "boss",
-                  "texture":  "boss25.png",
-                  "frames":  2,
-                  "w":  80,
-                  "h":  80,
-                  "hp":  10,
-                  "speed":  6,
-                  "path":  "vertical_point",
-                  "routine":  [
-                                  "go_back_mid",
-                                  "border_diamond",
-                                  "border_clock"
-                              ]
-              },
-    "snake_head":  {
-                       "class":  "boss",
-                       "texture":  "boss25.png",
-                       "frames":  2,
-                       "w":  80,
-                       "h":  80,
-                       "hp":  60,
-                       "speed":  10,
-                       "path":  "lawnmower_sweep_down",
-                       "rotation_mode":  "movement",
-                       "routine":  [
-                                       "lawnmower_sweep_down"
-                                   ]
-                   },
-    "snake_body":  {
-                       "class":  "creep",
-                       "texture":  "enemy2.png",
-                       "frames":  2,
-                       "w":  40,
-                       "h":  40,
-                       "hp":  5,
-                       "speed":  10,
-                       "path":  "quiet"
-                   }
+  "trenDer": {
+    "class": "creep",
+    "texture": "enemy1.png",
+    "frames": 2,
+    "w": 40,
+    "h": 40,
+    "hp": 1,
+    "speed": 6,
+    "path": "right_curve_down_left",
+    "origin_x": -40,
+    "origin_y": 40
+  },
+  "enemy1izq": {
+    "class": "creep",
+    "texture": "enemy1.png",
+    "frames": 2,
+    "w": 40,
+    "h": 40,
+    "hp": 1,
+    "speed": 6,
+    "path": "left_curve_up_right",
+    "origin_x": 0,
+    "origin_y": 0
+  },
+  "yellowDown": {
+    "class": "creep",
+    "texture": "enemy2.png",
+    "frames": 2,
+    "w": 40,
+    "h": 40,
+    "hp": 1,
+    "speed": 6,
+    "path": "top_down_random",
+    "origin_x": "rand",
+    "origin_y": -40
+  },
+  "zigZagDown1": {
+    "class": "creep",
+    "texture": "enemy1.png",
+    "frames": 2,
+    "w": 40,
+    "h": 40,
+    "hp": 1,
+    "speed": 6,
+    "path": "zigzag_down_right",
+    "origin_x": 100,
+    "origin_y": -40
+  },
+  "zigZagDown2": {
+    "class": "creep",
+    "texture": "enemy1.png",
+    "frames": 2,
+    "w": 40,
+    "h": 40,
+    "hp": 1,
+    "speed": 6,
+    "path": "zigzag_down_left",
+    "origin_x": ["max", -140],
+    "origin_y": -40
+  },
+  "trenDiagonalIzq": {
+    "class": "creep",
+    "texture": "enemy4.png",
+    "frames": 4,
+    "w": 40,
+    "h": 40,
+    "hp": 1,
+    "speed": 6,
+    "path": "angular_left",
+    "origin_x": -40,
+    "origin_y": -40
+  },
+  "trenDiagonalDer": {
+    "class": "creep",
+    "texture": "enemy4.png",
+    "frames": 4,
+    "w": 40,
+    "h": 40,
+    "hp": 1,
+    "speed": 6,
+    "path": "angular_right",
+    "origin_x": ["max", 40],
+    "origin_y": -40
+  },
+  "randomLeftToRight": {
+    "class": "creep",
+    "texture": "enemy7.png",
+    "frames": 18,
+    "w": 40,
+    "h": 40,
+    "hp": 1,
+    "speed": 6,
+    "path": "left_to_right",
+    "origin_x": -40,
+    "origin_y": "rand_half"
+  },
+  "randomRightToLeft": {
+    "class": "creep",
+    "texture": "enemy7.png",
+    "frames": 18,
+    "w": 40,
+    "h": 40,
+    "hp": 1,
+    "speed": 6,
+    "path": "right_to_left",
+    "origin_x": ["max", 40],
+    "origin_y": "rand_half"
+  },
+  "enemy3": {
+    "class": "creep",
+    "texture": "enemy8.png",
+    "frames": 28,
+    "w": 40,
+    "h": 40,
+    "hp": 1,
+    "speed": 10,
+    "path": "up_down_right",
+    "origin_x": 40,
+    "origin_y": 40
+  },
+  "enemy23izq": {
+    "class": "creep",
+    "texture": "enemy23.png",
+    "frames": 3,
+    "w": 40,
+    "h": 32,
+    "hp": 1,
+    "speed": 10,
+    "path": "up_down_right_short",
+    "origin_x": 40,
+    "origin_y": 40
+  },
+  "enemy23der": {
+    "class": "creep",
+    "texture": "enemy23.png",
+    "frames": 3,
+    "w": 40,
+    "h": 32,
+    "hp": 1,
+    "speed": 10,
+    "path": "up_down_left_short",
+    "origin_x": 40,
+    "origin_y": 40
+  },
+  "enemy24": {
+    "class": "creep",
+    "texture": "enemy24.png",
+    "frames": 4,
+    "w": 40,
+    "h": 45,
+    "hp": 1,
+    "speed": 10,
+    "path": "origin_to_target",
+    "routine": ["quiet"],
+    "origin_x": 40,
+    "origin_y": 40
+  },
+  "enemy26izq": {
+    "class": "creep",
+    "texture": "enemy26.png",
+    "frames": 3,
+    "w": 40,
+    "h": 40,
+    "hp": 1,
+    "speed": 10,
+    "path": "left_to_right_loop",
+    "origin_x": 40,
+    "origin_y": 40
+  },
+  "enemy26der": {
+    "class": "creep",
+    "texture": "enemy26.png",
+    "frames": 3,
+    "w": 40,
+    "h": 40,
+    "hp": 1,
+    "speed": 10,
+    "path": "right_to_left_loop",
+    "origin_x": 40,
+    "origin_y": 40
+  },
+  "enemy27izq": {
+    "class": "creep",
+    "texture": "enemy27.png",
+    "frames": 3,
+    "w": 40,
+    "h": 40,
+    "hp": 1,
+    "speed": 10,
+    "path": "left_to_right_perpen",
+    "origin_x": 40,
+    "origin_y": 40
+  },
+  "enemy27der": {
+    "class": "creep",
+    "texture": "enemy27.png",
+    "frames": 3,
+    "w": 40,
+    "h": 40,
+    "hp": 1,
+    "speed": 10,
+    "path": "right_to_left_perpen",
+    "origin_x": 40,
+    "origin_y": 40
+  },
+  "boss1": {
+    "class": "boss",
+    "texture": "boss25.png",
+    "frames": 2,
+    "w": 80,
+    "h": 80,
+    "hp": 10,
+    "speed": 6,
+    "path": "vertical_point",
+    "routine": ["go_back_mid", "border_diamond", "border_clock"],
+    "origin_x": 40,
+    "origin_y": 40
+  },
+  "snake_head": {
+    "class": "boss",
+    "texture": "boss25.png",
+    "frames": 2,
+    "w": 80,
+    "h": 80,
+    "hp": 60,
+    "speed": 10,
+    "path": "lawnmower_sweep_down",
+    "rotation_mode": "movement",
+    "routine": ["lawnmower_sweep_down"],
+    "origin_x": -40,
+    "origin_y": 80
+  },
+  "snake_body": {
+    "class": "creep",
+    "texture": "enemy2.png",
+    "frames": 2,
+    "w": 40,
+    "h": 40,
+    "hp": 5,
+    "speed": 10,
+    "path": "quiet",
+    "origin_x": -40,
+    "origin_y": 80
+  }
 }
