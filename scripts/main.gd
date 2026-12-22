@@ -40,11 +40,11 @@ const god_mode := true
 @onready var lbl_press_enter: Label = $HUD/PressEnter
 @onready var lbl_copyr: Label = $HUD/Copyr
 
-@onready var tick_timer: Timer = $TickTimer
 @onready var time_timer: Timer = $TimeTimer
 
 var global_time: float = 0.0
 var mark_time: float = 0.0
+var tick_accum := 0.0
 
 var debug_hud_on: bool = true
 var debug_time_seconds: float = 0.0
@@ -111,11 +111,8 @@ func _ready() -> void:
 	_setup_visuals()
 	stars_node.setup(tex_star)
 	start_level(INITIAL_LEVEL)
-	tick_timer.wait_time = C.GAME_SPEED
-	tick_timer.timeout.connect(_on_tick)
 	time_timer.wait_time = 0.5
 	time_timer.timeout.connect(_on_time_tick)
-	tick_timer.start()
 	time_timer.start()
 
 func _process(delta: float) -> void:
@@ -133,6 +130,7 @@ func _process(delta: float) -> void:
 		_update_player_shots(delta)
 		if not game_over:
 			_update_hero(delta)
+	_tick_state_machine()
 
 func _load_assets() -> void:
 	tex_star = load("res://assets/images/star.png")
@@ -159,7 +157,7 @@ func _load_assets() -> void:
 			"w": int(d.w),
 			"h": int(d.h),
 			"hp": int(d.get("hp", 1)),
-			"speed": float(d.get("speed", C.ENEMY_SPEED)),
+			"speed": float(d.get("speed", C.ENEMY_SPEED_PX)),
 			"shoot": d.get("shoot", ""),
 			"shoot_every": float(d.get("shoot_every", 1.0)),
 			"path": String(d.get("path", "")),
@@ -175,7 +173,7 @@ func _load_assets() -> void:
 			"sprite_frames": SpriteAnim.frames(load(PW.texture_path(d)), int(d.frames), float(d.get("anim_fps", C.ANIM_FPS))),
 			"w": int(d.get("w", C.ENEMY_SIZE)),
 			"h": int(d.get("h", C.ENEMY_SIZE)),
-			"speed": float(d.get("speed", C.POWERUP_SPEED)),
+			"speed": float(d.get("speed", C.POWERUP_SPEED_PX)),
 			"type": t,
 		}
 
@@ -303,6 +301,7 @@ func start_level(level_num: int) -> void:
 	screen_name = "levelStart"
 	debug_time_seconds = 0.0
 	debug_time_running = false
+	tick_accum = 0.0
 	mark_time = global_time
 	set_new_game = true
 	_clear_world()
@@ -355,6 +354,12 @@ func _on_time_tick() -> void:
 	if screen_name in ["action", "levelStart", "gameOver", "levelCompleted"]:
 		global_time += 0.5
 
+func _tick_state_machine() -> void:
+	tick_accum += get_process_delta_time()
+	while tick_accum >= C.LOGIC_TICK:
+		tick_accum -= C.LOGIC_TICK
+		_on_tick()
+
 func _on_tick() -> void:
 	match screen_name:
 		"levelStart":
@@ -401,10 +406,8 @@ func _handle_enter() -> void:
 			if audio:
 				audio.play_start()
 			if pause:
-				tick_timer.stop()
 				time_timer.stop()
 			else:
-				tick_timer.start()
 				time_timer.start()
 		"gameOver":
 			if audio:
@@ -552,7 +555,7 @@ func _spawn_player_shot(spawn_pos: Vector2) -> void:
 func _draw_shoots() -> void:
 	if shoot_pressed and hero.visible and not game_over:
 		var shot_w := C.SHOT_SIZE
-		var base_x := hero.position.x + hero_size.x / 3.0
+		var base_x := hero.position.x + hero_size.x / 2 - shot_w / 2
 		var y := hero.position.y
 		var shot_count := 1 + maxi(0, hero_power)
 		# power 0: [base]. power 1: [base - shot_w, base + shot_w] (full shot-width offset).
@@ -768,7 +771,8 @@ func _load_level_enemys() -> void:
 			"shoot": enemy.get("shoot", ""),
 			"shoot_every": float(enemy.get("shoot_every", 1.0)),
 			"shoot_once": bool(enemy.get("shoot_once", false)),
-			"shoot_cd": _enemy_shoot_every(enemy) + C.GAME_SPEED,
+			"shoot_cd": _enemy_shoot_every(enemy),
+			"speed_px": float(enemy.get("s", def.speed)),
 			"shot_fired": false,
 			"shot_idx": 0,
 			"wave_id": wid,
@@ -845,23 +849,9 @@ func _draw_enemys() -> void:
 				if audio:
 					audio.play_explosion3()
 
-		var shoot_def = e.get("shoot", "")
-		var shoot_paths := _normalize_shoot_paths(shoot_def)
-		var shoot_once := bool(e.get("shoot_once", false))
-		if shoot_paths.size() > 0 and not (shoot_once and bool(e.get("shot_fired", false))):
-			var every_s := _enemy_shoot_every(e)
-			var cd := float(e.get("shoot_cd", 0.0)) - C.GAME_SPEED
-			e.shoot_cd = cd
-			if cd <= 0.0:
-				if not shoot_once:
-					e.shoot_cd = every_s
-				e.shot_fired = true
-				var shot_idx := int(e.get("shot_idx", 0))
-				_spawn_enemy_shoot(e, String(shoot_paths[shot_idx % shoot_paths.size()]))
-				e.shot_idx = shot_idx + 1
+
 
 func _update_enemies(delta: float) -> void:
-	var step := delta / C.GAME_SPEED
 	for i in range(enemys.size() - 1, -1, -1):
 		var e = enemys[i]
 		if bool(e.get("dying", false)):
@@ -871,18 +861,33 @@ func _update_enemies(delta: float) -> void:
 			e.tint_t = float(e.get("tint_t", 0.0)) + delta
 			var speed := float(e.get("tint_speed", HT.PULSE_SPEED))
 			HT.tick(e.node, float(e.tint_t), speed)
+		var shoot_def = e.get("shoot", "")
+		var shoot_paths := _normalize_shoot_paths(shoot_def)
+		var shoot_once := bool(e.get("shoot_once", false))
+		if shoot_paths.size() > 0 and not (shoot_once and bool(e.get("shot_fired", false))):
+			var every_s := _enemy_shoot_every(e)
+			var cd := float(e.get("shoot_cd", 0.0)) - delta
+			e.shoot_cd = cd
+			if cd <= 0.0:
+				if not shoot_once:
+					e.shoot_cd = every_s
+				e.shot_fired = true
+				var shot_idx := int(e.get("shot_idx", 0))
+				_spawn_enemy_shoot(e, String(shoot_paths[shot_idx % shoot_paths.size()]))
+				e.shot_idx = shot_idx + 1
 		var gid := String(e.get("group_id", ""))
 		if gid != "" and String(e.get("group_role", "")) == "body":
 			_update_snake_body(i, e, delta)
 			continue
+		var move_dist := float(e.get("speed_px", C.ENEMY_SPEED_PX)) * delta
 		if bool(e.get("routine_mode", false)):
-			_update_boss_enemy(i, e, step)
+			_update_boss_enemy(i, e, move_dist)
 			continue
 		var path: Array = e.path
 		if path.size() < 2:
 			continue
 		var last := float(path.size() - 1)
-		var f := float(e.get("path_f", 0.0)) + step
+		var f := float(e.get("path_f", 0.0)) + (move_dist / C.PATH_SAMPLE_PX)
 		# Each full path traversal = 1 pass. "loops" = total passes (default 1).
 		# Stationary paths (e.g. "quiet") loop in place instead of expiring.
 		var completed := false
@@ -917,7 +922,7 @@ func _boss_ctx(e: Dictionary) -> Dictionary:
 		"y": float(e.y),
 		"w": float(e.w),
 		"h": float(e.h),
-		"s": float(enemy_tex_cache.get(String(e.get("type", "")), {}).get("speed", C.ENEMY_SPEED)),
+		"s": float(enemy_tex_cache.get(String(e.get("type", "")), {}).get("speed", C.ENEMY_SPEED_PX)),
 		"type": String(e.get("type", "")),
 		"target": e.get("target", []),
 		"has_target": bool(e.get("has_target", false)),
@@ -979,7 +984,7 @@ func _update_snake_body(index: int, e: Dictionary, delta: float) -> void:
 	node.rotation_degrees = 0.0 if (typeof(r) == TYPE_FLOAT and is_nan(r)) else float(r)
 	node.visible = true
 
-func _update_boss_enemy(index: int, e: Dictionary, step: float) -> void:
+func _update_boss_enemy(index: int, e: Dictionary, move_dist: float) -> void:
 	var node: AnimatedSprite2D = e.node
 	var gid := String(e.get("group_id", ""))
 	var path: Array = e.path
@@ -997,7 +1002,7 @@ func _update_boss_enemy(index: int, e: Dictionary, step: float) -> void:
 			node.visible = true
 		return
 	var last := float(path.size() - 1)
-	var f := float(e.get("path_f", 0.0)) + step
+	var f := float(e.get("path_f", 0.0)) + (move_dist / C.PATH_SAMPLE_PX)
 	if f >= last:
 		# snap to end of current path
 		var end_pos: Vector3 = path[path.size() - 1]

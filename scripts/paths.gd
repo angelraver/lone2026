@@ -86,7 +86,7 @@ static func _lu(x: float, y: float, unity: float) -> Dictionary:
 
 static func _zigzag_down(ctx: Dictionary, start_dir: int) -> Array[Vector3]:
 	var positions: Array[Vector3] = []
-	var spacing := maxf(1.0, float(ctx.get("s", C.ENEMY_SPEED)))
+	var spacing := C.PATH_SAMPLE_PX
 	var x := float(ctx.x)
 	var y := float(ctx.y)
 	var dir := start_dir # +1 = down-right, -1 = down-left
@@ -137,7 +137,7 @@ static func path_zigzag_down_left(ctx: Dictionary) -> Array[Vector3]:
 # along the travel path so the enemy keeps a constant speed through the curve.
 static func _train_hairpin(ctx: Dictionary, dir: int) -> Array[Vector3]:
 	var positions: Array[Vector3] = []
-	var spacing := maxf(1.0, float(ctx.get("s", C.ENEMY_SPEED)))
+	var spacing := C.PATH_SAMPLE_PX
 	var s := float(dir)
 	var x := float(ctx.x)
 	var y := float(ctx.y)
@@ -197,7 +197,7 @@ static func path_origin_to_target(ctx: Dictionary) -> Array[Vector3]:
 	var target := _path_target(ctx) if bool(ctx.get("has_target", false)) else origin
 	var delta := target - origin
 	var dist := delta.length()
-	var speed := maxf(1.0, float(ctx.get("s", C.ENEMY_SPEED)))
+	var speed := C.PATH_SAMPLE_PX
 	if dist < 0.001:
 		return [Vector3(origin.x, origin.y, NAN), Vector3(target.x, target.y, NAN)]
 	var dir := delta / dist
@@ -242,7 +242,7 @@ static func path_lawnmower_sweep_down(ctx: Dictionary) -> Array[Vector3]:
 	var y := float(ctx.get("y", 0.0))
 	var w := float(ctx.get("w", C.ENEMY_SIZE))
 	var h := float(ctx.get("h", C.ENEMY_SIZE))
-	var speed := maxf(1.0, float(ctx.get("s", C.ENEMY_SPEED)))
+	var speed := C.PATH_SAMPLE_PX
 	var step_down := maxf(1.0, float(ctx.get("step_down", h)))
 	var left := 0.0
 	var right := C.PLAY_W - w
@@ -277,7 +277,7 @@ static func path_vertical_to_target(ctx: Dictionary) -> Array[Vector3]:
 	var target := _path_target(ctx)
 	var x := target.x if bool(ctx.get("has_target", false)) else origin.x
 	var start_y := origin.y
-	var speed := maxf(1.0, float(ctx.get("s", C.ENEMY_SPEED)))
+	var speed := C.PATH_SAMPLE_PX
 	var positions: Array[Vector3] = [Vector3(x, start_y, NAN)]
 	var delta_y := target.y - start_y
 	if absf(delta_y) < 0.001:
@@ -293,7 +293,7 @@ static func path_vertical_to_target(ctx: Dictionary) -> Array[Vector3]:
 static func path_top_down(ctx: Dictionary) -> Array[Vector3]:
 	var positions: Array[Vector3] = []
 	var ey: float = ctx.y
-	var speed: float = float(ctx.get("s", C.ENEMY_SPEED))
+	var speed := C.PATH_SAMPLE_PX
 	var i := 0.0
 	while i < C.PLAY_H:
 		ey = ey + speed
@@ -305,14 +305,14 @@ static func path_top_down_random(ctx: Dictionary) -> Array[Vector3]:
 	var w := float(ctx.get("w", C.ENEMY_SIZE))
 	var max_x := maxf(0.0, C.PLAY_W - w)
 	var target_x := float(C.randi_limit(max(1, int(max_x) + 1)))
-	return path_linear({"x": ctx.x, "y": ctx.y}, {"x": target_x, "y": C.PLAY_H}, float(ctx.get("s", C.ENEMY_SPEED)))
+	return path_linear({"x": ctx.x, "y": ctx.y}, {"x": target_x, "y": C.PLAY_H}, C.PATH_SAMPLE_PX)
 
 static func path_vertical_point(ctx: Dictionary) -> Array[Vector3]:
 	var positions: Array[Vector3] = []
 	var x := float(ctx.x)
 	var start_y := float(ctx.y)
 	var target_y := C.PLAY_H / 5.0
-	var speed := maxf(1.0, float(ctx.get("s", C.ENEMY_SPEED)))
+	var speed := C.PATH_SAMPLE_PX
 	var total := target_y - start_y
 	if absf(total) < 0.001:
 		positions.append(Vector3(x, target_y, NAN))
@@ -330,7 +330,7 @@ static func path_go_back_mid(ctx: Dictionary) -> Array[Vector3]:
 	var positions: Array[Vector3] = []
 	var y := float(ctx.y)
 	var w := float(ctx.get("w", C.ENEMY_SIZE))
-	var speed := maxf(1.0, float(ctx.get("s", C.ENEMY_SPEED)))
+	var speed := C.PATH_SAMPLE_PX
 	var left := 0.0
 	var right := C.PLAY_W - w
 	var center := float(ctx.x)
@@ -355,7 +355,7 @@ static func path_go_back_mid(ctx: Dictionary) -> Array[Vector3]:
 
 static func path_border_clock(ctx: Dictionary) -> Array[Vector3]:
 	var positions: Array[Vector3] = []
-	var speed := maxf(1.0, float(ctx.get("s", C.ENEMY_SPEED)))
+	var speed := C.PATH_SAMPLE_PX
 	var w := maxf(0.0, float(ctx.get("w", C.ENEMY_SIZE)))
 	var h := maxf(0.0, float(ctx.get("h", C.ENEMY_SIZE)))
 	var start := Vector2(float(ctx.x), float(ctx.y))
@@ -383,7 +383,7 @@ static func path_border_clock(ctx: Dictionary) -> Array[Vector3]:
 
 static func path_border_counter_clock(ctx: Dictionary) -> Array[Vector3]:
 	var positions: Array[Vector3] = []
-	var speed := maxf(1.0, float(ctx.get("s", C.ENEMY_SPEED)))
+	var speed := C.PATH_SAMPLE_PX
 	var w := maxf(0.0, float(ctx.get("w", C.ENEMY_SIZE)))
 	var h := maxf(0.0, float(ctx.get("h", C.ENEMY_SIZE)))
 	var start := Vector2(float(ctx.x), float(ctx.y))
@@ -425,7 +425,7 @@ static func _append_diagonal(positions: Array[Vector3], from: Vector2, to: Vecto
 
 static func path_border_diamond(ctx: Dictionary) -> Array[Vector3]:
 	var positions: Array[Vector3] = []
-	var speed := maxf(1.0, float(ctx.get("s", C.ENEMY_SPEED)))
+	var speed := C.PATH_SAMPLE_PX
 	var w := maxf(0.0, float(ctx.get("w", C.ENEMY_SIZE)))
 	var h := maxf(0.0, float(ctx.get("h", C.ENEMY_SIZE)))
 	var limit := maxf(0.0, minf(C.PLAY_W, C.PLAY_H) - maxf(w, h))
@@ -448,7 +448,7 @@ static func path_border_diamond(ctx: Dictionary) -> Array[Vector3]:
 
 static func path_border_counter_diamond(ctx: Dictionary) -> Array[Vector3]:
 	var positions: Array[Vector3] = []
-	var speed := maxf(1.0, float(ctx.get("s", C.ENEMY_SPEED)))
+	var speed := C.PATH_SAMPLE_PX
 	var w := maxf(0.0, float(ctx.get("w", C.ENEMY_SIZE)))
 	var h := maxf(0.0, float(ctx.get("h", C.ENEMY_SIZE)))
 	var limit := maxf(0.0, minf(C.PLAY_W, C.PLAY_H) - maxf(w, h))
@@ -527,7 +527,7 @@ static func path_linear_segment_h(origin: Dictionary, target: Dictionary, speed:
 # The corner is chamfered so the direction/rotation change reads as a smooth turn.
 static func _angular_bounce(ctx: Dictionary, start_dir: int) -> Array[Vector3]:
 	var positions: Array[Vector3] = []
-	var spacing := maxf(1.0, float(ctx.get("s", C.ENEMY_SPEED)))
+	var spacing := C.PATH_SAMPLE_PX
 	var w := float(ctx.get("w", C.UNIT))
 	var x := float(ctx.x)
 	var y := float(ctx.y)
@@ -570,7 +570,7 @@ static func _sube_baja_horizontal(ctx: Dictionary, dir_x: int, vertical_range: f
 	# "Canal" bounds: top/bottom of the playfield. Each half-wave is a parabola
 	# with its vertex at the turning limit, sampled at constant spacing.
 	var positions: Array[Vector3] = []
-	var spacing: float = maxf(1.0, float(ctx.s))
+	var spacing := C.PATH_SAMPLE_PX
 	var x := float(ctx.x)
 	var screen_top := 0.0
 	var screen_bottom := C.PLAY_H - C.UNIT
@@ -639,7 +639,7 @@ static func _loop_horizontal(ctx: Dictionary, dir: int) -> Array[Vector3]:
 	# resume horizontal until exiting screen.
 	# dir=+1: left->right, loop is CCW (curves up first). dir=-1: mirrored (CW).
 	var positions: Array[Vector3] = []
-	var spacing: float = maxf(1.0, float(ctx.get("s", C.ENEMY_SPEED)))
+	var spacing := C.PATH_SAMPLE_PX
 	var x := float(ctx.x)
 	var y := float(ctx.y)
 	var s := float(dir)
@@ -688,19 +688,19 @@ static func path_right_to_left_loop(ctx: Dictionary) -> Array[Vector3]:
 
 static func path_left_to_right(ctx: Dictionary) -> Array[Vector3]:
 	var target_y := float(C.randi_limit(max(1, int(C.PLAY_H / 2.0))))
-	return path_linear_segment_h(ctx, {"x": C.PLAY_W + C.UNIT, "y": target_y}, float(ctx.get("s", C.ENEMY_SPEED)))
+	return path_linear_segment_h(ctx, {"x": C.PLAY_W + C.UNIT, "y": target_y}, C.PATH_SAMPLE_PX)
 
 static func path_right_to_left(ctx: Dictionary) -> Array[Vector3]:
 	var target_y := float(C.randi_limit(max(1, int(C.PLAY_H / 2.0))))
-	return path_linear_segment_h(ctx, {"x": -C.UNIT, "y": target_y}, float(ctx.get("s", C.ENEMY_SPEED)))
+	return path_linear_segment_h(ctx, {"x": -C.UNIT, "y": target_y}, C.PATH_SAMPLE_PX)
 
 static func path_left_to_right_perpen(ctx: Dictionary) -> Array[Vector3]:
 	var target_y := float(ctx.y)
-	return path_linear_segment_h(ctx, {"x": C.PLAY_W + C.UNIT, "y": target_y}, float(ctx.get("s", C.ENEMY_SPEED)))
+	return path_linear_segment_h(ctx, {"x": C.PLAY_W + C.UNIT, "y": target_y}, C.PATH_SAMPLE_PX)
 
 static func path_right_to_left_perpen(ctx: Dictionary) -> Array[Vector3]:
 	var target_y := float(ctx.y)
-	return path_linear_segment_h(ctx, {"x": -C.UNIT, "y": target_y}, float(ctx.get("s", C.ENEMY_SPEED)))
+	return path_linear_segment_h(ctx, {"x": -C.UNIT, "y": target_y}, C.PATH_SAMPLE_PX)
 
 static func path_registry() -> Dictionary:
 	return {

@@ -19,11 +19,4 @@ static func move(hero: AnimatedSprite2D, size: Vector2, speed_px: float, delta: 
 	if bool(keys.get("left", false)):
 		move_x = 0.0 if C.left_limit(hero.position) else -step
 
-	if bool(keys.get("up", false)) and bool(keys.get("right", false)):
-		hero.rotation_degrees = 5.0
-		hero.scale.x = 0.92
-	elif bool(keys.get("up", false)) and bool(keys.get("left", false)):
-		hero.rotation_degrees = -5.0
-		hero.scale.x = 0.92
-
 	hero.position += Vector2(move_x, move_y)

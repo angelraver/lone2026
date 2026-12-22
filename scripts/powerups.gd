@@ -20,15 +20,15 @@ static func spawn(container: Node, items: Array, def: Dictionary, type: String, 
 		"y": spawn_pos.y,
 		"w": w,
 		"h": h,
-		"speed": float(def.get("speed", C.POWERUP_SPEED)),
+		"speed": float(def.get("speed", C.POWERUP_SPEED_PX)),
 		"node": node,
 	})
 
 static func update(items: Array, delta: float) -> void:
 	for i in range(items.size() - 1, -1, -1):
 		var p = items[i]
-		var speed := float(p.get("speed", C.POWERUP_SPEED))
-		p.y = float(p.y) + speed / C.GAME_SPEED * delta
+		var speed := float(p.get("speed", C.POWERUP_SPEED_PX))
+		p.y = float(p.y) + speed * delta
 		if float(p.y) > C.PLAY_H:
 			free_at(items, i)
 			continue

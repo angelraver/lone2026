@@ -220,7 +220,7 @@ static func _make_spawn(enemy_type: String, wave: Dictionary, spawn_at: float, w
 		"origin": [origin.x, origin.y],
 		"target": [target.x, target.y] if has_target else [],
 		"has_target": has_target,
-		"s": float(def.get("speed", C.ENEMY_SPEED)),
+		"s": float(def.get("speed", C.ENEMY_SPEED_PX)),
 		"hp": int(def.get("hp", 1)),
 		"shoot": shoot,
 		"shoot_every": shoot_every,
@@ -272,7 +272,7 @@ static func _expand_wave(wave: Dictionary) -> Array:
 			body["w"] = int(body_def.get("w", C.ENEMY_SIZE))
 			body["h"] = int(body_def.get("h", C.ENEMY_SIZE))
 			body["hp"] = int(body_def.get("hp", 1))
-			body["s"] = float(body_def.get("speed", C.ENEMY_SPEED))
+			body["s"] = float(body_def.get("speed", C.ENEMY_SPEED_PX))
 			body["group_id"] = group_id
 			body["group_role"] = "body"
 			body["group_slot"] = i + 1

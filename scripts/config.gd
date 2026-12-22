@@ -12,20 +12,21 @@ const VIEW_H := 720.0
 const PLAY_X := (VIEW_W - PLAY_W) / 2.0
 const PLAY_Y := 0.0
 
-const SHOOT_SPEED := 20
-const ENEMY_SHOOT_SPEED := 10
-const GAME_SPEED := 0.045
-const ENEMY_SPEED := 6
+const SHOOT_SPEED_PX := 444.0
+const ENEMY_SHOOT_SPEED_PX := 222.0
+const LOGIC_TICK := 0.045
+const ENEMY_SPEED_PX := 133.0
 const ENEMY_SIZE := UNIT
-const PLAYER_SPEED := 5
-const HERO_W := 80
-const HERO_H := 80
+const PLAYER_SPEED_PX := 178.0
+const HERO_W := 80.0
+const HERO_H := 72.0
+const PATH_SAMPLE_PX := 4.0
 
 # HUD / layout
 const HUD_MARGIN := 10.0
 const HUD_LINE_H := 30.0
 
-# Star background (pixels per second, independent of the logic tick)
+# Star background (pixels per second)
 const STAR_SPEED_SLOW := 45.0
 const STAR_SPEED_FAST := 110.0
 const STAR_LINE_SPACING := 100.0
@@ -36,14 +37,9 @@ const STAR_DEPTH_STEP := 10.0
 # Shots
 const SHOT_SIZE := 10.0
 
-# Motion speeds in pixels per second (derived from logic-tick tuning values)
-const PLAYER_SPEED_PX := PLAYER_SPEED / GAME_SPEED
-const SHOOT_SPEED_PX := SHOOT_SPEED / GAME_SPEED
-const ENEMY_SHOOT_SPEED_PX := ENEMY_SHOOT_SPEED / GAME_SPEED
-const JUPITER_SPEED := 1.5
-const JUPITER_SPEED_PX := JUPITER_SPEED / GAME_SPEED
-const POWERUP_SPEED := 3
-const POWERUP_SPEED_PX := POWERUP_SPEED / GAME_SPEED
+# Motion speeds in pixels per second
+const JUPITER_SPEED_PX := 33.0
+const POWERUP_SPEED_PX := 67.0
 
 # Train hairpin geometry (see paths.gd), relative to playfield/unit.
 # Semicircular turn of this radius, return lane offset = radius * 2.

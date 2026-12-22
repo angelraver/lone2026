@@ -11,7 +11,7 @@ visuals and data-driven gameplay.
 
 - Engine: Godot 4.7.1 (features `4.7`, `Mobile`)
 - Entry scenes: `res://scenes/title.tscn` (default) → `res://scenes/main.tscn` (gameplay)
-- Viewport: 1280 x 720 (16:9), stretch mode `canvas_items`, aspect `keep`. Playfield: 720x720 centered (unit = hero = 40px).
+- Viewport: 1280 x 720 (16:9), stretch mode `canvas_items`, aspect `keep`. Playfield: 720x720 centered (unit = 40px).
 - Window override 1280x720
 - Everything is drawn from code; there are almost no editor-authored resources.
 
@@ -97,7 +97,6 @@ Main (Node2D, script scripts/main.gd)
 ├─ HUD (CanvasLayer)
 │  └─ Level, Kills, Power, Speed, Time, CenterTop, CenterMid, CenterBottom,
 │     PressEnter, Copyr (Label)   # Level/Kills/Power/Speed/Time = debug HUD outside playfield
-├─ TickTimer (Timer)                 # wait_time = GAME_SPEED = 0.045
 └─ TimeTimer (Timer)                 # wait_time = 0.5
 ```
 
@@ -140,18 +139,18 @@ Stars, Jupiter and Terrain remain plain `Sprite2D`. Audio is via the
 
 This is the most important architectural detail.
 
-1. **Logic tick** — `TickTimer` fires every `GAME_SPEED = 0.045` s (`_on_tick`).
-   Drives screen state transitions, spawning, collisions, hit resolution, HUD, and
-   level/game-over timing. `TimeTimer` fires every 0.5 s and advances `global_time`
-   (except during action while paused).
+1. **Logic tick** — `_process` accumulates `delta` and fires `_on_tick()` every
+   `LOGIC_TICK = 0.045` s. Drives screen state transitions, spawning, collisions,
+   hit resolution, HUD, and level/game-over timing. `TimeTimer` fires every 0.5 s
+   and advances `global_time` (except during action while paused).
 2. **Continuous motion** — `_process(delta)` moves things in **pixels per second**:
    stars, Jupiter, terrain, hero, enemies, and both bullet types. This is independent of the
    tick, so movement is smooth.
 3. **Sprite animation** — `AnimatedSprite2D` nodes animate on their own internal
    clock at `C.ANIM_FPS` (15 fps). There is no manual frame stepping anymore.
 
-Derived px/s speeds in `config.gd` convert tuning values with `GAME_SPEED`, e.g.
-`PLAYER_SPEED_PX = PLAYER_SPEED / GAME_SPEED`.
+Movement uses px/s constants from `config.gd` (e.g. `PLAYER_SPEED_PX`, `SHOOT_SPEED_PX`).
+Enemy path sampling uses `PATH_SAMPLE_PX` spacing and enemies advance by `speed_px * delta`.
 
 `_process` outline:
 
@@ -167,11 +166,12 @@ if screen == action:
     if not game_over:
         _update_player_shots(delta)
         _update_hero(delta)
+    _tick_state_machine()
 ```
 
 `title.gd._process(delta)` only calls `stars_node.step_motion(delta, true)`.
 
-Pausing (`pause == true`) stops `_process` and the timers. Because `AnimatedSprite2D`
+Pausing (`pause == true`) stops `_process` logic and `TimeTimer`. Because `AnimatedSprite2D`
 keeps animating on its own, `_set_anim_paused()` sets `speed_scale` to 0/1 on every
 `AnimatedSprite2D` found via `find_children()` when pause is toggled.
 
@@ -211,7 +211,7 @@ integer bucket used to look up spawns.
 - Origin is top-left. All sprites use `centered = false`; positions are top-left and
   collision rects use `(x, y, w, h)` directly.
 - z-order: background 0/1, terrain 2, hero and enemies 20, explosions 30, HUD via CanvasLayer.
-- `C.UNIT = 40` is the base gameplay unit (hero/enemy baseline). `C.HUD_MARGIN = 10` for playfield padding.
+- `C.UNIT = 40` is the base gameplay unit. Hero is 80x72; enemies default to 40x40. `C.HUD_MARGIN = 10` for playfield padding.
 
 ## Enemies (data-driven)
 
@@ -406,13 +406,13 @@ circular loop (diameter = half screen width), then continue to exit.
 - **Hero**: `_update_hero` moves at `PLAYER_SPEED_PX`, clamped by
   `C.top_limit/left_limit/right_limit/bottom_limit`. Diagonal up banking sets
   `rotation_degrees = ±5` and `scale.x = 0.92`.
-- **Enemies**: `_update_enemies` advances a fractional path index
-  `path_f += delta / GAME_SPEED` (one path point per logic tick), samples with
-  `_sample_path` (linear position + `lerp_angle` rotation), sets `node.position` and
-  `node.rotation_degrees`, then loops creeps on the path while on screen. On each full
-  path wrap it increments pass count; when `current_loop >= max(1, loops)` the creep
-  is freed. Bosses switch from the entry `path` to `routine` paths instead of using `loops`.
-- **Enemy shooting**: driven by `shoot` (string or array of shoot-path names) on a time cooldown (`shoot_every` seconds, `C.GAME_SPEED` step). The cooldown starts when the enemy spawns, so the first shot happens after one full `shoot_every` interval rather than immediately. With `shoot_once: true`, each enemy fires one volley and then stops. Each shot resolves via `P.build_shoot_path(...)` (e.g. `shoot_path_to_hero`, `shoot_path_double_down`); paths may return multiple shots.
+- **Enemies**: `_update_enemies` advances by `speed_px * delta` along sampled paths
+  (`PATH_SAMPLE_PX` spacing), samples with `_sample_path` (linear position +
+  `lerp_angle` rotation), sets `node.position`/`rotation_degrees`, then loops creeps
+  while on screen. On each full path wrap it increments pass count; when
+  `current_loop >= max(1, loops)` the creep is freed. Bosses switch from the entry
+  `path` to `routine` paths instead of using `loops`.
+- **Enemy shooting**: driven by `shoot` (string or array of shoot-path names) on a time cooldown (`shoot_every` seconds, `delta`). The cooldown starts when the enemy spawns, so the first shot happens after one full `shoot_every` interval rather than immediately. With `shoot_once: true`, each enemy fires one volley and then stops. Each shot resolves via `P.build_shoot_path(...)` (e.g. `shoot_path_to_hero`, `shoot_path_double_down`); paths may return multiple shots.
 - **Player shots**: move up at `SHOOT_SPEED_PX`, freed at `y < 0`.
 - **Enemy shots**: spawn with a normalized direction toward the hero, move at
   `ENEMY_SHOOT_SPEED_PX`, freed when far off-screen.
@@ -431,12 +431,11 @@ circular loop (diameter = half screen width), then continue to exit.
 
 ```
 UNIT = 40        PLAY_W = 720       PLAY_H = 720
-GAME_SPEED = 0.045      ENEMY_SPEED = 6        PLAYER_SPEED = 5
-SHOOT_SPEED = 20        ENEMY_SHOOT_SPEED = 10 ENEMY_SIZE = 40
-HERO_W = HERO_H = 40    JUPITER_SPEED = 1.5    ANIM_FPS = 15
+LOGIC_TICK = 0.045      ENEMY_SPEED_PX = 133   PLAYER_SPEED_PX = 178
+SHOOT_SPEED_PX = 444    ENEMY_SHOOT_SPEED_PX = 222 ENEMY_SIZE = 40
+HERO_W = 80  HERO_H = 72  JUPITER_SPEED_PX = 33  ANIM_FPS = 15
 STAR_SPEED_SLOW = 45    STAR_SPEED_FAST = 110  STAR_LINE_SPACING = 100
-POWERUP_SPEED = 3
-# derived px/s: PLAYER_SPEED_PX, SHOOT_SPEED_PX, ENEMY_SHOOT_SPEED_PX, JUPITER_SPEED_PX
+POWERUP_SPEED_PX = 67    PATH_SAMPLE_PX = 4
 ```
 
 Helpers: `rects_collide`, `top_limit`, `right_limit`, `bottom_limit`, `left_limit`,
