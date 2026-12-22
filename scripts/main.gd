@@ -281,6 +281,7 @@ func _new_game() -> void:
 	hero_power = 0
 	hero_energy = 0
 	hero_speed = 0.0
+	C.STAR_SPEED = 1
 	_clear_world()
 	level = L.level_config(current_level)
 	spawn_index = L.build_spawn_index(level)
@@ -686,6 +687,10 @@ func _load_level_enemys() -> void:
 		return
 	for enemy in list:
 		if bool(enemy.spawned):
+			continue
+		if String(enemy.get("kind", "")) == "star_speed":
+			C.STAR_SPEED = maxi(0, int(enemy.get("star_speed", 1)))
+			enemy["spawned"] = true
 			continue
 		var etype := String(enemy.type)
 		if not enemy_tex_cache.has(etype):

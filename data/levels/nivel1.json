@@ -22,6 +22,10 @@
     },
     {
       "at": 10,
+      "star_speed": 5
+    },
+    {
+      "at": 10,
       "gap": 0.5,
       "count": 10,
       "type": "trenDiagonalIzq",
@@ -41,6 +45,10 @@
       "shoot": "shoot_path_to_hero",
       "shoot_every": 2,
       "shoot_once": true
+    },
+    {
+      "at": 20,
+      "star_speed": 10
     },
     {
       "at": 30,

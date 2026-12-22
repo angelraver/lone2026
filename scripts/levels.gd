@@ -287,6 +287,17 @@ static func _expand_wave(wave: Dictionary) -> Array:
 		spawn_at = spawn_at + gap
 	return enemys
 
+static func _expand_event_wave(wave: Dictionary) -> Array:
+	var events: Array = []
+	if wave.has("star_speed"):
+		events.append({
+			"spawnAt": float(wave.get("at", 0.0)),
+			"kind": "star_speed",
+			"star_speed": int(wave.get("star_speed", 1)),
+			"spawned": false,
+		})
+	return events
+
 static func level_config(n: int) -> Dictionary:
 	var src := _load_level_body(str(n))
 	if src.is_empty():
@@ -299,7 +310,11 @@ static func level_config(n: int) -> Dictionary:
 	var waves = src.get("waves", [])
 	if typeof(waves) == TYPE_ARRAY:
 		for w in waves:
-			if typeof(w) == TYPE_DICTIONARY:
+			if typeof(w) != TYPE_DICTIONARY:
+				continue
+			if w.has("star_speed") and String(w.get("type", "")) == "":
+				enemys.append_array(_expand_event_wave(w))
+			else:
 				enemys.append_array(_expand_wave(w))
 	return {"time": float(src.get("time", 70.0)), "enemys": enemys, "music": String(src.get("music", ""))}
 

@@ -240,7 +240,9 @@
     border-radius: 5px;
     overflow: hidden;
     transition: transform .16s ease, box-shadow .16s ease;
+    cursor: grab;
   }
+  .wave-card.dragging { opacity: .45; cursor: grabbing; }
   .wave-card.shift-up { transform: translateY(-7px); box-shadow: 0 6px 14px rgba(0,0,0,.28); }
   .wave-card.shift-down { transform: translateY(7px); box-shadow: 0 -6px 14px rgba(0,0,0,.28); }
   .drop-placeholder {
@@ -358,6 +360,8 @@
   <aside>
     <div class="panel-title">ENEMIES <span id="enemyCount">0</span></div>
     <div id="enemyList" class="enemy-list"></div>
+    <div class="panel-title" style="margin-top:14px">AMBIENT <span id="ambientCount">0</span></div>
+    <div id="ambientList" class="enemy-list"></div>
   </aside>
   <section class="workspace">
     <div id="meta" class="meta"></div>
@@ -381,6 +385,8 @@ const statusEl = $("#status");
 const mainEl = $("#main");
 const enemyList = $("#enemyList");
 const enemyCount = $("#enemyCount");
+const ambientList = $("#ambientList");
+const ambientCount = $("#ambientCount");
 const metaEl = $("#meta");
 const dropZone = $("#dropZone");
 const timelineHead = $("#timelineHead");
@@ -398,8 +404,11 @@ const state = {
   dirty: false
 };
 
-const KNOWN_WAVE_KEYS = new Set(["at", "gap", "count", "type", "loops", "powerup", "shoot", "shoot_every", "shoot_once", "targets", "lines", "formation"]);
+const KNOWN_WAVE_KEYS = new Set(["at", "gap", "count", "type", "loops", "powerup", "shoot", "shoot_every", "shoot_once", "targets", "lines", "formation", "star_speed"]);
 const SHOOT_PATHS = ["", "shoot_path_to_hero", "shoot_path_double_down"];
+const AMBIENT_ITEMS = [
+  { key: "star_speed", label: "Background Star Speed", defaultSpeed: 1 }
+];
 const DEFAULT_FPS = 15;
 const previews = new Map();
 let previewLoopRunning = false;
@@ -407,6 +416,7 @@ const dropPlaceholder = document.createElement("div");
 dropPlaceholder.className = "drop-placeholder";
 dropPlaceholder.textContent = "DROP WAVE HERE";
 let draggingType = "";
+let draggingWaveIndex = -1;
 let currentDropIndex = -1;
 
 function setStatus(text, kind) {
@@ -651,6 +661,70 @@ function renderPalette() {
     card.addEventListener("click", () => addWave(key));
     enemyList.appendChild(card);
   }
+  renderAmbientPalette();
+}
+
+function isAmbientType(type) {
+  return AMBIENT_ITEMS.some((item) => item.key === type);
+}
+
+function ambientDef(type) {
+  return AMBIENT_ITEMS.find((item) => item.key === type) || null;
+}
+
+function makeAmbientIcon() {
+  const canvas = document.createElement("canvas");
+  canvas.width = 72;
+  canvas.height = 44;
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#050505";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.strokeStyle = "#d2b84f";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let y = 10; y < 40; y += 8) {
+    ctx.moveTo(6, y);
+    ctx.lineTo(66, y);
+  }
+  ctx.stroke();
+  ctx.fillStyle = "#b8d8ff";
+  for (const [x, y] of [[12, 10], [28, 18], [50, 10], [58, 26], [20, 34], [40, 30]]) {
+    ctx.fillRect(x, y - 1, 2, 2);
+  }
+  return canvas;
+}
+
+function renderAmbientPalette() {
+  ambientList.innerHTML = "";
+  ambientCount.textContent = String(AMBIENT_ITEMS.length);
+  for (const item of AMBIENT_ITEMS) {
+    const card = document.createElement("div");
+    card.className = "enemy-card";
+    card.draggable = true;
+    card.title = "Drag into the level or click to add an ambient event";
+    card.appendChild(makeAmbientIcon());
+    const info = document.createElement("div");
+    const name = document.createElement("strong");
+    name.textContent = item.label;
+    const stats = document.createElement("span");
+    stats.textContent = "ambient / star_speed";
+    info.appendChild(name);
+    info.appendChild(stats);
+    card.appendChild(info);
+    card.addEventListener("dragstart", (event) => {
+      event.dataTransfer.setData("text/plain", item.key);
+      event.dataTransfer.effectAllowed = "copy";
+      draggingType = item.key;
+      card.classList.add("dragging");
+    });
+    card.addEventListener("dragend", () => {
+      card.classList.remove("dragging");
+      draggingType = "";
+      clearDropFeedback();
+    });
+    card.addEventListener("click", () => addWave(item.key));
+    ambientList.appendChild(card);
+  }
 }
 
 function addNumberField(parent, label, value, step, commit, small) {
@@ -738,7 +812,40 @@ function addMiniNumber(parent, label, value, step, onChange, rerenderTimeline, n
   return input;
 }
 
-function renderWave(wave) {
+function renderAmbientWave(wave, index) {
+  const card = document.createElement("article");
+  card.className = "wave-card";
+  const head = document.createElement("div");
+  head.className = "wave-head";
+  head.appendChild(makeAmbientIcon());
+  addMiniNumber(head, "AT", wave.at ?? 0, 0.5, (value) => { wave.at = value; }, true);
+
+  const typeField = document.createElement("div");
+  typeField.className = "mini mini-type-text";
+  const typeLabel = document.createElement("label");
+  typeLabel.textContent = "TYPE";
+  const typeValue = document.createElement("span");
+  typeValue.textContent = "Background Star Speed";
+  typeField.appendChild(typeLabel);
+  typeField.appendChild(typeValue);
+  head.appendChild(typeField);
+
+  addMiniNumber(head, "SPEED", wave.star_speed ?? 1, 1, (value) => { wave.star_speed = Math.max(0, Math.round(value)); }, false);
+
+  const del = document.createElement("button");
+  del.className = "delete";
+  del.textContent = "X";
+  del.title = "Delete wave";
+  del.addEventListener("click", () => deleteWave(index));
+  head.appendChild(del);
+  card.appendChild(head);
+  return card;
+}
+
+function renderWave(wave, index) {
+  if (wave && wave.star_speed !== undefined && !wave.type) {
+    return renderAmbientWave(wave, index);
+  }
   const card = document.createElement("article");
   card.className = "wave-card";
   const head = document.createElement("div");
@@ -891,11 +998,31 @@ function renderWaves() {
   if (waves.length === 0) {
     const empty = document.createElement("div");
     empty.className = "empty";
-    empty.textContent = "Drop enemies here to create waves.";
+    empty.textContent = "Drop enemies or ambient events here to create waves.";
     dropZone.appendChild(empty);
     return;
   }
-  waves.forEach((wave, index) => dropZone.appendChild(renderWave(wave, index)));
+  waves.forEach((wave, index) => {
+    const card = renderWave(wave, index);
+    card.draggable = true;
+    card.dataset.index = String(index);
+    card.addEventListener("dragstart", (event) => {
+      if (event.target.closest("input, select, textarea, button, label")) {
+        event.preventDefault();
+        return;
+      }
+      draggingWaveIndex = index;
+      draggingType = "";
+      card.classList.add("dragging");
+      event.dataTransfer.effectAllowed = "move";
+      event.dataTransfer.setData("text/plain", "wave:" + index);
+    });
+    card.addEventListener("dragend", () => {
+      draggingWaveIndex = -1;
+      clearDropFeedback();
+    });
+    dropZone.appendChild(card);
+  });
 }
 
 function renderMeta() {
@@ -984,12 +1111,23 @@ function renderTimeline() {
       marker.style.top = top;
       const offset = (slot - (shown.length - 1) / 2) * 10;
       marker.style.left = "calc(50% " + (offset < 0 ? "- " : "+ ") + Math.abs(offset) + "px)";
-      marker.title = "WAVE " + (item.index + 1) + " · " + item.wave.type + " · at " + (item.wave.at ?? 0);
+      const isAmbient = item.wave && item.wave.star_speed !== undefined && !item.wave.type;
+      marker.title = isAmbient
+        ? "AMBIENT " + (item.index + 1) + " · star_speed " + (item.wave.star_speed ?? 1) + " · at " + (item.wave.at ?? 0)
+        : "WAVE " + (item.index + 1) + " �� " + item.wave.type + " �� at " + (item.wave.at ?? 0);
 
       const canvas = document.createElement("canvas");
       canvas.width = 10;
       canvas.height = 10;
-      drawStaticFrame(canvas, item.wave.type);
+      if (isAmbient) {
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#d2b84f";
+        ctx.fillRect(1, 1, 8, 8);
+        ctx.fillStyle = "#06110d";
+        ctx.fillRect(4, 3, 2, 4);
+      } else {
+        drawStaticFrame(canvas, item.wave.type);
+      }
       marker.appendChild(canvas);
 
       let dragging = false;
@@ -1003,7 +1141,10 @@ function renderTimeline() {
         if (!target) return;
         target.at = value;
         marker.style.top = (nextRatio * 100) + "%";
-        marker.title = "WAVE " + (item.index + 1) + " · " + target.type + " · at " + value;
+        const amb = target.star_speed !== undefined && !target.type;
+        marker.title = amb
+          ? "AMBIENT " + (item.index + 1) + " · star_speed " + (target.star_speed ?? 1) + " · at " + value
+          : "WAVE " + (item.index + 1) + " �� " + target.type + " �� at " + value;
       };
 
       marker.addEventListener("pointerdown", (event) => {
@@ -1041,8 +1182,8 @@ function renderTimeline() {
 
 function addWave(type, insertIndex) {
   if (!state.level) return;
-  if (!state.enemies[type]) {
-    toast("Unknown enemy type: " + type, true);
+  if (!state.enemies[type] && !isAmbientType(type)) {
+    toast("Unknown type: " + type, true);
     return;
   }
   if (!Array.isArray(state.level.waves)) state.level.waves = [];
@@ -1050,13 +1191,18 @@ function addWave(type, insertIndex) {
   for (const wave of state.level.waves) {
     lastAt = Math.max(lastAt, Number(wave.at) || 0);
   }
-  const wave = {
-    at: lastAt + 5,
-    gap: 0,
-    count: 1,
-    type: type,
-    loops: 1
-  };
+  let wave;
+  if (type === "star_speed") {
+    wave = { at: lastAt + 5, star_speed: 1 };
+  } else {
+    wave = {
+      at: lastAt + 5,
+      gap: 0,
+      count: 1,
+      type: type,
+      loops: 1
+    };
+  }
   const waves = state.level.waves;
   if (typeof insertIndex === "number" && insertIndex >= 0 && insertIndex <= waves.length) {
     waves.splice(insertIndex, 0, wave);
@@ -1211,7 +1357,7 @@ function waveCards() {
 }
 
 function updateDropPreview(event) {
-  const cards = waveCards();
+  const cards = waveCards().filter((card) => !card.classList.contains("dragging"));
   let index = cards.length;
   for (let i = 0; i < cards.length; i++) {
     const rect = cards[i].getBoundingClientRect();
@@ -1228,7 +1374,8 @@ function updateDropPreview(event) {
     });
     dropZone.insertBefore(dropPlaceholder, cards[index] || null);
   }
-  dropPlaceholder.textContent = draggingType ? "DROP " + draggingType + " HERE" : "DROP WAVE HERE";
+  const label = draggingWaveIndex >= 0 ? "MOVE WAVE HERE" : (draggingType ? "DROP " + draggingType + " HERE" : "DROP WAVE HERE");
+  dropPlaceholder.textContent = label;
   dropZone.classList.add("dragover");
 }
 
@@ -1238,12 +1385,29 @@ function clearDropFeedback() {
   dropZone.classList.remove("dragover");
   for (const card of waveCards()) {
     card.classList.remove("shift-up", "shift-down");
+    card.classList.remove("dragging");
   }
+}
+
+function moveWave(fromIndex, toIndex) {
+  if (!state.level || !Array.isArray(state.level.waves)) return;
+  const waves = state.level.waves;
+  if (fromIndex < 0 || fromIndex >= waves.length) return;
+  let target = toIndex;
+  if (fromIndex < target) target -= 1;
+  target = Math.max(0, Math.min(target, waves.length - 1));
+  if (target === fromIndex) return;
+  const [moved] = waves.splice(fromIndex, 1);
+  waves.splice(target, 0, moved);
+  markDirty();
+  renderMeta();
+  renderWaves();
+  renderTimeline();
 }
 
 dropZone.addEventListener("dragover", (event) => {
   event.preventDefault();
-  event.dataTransfer.dropEffect = "copy";
+  event.dataTransfer.dropEffect = draggingWaveIndex >= 0 ? "move" : "copy";
   updateDropPreview(event);
 });
 dropZone.addEventListener("dragenter", (event) => {
@@ -1255,14 +1419,21 @@ dropZone.addEventListener("dragleave", (event) => {
 });
 dropZone.addEventListener("drop", (event) => {
   event.preventDefault();
-  const type = draggingType || event.dataTransfer.getData("text/plain");
   const index = currentDropIndex;
+  const movingIndex = draggingWaveIndex;
+  const type = draggingType || event.dataTransfer.getData("text/plain");
   clearDropFeedback();
   draggingType = "";
+  draggingWaveIndex = -1;
+  if (movingIndex >= 0) {
+    moveWave(movingIndex, index);
+    return;
+  }
   if (type) addWave(type, index);
 });
 document.addEventListener("dragend", () => {
   draggingType = "";
+  draggingWaveIndex = -1;
   clearDropFeedback();
 });
 </script>
