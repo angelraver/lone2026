@@ -22,7 +22,7 @@
     },
     {
       "at": 10,
-      "star_speed": 5
+      "star_speed": 50
     },
     {
       "at": 10,
@@ -226,8 +226,9 @@
       "shoot_once": true
     },
     {
-      "at": 170,
+      "at": 5,
       "type": "snake_head",
+      "loops": 10,
       "formation": {
         "kind": "snake",
         "body_type": "snake_body",

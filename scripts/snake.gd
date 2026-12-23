@@ -82,3 +82,17 @@ static func sample_trail(g: Dictionary, dist: float) -> Vector3:
 			return Vector3(x, y, r)
 	var p: Vector4 = trail[trail.size() - 1]
 	return Vector3(p.x, p.y, p.z)
+
+static func reset_group(groups: Dictionary, group_id: String, pos: Vector3) -> void:
+	if not groups.has(group_id):
+		return
+	var g := group(groups, group_id)
+	g.trail = [Vector4(pos.x, pos.y, pos.z, 0.0)]
+	g.head_dist = 0.0
+	for m in g.get("members", []):
+		var e: Dictionary = m
+		if String(e.get("group_role", "")) == "body":
+			var slot := int(e.get("group_slot", 0))
+			e.group_follow_dist = float(slot) * float(e.get("group_spacing", C.ENEMY_SIZE))
+		elif String(e.get("group_role", "")) == "head":
+			e.group_follow_dist = 0.0

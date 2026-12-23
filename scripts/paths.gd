@@ -244,14 +244,17 @@ static func path_lawnmower_sweep_down(ctx: Dictionary) -> Array[Vector3]:
 	var h := float(ctx.get("h", C.ENEMY_SIZE))
 	var speed := C.PATH_SAMPLE_PX
 	var step_down := maxf(1.0, float(ctx.get("step_down", h)))
+	var tail_trail := maxf(0.0, float(ctx.get("tail_trail", 0.0)))
 	var left := 0.0
 	var right := C.PLAY_W - w
+	var pass_len := maxf(1.0, (right - left) + step_down)
+	var y_limit := C.PLAY_H + h + step_down * tail_trail / pass_len
 	var dir := int(ctx.get("dir", 1 if x <= C.PLAY_W / 2.0 else -1))
 	if dir == 0:
 		dir = 1
 	positions.append(Vector3(x, y, NAN))
 	var guard := 0
-	while y < C.PLAY_H + h and guard < 256:
+	while y < y_limit and guard < 512:
 		guard += 1
 		var target_x := right if dir > 0 else left
 		var dx := target_x - x
@@ -261,7 +264,7 @@ static func path_lawnmower_sweep_down(ctx: Dictionary) -> Array[Vector3]:
 				var nx := x + signf(dx) * minf(absf(dx), speed * float(i))
 				positions.append(Vector3(nx, y, NAN))
 			x = target_x
-		var dy := minf(step_down, (C.PLAY_H + h) - y)
+		var dy := minf(step_down, y_limit - y)
 		if dy <= 0.001:
 			break
 		var steps_y := maxi(1, int(ceil(absf(dy) / speed)))

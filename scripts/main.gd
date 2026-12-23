@@ -727,6 +727,9 @@ func _load_level_enemys() -> void:
 			"type": etype,
 			"target": [target_pos.x, target_pos.y],
 			"has_target": has_target,
+			"step_down": float(enemy.get("group_spacing", float(enemy.h))),
+			"tail_trail": float(enemy.get("group_slot_max", 0)) * float(enemy.get("group_spacing", 0.0)) + float(enemy.h),
+			"dir": int(enemy.get("group_dir", 1)),
 		}
 		var has_routine_mode := (enemy_class == "boss" or routines.size() > 0) and forced_path == ""
 		var path_points: Array[Vector3] = []
@@ -793,6 +796,10 @@ func _load_level_enemys() -> void:
 			"group_slot": int(enemy.get("group_slot", 0)),
 			"group_spacing": float(enemy.get("group_spacing", C.ENEMY_SIZE)),
 			"group_follow_dist": float(enemy.get("group_slot", 0)) * float(enemy.get("group_spacing", C.ENEMY_SIZE)),
+			"origin_x": float(enemy.get("origin_x", enemy.x)),
+			"origin_y": float(enemy.get("origin_y", enemy.y)),
+			"entry_passes": 0,
+			"entry_path": String(def.get("path", "")),
 		}
 		enemys.append(edict)
 		Snake.register_member(snake_groups, edict)
@@ -868,8 +875,9 @@ func _update_enemies(delta: float) -> void:
 			HT.tick(e.node, float(e.tint_t), speed)
 		var shoot_def = e.get("shoot", "")
 		var shoot_paths := _normalize_shoot_paths(shoot_def)
+		var can_shoot := shoot_paths.size() > 0 and not (String(e.get("group_role", "")) == "body")
 		var shoot_once := bool(e.get("shoot_once", false))
-		if shoot_paths.size() > 0 and not (shoot_once and bool(e.get("shot_fired", false))):
+		if can_shoot and not (shoot_once and bool(e.get("shot_fired", false))):
 			var every_s := _enemy_shoot_every(e)
 			var cd := float(e.get("shoot_cd", 0.0)) - delta
 			e.shoot_cd = cd
@@ -1021,7 +1029,23 @@ func _update_boss_enemy(index: int, e: Dictionary, move_dist: float) -> void:
 		_record_snake_head(e)
 		var phase := String(e.get("boss_phase", "entry"))
 		if phase == "entry" and String(e.get("group_role", "")) == "head":
-			_remove_snake_group(gid, false)
+			var loops := maxi(1, int(e.get("loops", 1)))
+			var passes := int(e.get("entry_passes", 0)) + 1
+			e.entry_passes = passes
+			if passes >= loops:
+				_remove_snake_group(gid, false)
+				return
+			var entry_name := String(e.get("entry_path", "lawnmower_sweep_down"))
+			var restart := _spawn_head_restart_pos(e)
+			e.x = restart.x
+			e.y = restart.y
+			e.path_f = 0.0
+			e.path = _enemy_path(String(e.get("type", "")), entry_name, _boss_ctx(e))
+			if entry_name == "lawnmower_sweep_down":
+				var center := Vector3(restart.x + float(e.w) / 2.0, restart.y + float(e.h) / 2.0, NAN)
+				Snake.reset_group(snake_groups, gid, center)
+				_place_snake_members_at(gid, center)
+			_record_snake_head(e)
 			return
 		if phase == "entry":
 			_start_boss_routine(e, 0)
@@ -1234,3 +1258,23 @@ func _apply_powerup(type: String) -> void:
 
 func _free_powerup(index: int) -> void:
 	Powerups.free_at(powerups, index)
+
+func _spawn_head_restart_pos(e: Dictionary) -> Vector3:
+	var origin_x := float(e.get("origin_x", e.get("x", 0.0)))
+	var origin_y := float(e.get("origin_y", e.get("y", 0.0)))
+	return Vector3(origin_x, origin_y, NAN)
+
+func _place_snake_members_at(group_id: String, pos: Vector3) -> void:
+	if not snake_groups.has(group_id):
+		return
+	var g := Snake.group(snake_groups, group_id)
+	for m in g.get("members", []):
+		var e: Dictionary = m
+		if String(e.get("group_role", "")) != "body":
+			continue
+		var node: AnimatedSprite2D = e.node
+		node.position = Vector2(pos.x, pos.y)
+		node.visible = true
+		e.x = pos.x - float(e.w) / 2.0
+		e.y = pos.y - float(e.h) / 2.0
+		e.r = pos.z

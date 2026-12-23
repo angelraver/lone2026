@@ -263,6 +263,8 @@ static func _expand_wave(wave: Dictionary) -> Array:
 		head["group_slot"] = 0
 		head["group_spacing"] = spacing
 		head["group_length"] = length
+		head["group_slot_max"] = length
+		head["group_dir"] = 1 if float(head.get("x", 0.0)) <= C.PLAY_W / 2.0 else -1
 		enemys.append(head)
 		for i in range(length):
 			var body := _make_spawn(body_type, wave, spawn_at, wave_id, group_total, target_specs[0] if target_specs.size() > 0 else null, use_target_list)
@@ -273,11 +275,15 @@ static func _expand_wave(wave: Dictionary) -> Array:
 			body["h"] = int(body_def.get("h", C.ENEMY_SIZE))
 			body["hp"] = int(body_def.get("hp", 1))
 			body["s"] = float(body_def.get("speed", C.ENEMY_SPEED_PX))
+			body["shoot"] = ""
+			body["shoot_once"] = false
 			body["group_id"] = group_id
 			body["group_role"] = "body"
 			body["group_slot"] = i + 1
 			body["group_spacing"] = spacing
 			body["group_length"] = length
+			body["group_slot_max"] = length
+			body["group_dir"] = int(head.get("group_dir", 1))
 			enemys.append(body)
 		return enemys
 	for i in range(expanded_count):
