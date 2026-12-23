@@ -17,6 +17,7 @@ const Snake = preload("res://scripts/snake.gd")
 
 const TITLE_SCENE := "res://scenes/title.tscn"
 const god_mode := true
+const HERO_BANKING := false
 
 @onready var playfield_node: Node2D = $Background/Playfield
 @onready var stars_node = $Background/Playfield/Stars
@@ -206,6 +207,9 @@ func _setup_visuals() -> void:
 	hero.centered = false
 	hero.z_index = 20
 	hero.visible = false
+	hero.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	if HERO_BANKING:
+		PlayerMotion.ensure_bank_material(hero, hero_size.x)
 	hero.play(&"move")
 
 	UIStyles.label(lbl_level, 20, font_arcade)
@@ -530,6 +534,8 @@ func _hero_speed_px() -> float:
 
 func _update_hero(delta: float) -> void:
 	if game_over or not hero.visible:
+		if HERO_BANKING:
+			PlayerMotion.update_bank(hero, 0.0, delta, hero_size.x)
 		return
 
 	hero.rotation_degrees = 0.0
@@ -540,7 +546,7 @@ func _update_hero(delta: float) -> void:
 		"right": key_right,
 		"up": key_up,
 		"down": key_down,
-	})
+	}, HERO_BANKING)
 
 func _draw_hero() -> void:
 	if hero_hit:
