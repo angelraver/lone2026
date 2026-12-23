@@ -37,8 +37,6 @@ const STAR_DEPTH_STEP := 10.0
 # Shots
 const SHOT_SIZE := 10.0
 
-# Motion speeds in pixels per second
-const JUPITER_SPEED_PX := 33.0
 const POWERUP_SPEED_PX := 67.0
 
 # Train hairpin geometry (see paths.gd), relative to playfield/unit.

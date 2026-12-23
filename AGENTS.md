@@ -84,8 +84,7 @@ Main (Node2D, script scripts/main.gd)
 │  ├─ Playfield (Node2D)
 │  │  ├─ PlayBG (ColorRect, black)
 │  │  ├─ Stars (Starfield instance)  # pooled Sprite2D stars
-│  │  ├─ Jupiter (Sprite2D)          # scrolling background planet
-│  │  └─ Terrain (Sprite2D)          # scrolling map texture from data/maps.json
+│  │  │  └─ Terrain (Sprite2D)          # scrolling map texture from data/maps.json
 ├─ World (Node2D)
 │  ├─ Enemies (Node2D)               # runtime AnimatedSprite2D enemies
 │  ├─ Powerups (Node2D)              # runtime AnimatedSprite2D powerups
@@ -102,7 +101,7 @@ Main (Node2D, script scripts/main.gd)
 
 Hero and GameName are `AnimatedSprite2D` scene nodes. Everything else animated
 (enemies, both bullet types, explosions) is created at runtime as `AnimatedSprite2D`.
-Stars, Jupiter and Terrain remain plain `Sprite2D`. Audio is via the
+Stars and Terrain remain plain `Sprite2D`. Audio is via the
 `/root/audio_manager` autoload, not scene nodes.
 
 ## Scripts
@@ -144,7 +143,7 @@ This is the most important architectural detail.
    hit resolution, HUD, and level/game-over timing. `TimeTimer` fires every 0.5 s
    and advances `global_time` (except during action while paused).
 2. **Continuous motion** — `_process(delta)` moves things in **pixels per second**:
-   stars, Jupiter, terrain, hero, enemies, and both bullet types. This is independent of the
+   stars, terrain, hero, enemies, ambient objects, and both bullet types. This is independent of the
    tick, so movement is smooth.
 3. **Sprite animation** — `AnimatedSprite2D` nodes animate on their own internal
    clock at `C.ANIM_FPS` (15 fps). There is no manual frame stepping anymore.
@@ -425,7 +424,7 @@ circular loop (diameter = half screen width), then continue to exit.
   px/s (`step_motion(delta, slow)`), spawns rows by distance (`STAR_LINE_SPACING`)
   and recycles pooled `Sprite2D`s at sub-pixel positions. The title scene calls it
   with `slow = true`; gameplay main with `slow = false`.
-- **Jupiter**: background `Sprite2D` scrolling down at `JUPITER_SPEED_PX`.
+- **Ambient objects**: data-driven Sprite2D objects from `data/ambient.json`, spawned by level waves (kind `ambient`) and moved by path at px/s.
 
 ## Key constants (`config.gd`)
 
@@ -433,7 +432,7 @@ circular loop (diameter = half screen width), then continue to exit.
 UNIT = 40        PLAY_W = 720       PLAY_H = 720
 LOGIC_TICK = 0.045      ENEMY_SPEED_PX = 133   PLAYER_SPEED_PX = 178
 SHOOT_SPEED_PX = 444    ENEMY_SHOOT_SPEED_PX = 222 ENEMY_SIZE = 40
-HERO_W = 80  HERO_H = 72  JUPITER_SPEED_PX = 33  ANIM_FPS = 15
+HERO_W = 80  HERO_H = 72  ANIM_FPS = 15
 STAR_SPEED_SLOW = 45    STAR_SPEED_FAST = 110  STAR_LINE_SPACING = 100
 POWERUP_SPEED_PX = 67    PATH_SAMPLE_PX = 4
 ```

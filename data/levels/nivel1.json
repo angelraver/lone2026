@@ -4,6 +4,17 @@
   "waves": [
     {
       "at": 5,
+      "gap": 0,
+      "count": 1,
+      "type": "jupiter",
+      "path": "origin_to_target",
+      "target": [
+        240,
+        720
+      ]
+    },
+    {
+      "at": 5,
       "gap": 1,
       "count": 20,
       "type": "yellowDown",

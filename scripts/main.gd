@@ -4,6 +4,7 @@ const C = preload("res://scripts/config.gd")
 const P = preload("res://scripts/paths.gd")
 const L = preload("res://scripts/levels.gd")
 const E = preload("res://scripts/enemy_defs.gd")
+const A = preload("res://scripts/ambient_defs.gd")
 const PW = preload("res://scripts/powerup_defs.gd")
 const HT = preload("res://scripts/hit_tint.gd")
 const MAP = preload("res://scripts/map_defs.gd")
@@ -19,7 +20,7 @@ const god_mode := true
 
 @onready var playfield_node: Node2D = $Background/Playfield
 @onready var stars_node = $Background/Playfield/Stars
-@onready var jupiter: Sprite2D = $Background/Playfield/Jupiter
+@onready var ambients_node: Node2D = $Background/Playfield/Ambients
 @onready var terrain: Sprite2D = $Background/Playfield/Terrain
 @onready var hero: AnimatedSprite2D = $World/Hero
 @onready var enemies_node: Node2D = $World/Enemies
@@ -68,6 +69,7 @@ var shoots: Array = []
 var enemys: Array = []
 var enemy_shoots: Array = []
 var powerups: Array = []
+var ambients: Array = []
 
 var hero_hit: bool = false
 const HERO_FRAME_TOTAL: int = 6
@@ -89,7 +91,7 @@ var tex_shoot: Texture2D
 var tex_shoot2: Texture2D
 var tex_explosion: Texture2D
 var tex_hero: Texture2D
-var tex_jupiter: Texture2D
+var ambient_tex_cache: Dictionary = {} # type -> {texture, w, h, speed, path}
 var font_arcade: Font
 var sf_hero: SpriteFrames
 var sf_shoot: SpriteFrames
@@ -122,7 +124,7 @@ func _process(delta: float) -> void:
 	if screen_name in ["levelStart", "action"]:
 		stars_node.step_motion(delta, false)
 	if screen_name == "action":
-		_update_planet(delta)
+		_update_ambients(delta)
 		_update_terrain(delta)
 		_update_enemy_shots(delta)
 		_update_enemies(delta)
@@ -138,7 +140,16 @@ func _load_assets() -> void:
 	tex_shoot2 = load("res://assets/images/shoot2.png")
 	tex_explosion = load("res://assets/images/explosion1.png")
 	tex_hero = load("res://assets/images/shipHero.png")
-	tex_jupiter = load("res://assets/images/jupiter.png")
+	var adefs := A.defs()
+	for t in adefs.keys():
+		var d: Dictionary = adefs[t]
+		ambient_tex_cache[t] = {
+			"texture": load(A.texture_path(d)),
+			"w": int(d.get("w", 40)),
+			"h": int(d.get("h", 40)),
+			"speed": float(d.get("speed", 33.0)),
+			"path": String(d.get("path", "top_down")),
+		}
 	font_arcade = load("res://assets/fonts/arcadeClassic.ttf")
 	# Build shared sprite-frame animations once
 	sf_hero = SpriteAnim.frames(tex_hero, HERO_FRAME_TOTAL)
@@ -197,12 +208,6 @@ func _setup_visuals() -> void:
 	hero.visible = false
 	hero.play(&"move")
 
-	jupiter.texture = tex_jupiter
-	jupiter.centered = false
-	jupiter.position = Vector2(C.PLAY_W / 3.0, -C.PLAY_H)
-	jupiter.z_index = 1
-	jupiter.visible = false
-
 	UIStyles.label(lbl_level, 20, font_arcade)
 	UIStyles.label(lbl_power, 20, font_arcade)
 	UIStyles.label(lbl_speed, 20, font_arcade)
@@ -251,6 +256,8 @@ func _clear_world() -> void:
 	_clear_nodes(player_shots_node)
 	_clear_nodes(enemy_shots_node)
 	_clear_nodes(explosions_node)
+	_clear_nodes(ambients_node)
+	ambients.clear()
 	shoots.clear()
 	enemys.clear()
 	enemy_shoots.clear()
@@ -293,8 +300,6 @@ func _new_game() -> void:
 	hero.visible = true
 	hero.frame = 0
 	hero.play(&"move")
-	jupiter.position = Vector2(C.PLAY_W / 3.0, -C.PLAY_H)
-	jupiter.visible = true
 	_setup_terrain()
 
 func start_level(level_num: int) -> void:
@@ -308,7 +313,8 @@ func start_level(level_num: int) -> void:
 	_clear_world()
 	stars_node.reset()
 	hero.visible = false
-	jupiter.visible = false
+	_clear_nodes(ambients_node)
+	ambients.clear()
 	lbl_press_enter.visible = false
 	lbl_copyr.visible = false
 	_hide_action_hud()
@@ -470,7 +476,8 @@ func _action_screen() -> void:
 		mark_time = 0.0
 		_clear_world()
 		hero.visible = false
-		jupiter.visible = false
+		_clear_nodes(ambients_node)
+		ambients.clear()
 		stars_node.hide_all()
 		return
 
@@ -478,7 +485,8 @@ func _action_screen() -> void:
 		screen_name = "levelCompleted"
 		_clear_world()
 		hero.visible = false
-		jupiter.visible = false
+		_clear_nodes(ambients_node)
+		ambients.clear()
 		stars_node.hide_all()
 		lbl_press_enter.visible = true
 		lbl_press_enter.text = "PRESS ENTER"
@@ -588,9 +596,57 @@ func _set_anim_paused(p: bool) -> void:
 # Background
 # -------------------------
 
-func _update_planet(delta: float) -> void:
-	jupiter.visible = true
-	jupiter.position.y += C.JUPITER_SPEED_PX * delta
+func _spawn_ambient(entry: Dictionary) -> void:
+	var atype := String(entry.get("type", ""))
+	var def: Dictionary = ambient_tex_cache.get(atype, {})
+	if def.is_empty():
+		return
+	var ctx := {
+		"x": float(entry.get("x", 0.0)),
+		"y": float(entry.get("y", 0.0)),
+		"w": float(entry.get("w", def.w)),
+		"h": float(entry.get("h", def.h)),
+		"s": float(entry.get("speed", def.speed)),
+		"type": atype,
+		"target": entry.get("target", []),
+		"has_target": bool(entry.get("has_target", false)),
+	}
+	var path: Array[Vector3] = P.build_path(String(entry.get("path", def.path)), ctx)
+	if path.size() < 2:
+		return
+	var node := Sprite2D.new()
+	node.texture = def.texture
+	node.centered = false
+	node.z_index = 1
+	node.position = Vector2(path[0].x, path[0].y)
+	ambients_node.add_child(node)
+	ambients.append({
+		"type": atype,
+		"node": node,
+		"path": path,
+		"path_f": 0.0,
+		"speed_px": float(entry.get("speed", def.speed)),
+	})
+
+func _update_ambients(delta: float) -> void:
+	for i in range(ambients.size() - 1, -1, -1):
+		var a: Dictionary = ambients[i]
+		var path: Array = a.path
+		if path.size() < 2:
+			continue
+		var last := float(path.size() - 1)
+		var move_dist := float(a.get("speed_px", 33.0)) * delta
+		var f := float(a.get("path_f", 0.0)) + (move_dist / C.PATH_SAMPLE_PX)
+		if f >= last:
+			var node: Sprite2D = a.node
+			node.queue_free()
+			ambients.remove_at(i)
+			continue
+		a.path_f = f
+		var pos := _sample_path(path, f)
+		var n: Sprite2D = a.node
+		n.position = Vector2(pos.x, pos.y)
+		n.visible = true
 
 func _clear_terrain() -> void:
 	terrain.texture = null
@@ -690,6 +746,10 @@ func _load_level_enemys() -> void:
 			continue
 		if String(enemy.get("kind", "")) == "star_speed":
 			C.STAR_SPEED = maxi(0, int(enemy.get("star_speed", 1)))
+			enemy["spawned"] = true
+			continue
+		if String(enemy.get("kind", "")) == "ambient":
+			_spawn_ambient(enemy)
 			enemy["spawned"] = true
 			continue
 		var etype := String(enemy.type)

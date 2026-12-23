@@ -3,6 +3,7 @@ class_name Levels
 
 const C = preload("res://scripts/config.gd")
 const E = preload("res://scripts/enemy_defs.gd")
+const A = preload("res://scripts/ambient_defs.gd")
 const DATA_PATH := "res://data/levels.json"
 const LEVELS_DIR := "res://data/levels/"
 
@@ -293,6 +294,59 @@ static func _expand_wave(wave: Dictionary) -> Array:
 		spawn_at = spawn_at + gap
 	return enemys
 
+static func _make_ambient_spawn(obj_type: String, wave: Dictionary, spawn_at: float, wave_id: int, total_count: int, target_spec, use_target_list: bool) -> Dictionary:
+	var def := A.get_def(obj_type)
+	var x := _resolve_x(def.get("origin_x", null), "")
+	var y := _resolve_y(def.get("origin_y", null), "")
+	var has_target := false
+	var target_pos := Vector2.ZERO
+	if target_spec != null:
+		has_target = true
+		target_pos = _resolve_point_xy(target_spec, "")
+	elif not use_target_list and wave.has("target"):
+		has_target = true
+		target_pos = _resolve_point_xy(wave.get("target", [0, 0]), "")
+	if not has_target and (def.has("target_x") or def.has("target_y")):
+		has_target = true
+		target_pos = Vector2(float(def.get("target_x", x)), float(def.get("target_y", C.PLAY_H)))
+	return {
+		"spawnAt": spawn_at,
+		"type": obj_type,
+		"kind": "ambient",
+		"x": x,
+		"y": y,
+		"w": int(def.get("w", 40)),
+		"h": int(def.get("h", 40)),
+		"speed": float(def.get("speed", 33.0)),
+		"path": String(wave.get("path", def.get("path", "top_down"))),
+		"has_path_override": wave.has("path"),
+		"target": [target_pos.x, target_pos.y],
+		"has_target": has_target,
+		"spawned": false,
+		"wave_id": wave_id,
+		"wave_count": total_count,
+	}
+
+static func _expand_ambient_wave(wave: Dictionary) -> Array:
+	var events: Array = []
+	var at := float(wave.get("at", 0.0))
+	var gap := float(wave.get("gap", 0.0))
+	var count := int(wave.get("count", 1))
+	var obj_type := String(wave.get("type", ""))
+	if obj_type == "" or A.get_def(obj_type).is_empty():
+		return events
+	_wave_uid += 1
+	var wave_id := _wave_uid
+	var target_specs := _wave_targets(wave, "")
+	var has_target_list := wave.has("targets") or wave.has("lines")
+	var expanded_count := target_specs.size() if has_target_list else count
+	var spawn_at := at
+	for i in range(maxi(1, expanded_count)):
+		var spec = target_specs[i] if i < target_specs.size() else null
+		events.append(_make_ambient_spawn(obj_type, wave, spawn_at, wave_id, expanded_count, spec, has_target_list))
+		spawn_at = spawn_at + gap
+	return events
+
 static func _expand_event_wave(wave: Dictionary) -> Array:
 	var events: Array = []
 	if wave.has("star_speed"):
@@ -320,6 +374,8 @@ static func level_config(n: int) -> Dictionary:
 				continue
 			if w.has("star_speed") and String(w.get("type", "")) == "":
 				enemys.append_array(_expand_event_wave(w))
+			elif A.defs().has(String(w.get("type", ""))):
+				enemys.append_array(_expand_ambient_wave(w))
 			else:
 				enemys.append_array(_expand_wave(w))
 	return {"time": float(src.get("time", 70.0)), "enemys": enemys, "music": String(src.get("music", ""))}

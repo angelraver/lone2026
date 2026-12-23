@@ -121,6 +121,9 @@
     max-height: calc(100vh - 150px);
     overflow: auto;
   }
+  #enemyList {
+    max-height: calc((100vh - 150px) / 2);
+  }
   .enemy-card {
     display: grid;
     grid-template-columns: 72px minmax(0, 1fr);
@@ -399,6 +402,8 @@ const state = {
   registry: {},
   enemies: {},
   enemyKeys: [],
+  ambient: {},
+  ambientKeys: [],
   selectedKey: "",
   level: null,
   dirty: false
@@ -406,8 +411,8 @@ const state = {
 
 const KNOWN_WAVE_KEYS = new Set(["at", "gap", "count", "type", "loops", "powerup", "shoot", "shoot_every", "shoot_once", "targets", "lines", "formation", "star_speed"]);
 const SHOOT_PATHS = ["", "shoot_path_to_hero", "shoot_path_double_down"];
-const AMBIENT_ITEMS = [
-  { key: "star_speed", label: "Background Star Speed", defaultSpeed: 1 }
+const AMBIENT_CONTROL_ITEMS = [
+  { key: "star_speed", label: "Background Star Speed", defaultSpeed: 1, kind: "control" }
 ];
 const DEFAULT_FPS = 15;
 const previews = new Map();
@@ -565,7 +570,7 @@ function tickPreviews(now) {
 }
 
 function startPreview(canvas, type) {
-  const def = state.enemies[type];
+  const def = state.enemies[type] || state.ambient[type];
   if (!def) {
     drawPreviewPlaceholder(canvas, "?", "#ff6b6b", 14);
     return;
@@ -607,7 +612,7 @@ function drawStaticFrame(canvas, type) {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   ctx.fillStyle = "#050505";
   ctx.fillRect(0, 0, canvas.width, canvas.height);
-  const def = state.enemies[type];
+  const def = state.enemies[type] || state.ambient[type];
   if (!def) {
     ctx.fillStyle = "#ff6b6b";
     ctx.fillRect(2, 2, 6, 6);
@@ -665,11 +670,23 @@ function renderPalette() {
 }
 
 function isAmbientType(type) {
-  return AMBIENT_ITEMS.some((item) => item.key === type);
+  return AMBIENT_CONTROL_ITEMS.some((item) => item.key === type) || !!state.ambient[type];
 }
 
 function ambientDef(type) {
-  return AMBIENT_ITEMS.find((item) => item.key === type) || null;
+  return state.ambient[type] || AMBIENT_CONTROL_ITEMS.find((item) => item.key === type) || null;
+}
+
+function isAmbientControlWave(wave) {
+  return !!wave && wave.star_speed !== undefined && !wave.type;
+}
+
+function isAmbientObjectWave(wave) {
+  return !!wave && !!wave.type && !!state.ambient[wave.type];
+}
+
+function isAmbientWave(wave) {
+  return isAmbientControlWave(wave) || isAmbientObjectWave(wave);
 }
 
 function makeAmbientIcon() {
@@ -696,20 +713,32 @@ function makeAmbientIcon() {
 
 function renderAmbientPalette() {
   ambientList.innerHTML = "";
-  ambientCount.textContent = String(AMBIENT_ITEMS.length);
-  for (const item of AMBIENT_ITEMS) {
+  const items = [
+    ...state.ambientKeys.map((key) => ({ key, label: key, kind: "object", def: state.ambient[key] })),
+    ...AMBIENT_CONTROL_ITEMS,
+  ];
+  ambientCount.textContent = String(items.length);
+  for (const item of items) {
     const card = document.createElement("div");
     card.className = "enemy-card";
     card.draggable = true;
     card.title = "Drag into the level or click to add an ambient event";
-    card.appendChild(makeAmbientIcon());
+    card.appendChild(item.kind === "object" ? makeCanvas(item.key, 72, 44) : makeAmbientIcon());
     const info = document.createElement("div");
     const name = document.createElement("strong");
     name.textContent = item.label;
     const stats = document.createElement("span");
-    stats.textContent = "ambient / star_speed";
+    stats.textContent = item.kind === "object"
+      ? ("ambient / " + String((item.def && item.def.path) || "top_down"))
+      : "ambient / star_speed";
     info.appendChild(name);
     info.appendChild(stats);
+    if (item.kind === "object" && item.def) {
+      const origin = document.createElement("div");
+      origin.className = "enemy-origin";
+      origin.textContent = "origin " + String(item.def.origin_x ?? 0) + " , " + String(item.def.origin_y ?? 0);
+      info.appendChild(origin);
+    }
     card.appendChild(info);
     card.addEventListener("dragstart", (event) => {
       event.dataTransfer.setData("text/plain", item.key);
@@ -812,7 +841,25 @@ function addMiniNumber(parent, label, value, step, onChange, rerenderTimeline, n
   return input;
 }
 
-function renderAmbientWave(wave, index) {
+function addMiniText(parent, label, value, onChange, narrow) {
+  const wrap = document.createElement("div");
+  wrap.className = "mini mini-text" + (narrow ? " mini-narrow" : "");
+  const labelEl = document.createElement("label");
+  labelEl.textContent = label;
+  const input = document.createElement("input");
+  input.type = "text";
+  input.value = String(value ?? "");
+  input.addEventListener("change", () => {
+    onChange(input.value);
+    markDirty();
+  });
+  wrap.appendChild(labelEl);
+  wrap.appendChild(input);
+  parent.appendChild(wrap);
+  return input;
+}
+
+function renderAmbientControlWave(wave, index) {
   const card = document.createElement("article");
   card.className = "wave-card";
   const head = document.createElement("div");
@@ -842,9 +889,45 @@ function renderAmbientWave(wave, index) {
   return card;
 }
 
+function renderAmbientObjectWave(wave, index) {
+  const card = document.createElement("article");
+  card.className = "wave-card";
+  const head = document.createElement("div");
+  head.className = "wave-head";
+  head.appendChild(makeCanvas(wave.type, 64, 34));
+
+  addMiniNumber(head, "AT", wave.at ?? 0, 0.5, (value) => { wave.at = value; }, true);
+
+  const typeField = document.createElement("div");
+  typeField.className = "mini mini-type-text";
+  const typeLabel = document.createElement("label");
+  typeLabel.textContent = "TYPE";
+  const typeValue = document.createElement("span");
+  typeValue.textContent = String(wave.type);
+  typeField.appendChild(typeLabel);
+  typeField.appendChild(typeValue);
+  head.appendChild(typeField);
+
+  addMiniNumber(head, "GAP", wave.gap ?? 0, 0.5, (value) => { wave.gap = value; }, false, true);
+  addMiniNumber(head, "COUNT", wave.count ?? 1, 1, (value) => { wave.count = Math.max(1, Math.round(value)); }, false, true);
+  addMiniText(head, "PATH", wave.path ?? "", (value) => { const v = value.trim(); if (v) wave.path = v; else delete wave.path; }, false, true);
+
+  const del = document.createElement("button");
+  del.className = "delete";
+  del.textContent = "X";
+  del.title = "Delete wave";
+  del.addEventListener("click", () => deleteWave(index));
+  head.appendChild(del);
+  card.appendChild(head);
+  return card;
+}
+
 function renderWave(wave, index) {
-  if (wave && wave.star_speed !== undefined && !wave.type) {
-    return renderAmbientWave(wave, index);
+  if (isAmbientControlWave(wave)) {
+    return renderAmbientControlWave(wave, index);
+  }
+  if (isAmbientObjectWave(wave)) {
+    return renderAmbientObjectWave(wave, index);
   }
   const card = document.createElement("article");
   card.className = "wave-card";
@@ -1111,15 +1194,17 @@ function renderTimeline() {
       marker.style.top = top;
       const offset = (slot - (shown.length - 1) / 2) * 10;
       marker.style.left = "calc(50% " + (offset < 0 ? "- " : "+ ") + Math.abs(offset) + "px)";
-      const isAmbient = item.wave && item.wave.star_speed !== undefined && !item.wave.type;
-      marker.title = isAmbient
+      const isAmbient = isAmbientWave(item.wave);
+      marker.title = isAmbientControlWave(item.wave)
         ? "AMBIENT " + (item.index + 1) + " · star_speed " + (item.wave.star_speed ?? 1) + " · at " + (item.wave.at ?? 0)
-        : "WAVE " + (item.index + 1) + " �� " + item.wave.type + " �� at " + (item.wave.at ?? 0);
+        : isAmbientObjectWave(item.wave)
+          ? "AMBIENT " + (item.index + 1) + " · " + item.wave.type + " · at " + (item.wave.at ?? 0)
+          : "WAVE " + (item.index + 1) + " · " + item.wave.type + " · at " + (item.wave.at ?? 0);
 
       const canvas = document.createElement("canvas");
       canvas.width = 10;
       canvas.height = 10;
-      if (isAmbient) {
+      if (isAmbientControlWave(item.wave)) {
         const ctx = canvas.getContext("2d");
         ctx.fillStyle = "#d2b84f";
         ctx.fillRect(1, 1, 8, 8);
@@ -1141,10 +1226,12 @@ function renderTimeline() {
         if (!target) return;
         target.at = value;
         marker.style.top = (nextRatio * 100) + "%";
-        const amb = target.star_speed !== undefined && !target.type;
+        const amb = isAmbientControlWave(target);
         marker.title = amb
           ? "AMBIENT " + (item.index + 1) + " · star_speed " + (target.star_speed ?? 1) + " · at " + value
-          : "WAVE " + (item.index + 1) + " �� " + target.type + " �� at " + value;
+          : isAmbientObjectWave(target)
+            ? "AMBIENT " + (item.index + 1) + " · " + target.type + " · at " + value
+            : "WAVE " + (item.index + 1) + " · " + target.type + " · at " + value;
       };
 
       marker.addEventListener("pointerdown", (event) => {
@@ -1194,6 +1281,16 @@ function addWave(type, insertIndex) {
   let wave;
   if (type === "star_speed") {
     wave = { at: lastAt + 5, star_speed: 1 };
+  } else if (state.ambient[type]) {
+    const def = state.ambient[type];
+    wave = {
+      at: lastAt + 5,
+      gap: 0,
+      count: 1,
+      type: type,
+      path: String(def.path || "top_down"),
+      target: [Number(def.target_x ?? def.origin_x ?? 0), Number(def.target_y ?? 720)]
+    };
   } else {
     wave = {
       at: lastAt + 5,
@@ -1329,12 +1426,17 @@ folderInput.addEventListener("change", async (event) => {
   try {
     state.registry = await readJSON("data/levels.json");
     state.enemies = await readJSON("data/enemies.json");
+    try { state.ambient = await readJSON("data/ambient.json"); } catch (_) { state.ambient = {}; }
     if (!state.registry || typeof state.registry !== "object" || Array.isArray(state.registry)) {
       throw new Error("levels.json must be an object");
     }
     if (!state.enemies || typeof state.enemies !== "object" || Array.isArray(state.enemies)) {
       throw new Error("enemies.json must be an object");
     }
+    if (!state.ambient || typeof state.ambient !== "object" || Array.isArray(state.ambient)) {
+      state.ambient = {};
+    }
+    state.ambientKeys = Object.keys(state.ambient);
     state.dirty = false;
     const keys = levelKeys();
     if (keys.length === 0) {

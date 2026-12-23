@@ -1,7 +1,6 @@
 ﻿[gd_scene format=3 uid="uid://dbnido5wj346g"]
 
 [ext_resource type="Script" uid="uid://bu4h475s255uj" path="res://scripts/main.gd" id="1"]
-[ext_resource type="Texture2D" uid="uid://cv6vqwcctxqj4" path="res://assets/images/jupiter.png" id="6"]
 [ext_resource type="PackedScene" path="res://scenes/starfield.tscn" id="7"]
 
 [node name="Main" type="Node2D" unique_id=2055792451]
@@ -26,13 +25,12 @@ color = Color(0, 0, 0, 1)
 
 [node name="Stars" parent="Background/Playfield" unique_id=914938934 instance=ExtResource("7")]
 
-[node name="Jupiter" type="Sprite2D" parent="Background/Playfield" unique_id=722695571]
-texture = ExtResource("6")
-centered = false
 
 [node name="Terrain" type="Sprite2D" parent="Background/Playfield" unique_id=914938935]
 z_index = 2
 centered = false
+
+[node name="Ambients" type="Node2D" parent="Background/Playfield"]
 
 [node name="World" type="Node2D" parent="." unique_id=1955384423]
 
