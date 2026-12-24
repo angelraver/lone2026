@@ -3,6 +3,29 @@
   "music": "Arcade Hazard1",
   "waves": [
     {
+      "at": 2,
+      "gap": 0,
+      "count": 1,
+      "type": "asteroid1",
+      "path": "top_down",
+      "target": [
+        "rand",
+        [
+          "max",
+          200
+        ]
+      ],
+      "rotation": 1,
+      "rotation_speed": 20
+    },
+    {
+      "at": 6,
+      "gap": 0,
+      "count": 1,
+      "type": "medusa",
+      "loops": 1
+    },
+    {
       "at": 5,
       "gap": 0,
       "count": 1,
@@ -237,7 +260,7 @@
       "shoot_once": true
     },
     {
-      "at": 5,
+      "at": 50,
       "type": "snake_head",
       "loops": 10,
       "formation": {

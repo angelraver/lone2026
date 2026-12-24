@@ -607,11 +607,13 @@ func _spawn_ambient(entry: Dictionary) -> void:
 	var def: Dictionary = ambient_tex_cache.get(atype, {})
 	if def.is_empty():
 		return
+	var w := float(entry.get("w", def.w))
+	var h := float(entry.get("h", def.h))
 	var ctx := {
 		"x": float(entry.get("x", 0.0)),
 		"y": float(entry.get("y", 0.0)),
-		"w": float(entry.get("w", def.w)),
-		"h": float(entry.get("h", def.h)),
+		"w": w,
+		"h": h,
 		"s": float(entry.get("speed", def.speed)),
 		"type": atype,
 		"target": entry.get("target", []),
@@ -624,7 +626,13 @@ func _spawn_ambient(entry: Dictionary) -> void:
 	node.texture = def.texture
 	node.centered = false
 	node.z_index = 1
-	node.position = Vector2(path[0].x, path[0].y)
+	var rotation_dir := clampi(int(entry.get("rotation", 0)), -1, 1)
+	var rotation_speed := maxf(0.0, float(entry.get("rotation_speed", 0.0)))
+	if rotation_dir != 0:
+		node.offset = Vector2(-w / 2.0, -h / 2.0)
+		node.position = Vector2(path[0].x + w / 2.0, path[0].y + h / 2.0)
+	else:
+		node.position = Vector2(path[0].x, path[0].y)
 	ambients_node.add_child(node)
 	ambients.append({
 		"type": atype,
@@ -632,6 +640,10 @@ func _spawn_ambient(entry: Dictionary) -> void:
 		"path": path,
 		"path_f": 0.0,
 		"speed_px": float(entry.get("speed", def.speed)),
+		"w": w,
+		"h": h,
+		"rotation_dir": rotation_dir,
+		"rotation_speed": rotation_speed,
 	})
 
 func _update_ambients(delta: float) -> void:
@@ -651,7 +663,14 @@ func _update_ambients(delta: float) -> void:
 		a.path_f = f
 		var pos := _sample_path(path, f)
 		var n: Sprite2D = a.node
-		n.position = Vector2(pos.x, pos.y)
+		var rot_dir := int(a.get("rotation_dir", 0))
+		if rot_dir != 0:
+			var w := float(a.get("w", 0.0))
+			var h := float(a.get("h", 0.0))
+			n.position = Vector2(pos.x + w / 2.0, pos.y + h / 2.0)
+			n.rotation += float(rot_dir) * deg_to_rad(float(a.get("rotation_speed", 0.0))) * delta
+		else:
+			n.position = Vector2(pos.x, pos.y)
 		n.visible = true
 
 func _clear_terrain() -> void:

@@ -98,8 +98,15 @@ static func _resolve_x(v, enemy_type: String = "") -> float:
 		return base + offset
 	return _resolve_x_scalar(v, enemy_type)
 
+static func _def_for_type(t: String) -> Dictionary:
+	var d := E.get_def(t)
+	if not d.is_empty():
+		return d
+	return A.get_def(t)
+
 static func _resolve_x_scalar(v, enemy_type: String = "") -> float:
-	var w := float(E.get_def(enemy_type).get("w", C.ENEMY_SIZE)) if enemy_type != "" else C.ENEMY_SIZE
+	var def := _def_for_type(enemy_type)
+	var w := float(def.get("w", C.ENEMY_SIZE))
 	var max_x := maxf(0.0, C.PLAY_W - w)
 	if typeof(v) == TYPE_STRING:
 		match String(v):
@@ -122,7 +129,8 @@ static func _resolve_y(v, enemy_type: String) -> float:
 	return _resolve_y_scalar(v, enemy_type)
 
 static func _resolve_y_scalar(v, enemy_type: String) -> float:
-	var h := float(E.get_def(enemy_type).get("h", C.ENEMY_SIZE)) if enemy_type != "" else C.ENEMY_SIZE
+	var def := _def_for_type(enemy_type)
+	var h := float(def.get("h", C.ENEMY_SIZE))
 	var max_y := maxf(0.0, C.PLAY_H - h)
 	if typeof(v) == TYPE_STRING:
 		match String(v):
@@ -296,19 +304,19 @@ static func _expand_wave(wave: Dictionary) -> Array:
 
 static func _make_ambient_spawn(obj_type: String, wave: Dictionary, spawn_at: float, wave_id: int, total_count: int, target_spec, use_target_list: bool) -> Dictionary:
 	var def := A.get_def(obj_type)
-	var x := _resolve_x(def.get("origin_x", null), "")
-	var y := _resolve_y(def.get("origin_y", null), "")
+	var x := _resolve_x(def.get("origin_x", null), obj_type)
+	var y := _resolve_y(def.get("origin_y", null), obj_type)
 	var has_target := false
 	var target_pos := Vector2.ZERO
 	if target_spec != null:
 		has_target = true
-		target_pos = _resolve_point_xy(target_spec, "")
+		target_pos = _resolve_point_xy(target_spec, obj_type)
 	elif not use_target_list and wave.has("target"):
 		has_target = true
-		target_pos = _resolve_point_xy(wave.get("target", [0, 0]), "")
+		target_pos = _resolve_point_xy(wave.get("target", [0, 0]), obj_type)
 	if not has_target and (def.has("target_x") or def.has("target_y")):
 		has_target = true
-		target_pos = Vector2(float(def.get("target_x", x)), float(def.get("target_y", C.PLAY_H)))
+		target_pos = Vector2(_resolve_x(def.get("target_x", x), obj_type), _resolve_y(def.get("target_y", C.PLAY_H), obj_type))
 	return {
 		"spawnAt": spawn_at,
 		"type": obj_type,
@@ -322,6 +330,8 @@ static func _make_ambient_spawn(obj_type: String, wave: Dictionary, spawn_at: fl
 		"has_path_override": wave.has("path"),
 		"target": [target_pos.x, target_pos.y],
 		"has_target": has_target,
+		"rotation": int(wave.get("rotation", def.get("rotation", 0))),
+		"rotation_speed": float(wave.get("rotation_speed", def.get("rotation_speed", 0.0))),
 		"spawned": false,
 		"wave_id": wave_id,
 		"wave_count": total_count,
@@ -337,7 +347,7 @@ static func _expand_ambient_wave(wave: Dictionary) -> Array:
 		return events
 	_wave_uid += 1
 	var wave_id := _wave_uid
-	var target_specs := _wave_targets(wave, "")
+	var target_specs := _wave_targets(wave, obj_type)
 	var has_target_list := wave.has("targets") or wave.has("lines")
 	var expanded_count := target_specs.size() if has_target_list else count
 	var spawn_at := at
