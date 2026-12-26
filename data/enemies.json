@@ -242,5 +242,19 @@
     "path": "quiet",
     "origin_x": -40,
     "origin_y": 80
+  },
+  "medusa": {
+    "class": "boss",
+    "texture": "superboss1.png",
+    "frames": 6,
+    "w": 200,
+    "h": 250,
+    "hp": 60,
+    "speed": 60,
+    "path": "lawnmower_sweep_down",
+    "rotation_mode": "movement",
+    "routine": ["lawnmower_sweep_down"],
+    "origin_x": 300,
+    "origin_y": -200
   }
 }

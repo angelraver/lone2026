@@ -1,0 +1,85 @@
+# lone
+
+Shooter 2D en Godot 4.7.1. Este README documenta los enemy paths (rutas de movimiento) definidos en `scripts/paths.gd` y cómo usarlos desde `data/levels/*.json`.
+
+## Cómo se usan
+
+El registro de paths está en `scripts/paths.gd` (`path_registry()` / `P.build_path(name, ctx)`). Cada enemigo define su path por defecto en `data/enemies.json` (campo `path`). Las waves se escriben en `data/levels/nivelX.json` y los niveles se registran manualmente en `data/levels.json`.
+
+El origen del spawn se toma de `origin_x` y `origin_y` de la wave; si la wave no los define, se usan los de la definición del enemigo. Estas propiedades aceptan números, `null`, `rand`, `max`, `rand_half`, `mid` o un par `[base, offset]` (por ejemplo `["max", -140]`). El destino se puede definir con `target_x` y `target_y` (o con `target: [x, y]`) y acepta los mismos valores especiales. El campo `path` en la wave reemplaza el path por defecto de la definición. El campo `loops` indica cuántas pasadas completas hace un path antes de liberar al enemigo (default 1). La propiedad `scale` escala el tamaño del objeto de forma proporcional.
+
+Para colocar varios enemigos fijos en formación se usan `targets` o `lines` junto con `path: "quiet"`. `lines` genera `count` posiciones interpoladas de `from` a `to` (inclusive), y `targets` acepta una lista de puntos `[[x, y], ...]`. Con `path: "quiet"` cada enemigo aparece en su target y permanece en su sitio. El campo `gap` escalona el momento de aparición de cada punto. Ejemplo (5/8/10 enemigos fijos en filas, tomado de `data/levels/nivel22.json`):
+
+```json
+{
+  "at": 3,
+  "type": "yellowDown4",
+  "path": "quiet",
+  "lines": [
+    { "from": [225, 150], "to": [680, 150], "count": 8 },
+    { "from": [150, 200], "to": [680, 200], "count": 10 }
+  ]
+}
+```
+
+## Paths
+
+**quiet**. Path estático: el enemigo queda fijo en el punto de spawn/target. Se usa para formaciones con `targets` o `lines`, para cuerpos de serpiente (`snake_body`) y como rutina idle de bosses. Si hay `target` y el path es `quiet` (o no hay path), el spawn se coloca directamente en el target.
+
+**top_down**. Baja en línea recta desde el origen hasta salir por abajo de la pantalla. Sirve para caídas verticales simples.
+
+**top_down_random**. Baja en línea recta hasta el fondo, pero elige un `x` aleatorio. Se usa para lluvia vertical impredecible (por ejemplo `yellowDown`).
+
+**vertical_point**. Baja desde el origen hasta `y = PLAY_H / 5` y se detiene ahí. Útil como entrada o posicionamiento superior, por ejemplo el entry de `boss1`.
+
+**vertical_to_target**. Se mueve verticalmente manteniendo `x` hasta el `y` del target. Sirve para llegar a una altura objetivo sin desplazamiento horizontal.
+
+**origin_to_target**. Se mueve en línea recta desde el origen hasta el target. Se usa para movimiento dirigido a un punto, también en objetos ambient que cruzan hacia un destino.
+
+**right_curve_down_left**. Avanza a la derecha, hace una curva en U hacia abajo y vuelve a la izquierda (hairpin). Representa un tren que entra por la izquierda, gira y regresa (`trenDer`).
+
+**left_curve_up_right**. Avanza a la izquierda, hace una curva en U hacia arriba y vuelve a la derecha; es el espejo del anterior (`enemy1izq`).
+
+**angular_left**. Desciende en diagonal a 45° y rebota en el borde izquierdo con ángulo opuesto hasta salir por abajo. Se usa para entradas desde la derecha que rebotan en la pared izquierda (`trenDiagonalIzq`).
+
+**angular_right**. Desciende en diagonal a 45° y rebota en el borde derecho con ángulo opuesto; espejo de `angular_left` (`trenDiagonalDer`).
+
+**zigzag_down_right**. Desciende en zigzag oscilando horizontalmente dentro de una banda. Usado por `zigZagDown1`.
+
+**zigzag_down_left**. Desciende en zigzag con la fase/espejo opuesto. Usado por `zigZagDown2`.
+
+**up_down_right**. Oscila horizontalmente con arcos parabólicos suaves (sube y baja) avanzando hacia la derecha. Produce un patrón ondulante amplio (`enemy3`).
+
+**up_down_left**. Oscila horizontalmente con arcos parabólicos suaves hacia la izquierda; espejo de `up_down_right`.
+
+**up_down_right_short**. Oscila hacia la derecha con amplitud reducida (aproximadamente 1/4 de la pantalla). Usado por `enemy23izq`.
+
+**up_down_left_short**. Oscila hacia la izquierda con amplitud reducida. Usado por `enemy23der`.
+
+**left_to_right**. Cruza en diagonal de izquierda a derecha hacia un `y` objetivo aleatorio. Se usa para cruces laterales con altura aleatoria (`randomLeftToRight`).
+
+**right_to_left**. Cruza en diagonal de derecha a izquierda hacia un `y` objetivo aleatorio; espejo (`randomRightToLeft`).
+
+**left_to_right_perpen**. Cruza de izquierda a derecha manteniendo el `y` de origen (trayecto recto/perpendicular al borde). Usado por `enemy27izq`.
+
+**right_to_left_perpen**. Cruza de derecha a izquierda manteniendo el `y` de origen. Usado por `enemy27der`.
+
+**left_to_right_loop**. Avanza a la derecha hasta la mitad de la pantalla, hace un loop circular completo hacia arriba y continúa saliendo. Cruce con rizo (`enemy26izq`).
+
+**right_to_left_loop**. Igual que el anterior pero entrando por la derecha y saliendo por la izquierda (`enemy26der`).
+
+**lawnmower_sweep_down**. Barre horizontalmente hasta un borde, baja un paso (`spacing`/`step_down`), invierte el sentido y repite el patrón tipo corta-césped hasta salir por abajo. Se usa en jefes y en la serpiente (`snake_head`, `medusa`).
+
+**go_back_mid**. Toma el `x` del spawn como centro y barre derecha, centro, izquierda, centro. Es una rutina de boss (`boss1`).
+
+**border_clock**. Recorre el borde rectangular del playfield en sentido horario. Rutina de boss por el perímetro (`boss1`).
+
+**border_counter_clock**. Recorre el borde rectangular del playfield en sentido antihorario. Rutina de boss por el perímetro.
+
+**border_diamond**. Recorre el borde en forma de diamante (a 45°) en sentido horario, cerrando el lazo. Rutina de boss (`boss1`).
+
+**border_counter_diamond**. Recorre el diamante en sentido antihorario. Rutina de boss.
+
+## Notas
+
+Los paths estacionarios como `quiet` permanecen en lugar en vez de expirar al completar el recorrido. Los bosses usan `routine`/`routines` para encadenar paths en lugar de depender de `loops` de salida. La propiedad `rotation_mode: "movement"` en la definición del enemigo rota el sprite según la dirección del movimiento (`P.apply_movement_rotations`); actualmente solo la usa `snake_head`. Para disparos de enemigos existen paths separados (`shoot_path_to_hero`, `shoot_path_double_down`) definidos en `scripts/paths.gd`.

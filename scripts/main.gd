@@ -17,7 +17,7 @@ const Snake = preload("res://scripts/snake.gd")
 
 const TITLE_SCENE := "res://scenes/title.tscn"
 const god_mode := true
-const HERO_BANKING := false
+const HERO_BANKING := true
 
 @onready var playfield_node: Node2D = $Background/Playfield
 @onready var stars_node = $Background/Playfield/Stars
@@ -607,11 +607,16 @@ func _spawn_ambient(entry: Dictionary) -> void:
 	var def: Dictionary = ambient_tex_cache.get(atype, {})
 	if def.is_empty():
 		return
+	var scale := maxf(0.001, float(entry.get("scale", 1.0)))
+	var base_w := float(entry.get("w", def.w))
+	var base_h := float(entry.get("h", def.h))
+	var w := base_w * scale
+	var h := base_h * scale
 	var ctx := {
 		"x": float(entry.get("x", 0.0)),
 		"y": float(entry.get("y", 0.0)),
-		"w": float(entry.get("w", def.w)),
-		"h": float(entry.get("h", def.h)),
+		"w": w,
+		"h": h,
 		"s": float(entry.get("speed", def.speed)),
 		"type": atype,
 		"target": entry.get("target", []),
@@ -624,7 +629,14 @@ func _spawn_ambient(entry: Dictionary) -> void:
 	node.texture = def.texture
 	node.centered = false
 	node.z_index = 1
-	node.position = Vector2(path[0].x, path[0].y)
+	node.scale = Vector2(scale, scale)
+	var rotation_dir := clampi(int(entry.get("rotation", 0)), -1, 1)
+	var rotation_speed := maxf(0.0, float(entry.get("rotation_speed", 0.0)))
+	if rotation_dir != 0:
+		node.offset = Vector2(-base_w / 2.0, -base_h / 2.0)
+		node.position = Vector2(path[0].x + w / 2.0, path[0].y + h / 2.0)
+	else:
+		node.position = Vector2(path[0].x, path[0].y)
 	ambients_node.add_child(node)
 	ambients.append({
 		"type": atype,
@@ -632,6 +644,12 @@ func _spawn_ambient(entry: Dictionary) -> void:
 		"path": path,
 		"path_f": 0.0,
 		"speed_px": float(entry.get("speed", def.speed)),
+		"w": w,
+		"h": h,
+		"base_w": base_w,
+		"base_h": base_h,
+		"rotation_dir": rotation_dir,
+		"rotation_speed": rotation_speed,
 	})
 
 func _update_ambients(delta: float) -> void:
@@ -651,7 +669,14 @@ func _update_ambients(delta: float) -> void:
 		a.path_f = f
 		var pos := _sample_path(path, f)
 		var n: Sprite2D = a.node
-		n.position = Vector2(pos.x, pos.y)
+		var rot_dir := int(a.get("rotation_dir", 0))
+		if rot_dir != 0:
+			var w := float(a.get("w", 0.0))
+			var h := float(a.get("h", 0.0))
+			n.position = Vector2(pos.x + w / 2.0, pos.y + h / 2.0)
+			n.rotation += float(rot_dir) * deg_to_rad(float(a.get("rotation_speed", 0.0))) * delta
+		else:
+			n.position = Vector2(pos.x, pos.y)
 		n.visible = true
 
 func _clear_terrain() -> void:
@@ -766,6 +791,11 @@ func _load_level_enemys() -> void:
 			enemy["spawned"] = true
 			continue
 		var def: Dictionary = enemy_tex_cache[etype]
+		var scale := maxf(0.001, float(enemy.get("scale", 1.0)))
+		var base_w := float(enemy.w)
+		var base_h := float(enemy.h)
+		var draw_w := base_w * scale
+		var draw_h := base_h * scale
 		var spawn_pos := Vector2(float(enemy.x), float(enemy.y))
 		var forced_path := ""
 		var target_arr: Array = enemy.get("target", [])
@@ -787,14 +817,14 @@ func _load_level_enemys() -> void:
 		var ctx := {
 			"x": spawn_pos.x,
 			"y": spawn_pos.y,
-			"w": float(enemy.w),
-			"h": float(enemy.h),
+			"w": draw_w,
+			"h": draw_h,
 			"s": float(enemy.get("s", def.speed)),
 			"type": etype,
 			"target": [target_pos.x, target_pos.y],
 			"has_target": has_target,
-			"step_down": float(enemy.get("group_spacing", float(enemy.h))),
-			"tail_trail": float(enemy.get("group_slot_max", 0)) * float(enemy.get("group_spacing", 0.0)) + float(enemy.h),
+			"step_down": float(enemy.get("group_spacing", draw_h)),
+			"tail_trail": float(enemy.get("group_slot_max", 0)) * float(enemy.get("group_spacing", 0.0)) + draw_h,
 			"dir": int(enemy.get("group_dir", 1)),
 		}
 		var has_routine_mode := (enemy_class == "boss" or routines.size() > 0) and forced_path == ""
@@ -815,7 +845,8 @@ func _load_level_enemys() -> void:
 		else:
 			var path_name := forced_path if forced_path != "" else entry_path_name
 			path_points = _enemy_path(etype, path_name, ctx)
-		var node := SpriteAnim.node(def.sprite_frames, spawn_pos, 20, Vector2(float(enemy.w), float(enemy.h)))
+		var node := SpriteAnim.node(def.sprite_frames, spawn_pos, 20, Vector2(draw_w, draw_h))
+		node.scale = Vector2(scale, scale)
 		var initial_r := 0.0
 		if String(enemy.get("group_role", "")) == "head" and path_points.size() > 0 and not is_nan(path_points[0].z):
 			initial_r = path_points[0].z
@@ -832,8 +863,11 @@ func _load_level_enemys() -> void:
 			"has_target": has_target,
 			"x": spawn_pos.x,
 			"y": spawn_pos.y,
-			"w": float(enemy.w),
-			"h": float(enemy.h),
+			"w": draw_w,
+			"h": draw_h,
+			"base_w": base_w,
+			"base_h": base_h,
+			"scale": scale,
 			"r": initial_r,
 			"path": path_points,
 			"path_f": 0.0,
