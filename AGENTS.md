@@ -27,6 +27,7 @@ GODOT="$HOME/Downloads/Godot.app/Contents/MacOS/Godot"
 
 # Parse/type-check scripts
 "$GODOT" --headless --check-only --script res://scripts/main.gd --path .
+"$GODOT" --headless --check-only --script res://scripts/levels.gd --path .
 "$GODOT" --headless --check-only --script res://scripts/paths.gd --path .
 
 # Headless smoke test (loads gameplay scene, drives ticks, quits)
@@ -37,6 +38,9 @@ GODOT="$HOME/Downloads/Godot.app/Contents/MacOS/Godot"
 `_on_tick()` manually, print state, then `get_tree().quit()`. `main.gd` auto-starts
 level 1 via `start_level(INITIAL_LEVEL)` in `_ready()`.
 Temporary `_*_check.gd` harnesses are created for verification and deleted afterward.
+
+`level_editor.html` is a standalone browser editor for level/wave/ambient JSON;
+`README.md` documents the motion paths. Check its inline JS with `node -e ...` after edits.
 
 Do not commit unless explicitly asked.
 
@@ -84,7 +88,8 @@ Main (Node2D, script scripts/main.gd)
 │  ├─ Playfield (Node2D)
 │  │  ├─ PlayBG (ColorRect, black)
 │  │  ├─ Stars (Starfield instance)  # pooled Sprite2D stars
-│  │  │  └─ Terrain (Sprite2D)          # scrolling map texture from data/maps.json
+│  │  ├─ Terrain (Sprite2D)          # scrolling map texture from data/maps.json
+│  │  └─ Ambients (Node2D)           # runtime ambient Sprite2D objects
 ├─ World (Node2D)
 │  ├─ Enemies (Node2D)               # runtime AnimatedSprite2D enemies
 │  ├─ Powerups (Node2D)              # runtime AnimatedSprite2D powerups
@@ -94,14 +99,16 @@ Main (Node2D, script scripts/main.gd)
 │  └─ Hero (AnimatedSprite2D)        # the player ship
 ├─ SidePanels (CanvasLayer)
 ├─ HUD (CanvasLayer)
-│  └─ Level, Kills, Power, Speed, Time, CenterTop, CenterMid, CenterBottom,
-│     PressEnter, Copyr (Label)   # Level/Kills/Power/Speed/Time = debug HUD outside playfield
+│  └─ Level, Kills, Power, Speed, Time, HitsTaken, CenterTop, CenterMid,
+│     CenterBottom, PressEnter, Copyr (Label)
+│     # Level/Kills/Power/Speed/Time/HitsTaken = debug HUD outside playfield
+├─ TickTimer (Timer)                 # wait_time = 0.045
 └─ TimeTimer (Timer)                 # wait_time = 0.5
 ```
 
 Hero and GameName are `AnimatedSprite2D` scene nodes. Everything else animated
 (enemies, both bullet types, explosions) is created at runtime as `AnimatedSprite2D`.
-Stars and Terrain remain plain `Sprite2D`. Audio is via the
+Stars, Terrain and ambient objects remain plain `Sprite2D`. Audio is via the
 `/root/audio_manager` autoload, not scene nodes.
 
 ## Scripts
@@ -127,10 +134,15 @@ Stars and Terrain remain plain `Sprite2D`. Audio is via the
 | `scripts/starfield.gd` | Shared pooled starfield motion (`scenes/starfield.tscn`) |
 | `scripts/projectiles.gd` | Player/enemy shot spawn, movement and free helpers |
 | `scripts/powerups.gd` | Powerup spawn, movement and free helpers |
-| `scripts/player_motion.gd` | Hero movement/banking helper |
+| `scripts/player_motion.gd` | Hero movement/banking helper (`PlayerMotion`) |
+| `scripts/hero_bank.gdshader` | Shader for visual hero banking |
+| `scripts/ambient_defs.gd` | Ambient def loader/cache (`A`), reads `data/ambient.json` |
+| `data/ambient.json` | Ambient object definitions (texture, w/h, origin/target, path, speed) |
 | `scripts/snake.gd` | Snake trail/group helpers (`Snake`) |
+| `level_editor.html` | Standalone browser editor for level/wave/ambient JSON |
+| `README.md` | Documentation of motion paths and wave syntax |
 
-`main.gd` preloads `C`, `P`, `L`, `E`, `PW`, `HT`, `MAP`, `SpriteAnim`, `UIStyles`,
+`main.gd` preloads `C`, `P`, `L`, `E`, `A`, `PW`, `HT`, `MAP`, `SpriteAnim`, `UIStyles`,
 `Projectiles`, `Powerups`, `PlayerMotion`, `Snake`;
 `title.gd` preloads `C`, `SpriteAnim`, `UIStyles`; `starfield.gd` preloads `C`.
 
@@ -154,18 +166,19 @@ Enemy path sampling uses `PATH_SAMPLE_PX` spacing and enemies advance by `speed_
 `_process` outline:
 
 ```gdscript
+_update_debug_time(delta)
 if pause: return
 if screen in [levelStart, action]: stars_node.step_motion(delta, false)
 if screen == action:
-    _update_planet(delta)
+    _update_ambients(delta)
     _update_terrain(delta)
     _update_enemy_shots(delta)
     _update_enemies(delta)
     _update_powerups(delta)
+    _update_player_shots(delta)
     if not game_over:
-        _update_player_shots(delta)
         _update_hero(delta)
-    _tick_state_machine()
+_tick_state_machine()
 ```
 
 `title.gd._process(delta)` only calls `stars_node.step_motion(delta, true)`.
@@ -192,8 +205,9 @@ the seam for a future level selector.
   `action` (times reset to 0). `_new_game()` builds level + spawn index on first tick.
 - **action**: collisions, HUD, spawning, free/cleanup. Debug HUD (top-right,
   outside the playfield, F2 toggle) shows LEVEL, KILLS, POWER, SPEED and real
-  TIME in seconds (starts when action begins, freezes on pause); no LIVES legend.
-  Hero has 1 life; on hit it explodes and is
+  TIME in seconds (starts when action begins, freezes on pause); `HitsTaken`
+  shows `KILLED` (`hero_hits_taken`); no LIVES legend. `god_mode := true` keeps
+  the hero visible on hit (`lives` stays 1). Hero has 1 life; on hit it explodes and is
   hidden, `lives` -> 0. When `global_time - mark_time == 5.0` after
   death -> `gameOver`. When `global_time > level.time` and no enemies remain ->
   `levelCompleted`. Enter toggles pause. Powerups collide with hero and update
@@ -207,10 +221,14 @@ integer bucket used to look up spawns.
 
 ## Coordinate conventions
 
-- Origin is top-left. All sprites use `centered = false`; positions are top-left and
+- Origin is top-left. All sprites keep `centered = false`; positions are top-left and
   collision rects use `(x, y, w, h)` directly.
 - z-order: background 0/1, terrain 2, hero and enemies 20, explosions 30, HUD via CanvasLayer.
-- `C.UNIT = 40` is the base gameplay unit. Hero is 80x72; enemies default to 40x40. `C.HUD_MARGIN = 10` for playfield padding.
+- `C.UNIT = 40` is the base gameplay unit. Hero is 80x72; enemies default to 40x40, but
+  bosses can be much larger (e.g. 200x172 / 200x250). `C.HUD_MARGIN = 10` for playfield padding.
+- `scale` (wave or def, positive uniform) multiplies an enemy/ambient's `w`, `h`,
+  collision rect, explosion and sprite scale. Rotating ambient nodes set
+  `node.offset = Vector2(-base_w / 2.0, -base_h / 2.0)` to pivot at their center.
 
 ## Enemies (data-driven)
 
@@ -227,10 +245,11 @@ must not hardcode any type name. Unknown types are warned once and skipped;
   from its current position.
 - `rotation_mode`: optional. `"movement"` converts path direction into sprite rotation via `P.apply_movement_rotations`: right = -90°, down = 0°, left = +90°, up = 180°. Only `snake_head` uses it.
 
-Registered types are defined in `data/enemies.json`; bosses use the same schema.
-Current bosses: `boss1` (80x80, hp 10, routine `go_back_mid`/`border_diamond`/`border_clock`) and
-`snake_head` (80x80, hp 6, path `lawnmower_sweep_down`, rotation on movement).
-`snake_body` is its 40x40 creep segment.
+Registered types are defined in `data/enemies.json`; bosses use the same schema
+(currently 32 types, including 6 bosses: `boss1`, `boss2`, `boss25`, `gorrion`,
+`medusa`, `snake_head`). Large bosses (`gorrion` 200x172, `medusa` 200x250) are
+why enemy hit explosions stay fixed at 40x40 and spawn at the shot impact point.
+`snake_body` is the 40x40 creep segment of `snake_head`.
 
 ### Add a new enemy
 
@@ -248,7 +267,8 @@ Current bosses: `boss1` (80x80, hp 10, routine `go_back_mid`/`border_diamond`/`b
       "origin_x": -40, "origin_y": 40
     }
     ```
-    Wave spawns always take their origin from `origin_x`/`origin_y` on the enemy def.
+     Wave spawns take their origin from `origin_x`/`origin_y` on the enemy def
+     (a wave can override these plus `target_x`/`target_y`).
     For a boss, use `"class": "boss"` with an entry `"path"` and `"routine": ["pathA", "pathB"]`.
 
 3. Reference `"enemyNew"` from a wave in any registered file under `data/levels/` (see below).
@@ -292,40 +312,43 @@ the head starts the boss death sequence for every remaining segment.
   top-left `x/y/w/h`.
 - Shared per-type `SpriteFrames` live in `enemy_tex_cache` (enemies) and
   `sf_hero`/`sf_shot`/`sf_shot2`/`sf_explosion`; `title.gd` owns `sf_title`.
-- `sf_explosion` is `loop = false`; `_spawn_explosion` connects
-  `animation_finished` to `_on_explosion_finished()`, which `queue_free()`s the node.
-  Explosions are not stored in an array.
+- `sf_explosion` is `loop = false`; `_spawn_explosion(pos, size)` scales the explosion
+  node by `size / 40.0` and connects `animation_finished` to
+  `_on_explosion_finished()`, which `queue_free()`s the node. Explosions are not stored
+  in an array.
 
 Sprite strips currently in use: `shipHero.png` (6 frames), `gamename.png` (3),
-`explosion1.png` (5), `shot.png` (2), `shot2.png` (2), plus enemy strips.
-Several other images exist but are not wired yet (`enemy3`, `enemy23-28`,
-`enemy5-3`, `enemy6-4`, `enemy8-28`, `boss22-24`, `boos25`, `blackhole`,
-`explosion0`).
+`explosion1.png` (5), `shot.png` (2), `shot2.png` (2), plus 23 enemy strips
+listed in `data/enemies.json` and `jupiter.png` / `asteroid1.png` for ambients.
+Several other images exist but are not wired yet (`enemy3`, `enemy5`, `enemy6`,
+`boss22-24`, `asteroid2-4`, `blackhole`, `explosion0`).
 
 ## Levels
 
 `data/levels.json` is a manual registry keyed by level number:
-`{ "1": "nivel1.json", "2": "nivel2.json" }`. Values are filenames under
-`data/levels/` or explicit `res://` paths. Each registered file holds
+`{ "1": "nivel1.json", "2": "nivel2.json", "3": "nivel3.json", "22": "nivel22.json", "111": "nivel111.json" }`.
+Values are filenames under `data/levels/` or explicit `res://` paths. Each registered file holds
 `{ "time": 70, "music": "...", "waves": [...] }`. There is no directory
 auto-discovery: to add a level, create its file and register it manually.
 
 Each wave:
 
 ```json
-{ "at": 5, "gap": 0.5, "count": 5, "type": "enemy1der", "loops": 2, "path": "optional_override" }
+{ "at": 5, "gap": 0.5, "count": 5, "type": "enemyNew", "loops": 2, "path": "optional_override" }
 { "at": 3, "type": "enemyNew", "lines": [{ "from": [100, 200], "to": [600, 200], "count": 6 }] }
 ```
 
 - `at/gap/count` expand to spawns at `at + i*gap` (`count` default 1, `gap` default 0).
-- Spawn origin comes from `origin_x`/`origin_y` on the enemy def; waves no longer define `origin`.
+- Spawn origin comes from `origin_x`/`origin_y` on the enemy/ambient def; waves no longer define `origin`.
 - `target` (optional): `[x, y]`. Without a `path` override, the enemy uses `quiet` at that position; with a `path` override (e.g. `"origin_to_target"`), it spawns at the enemy origin, travels the path to `target`, then runs `routine`/`quiet`.
 - `targets`: `[[x, y], ...]` expands one spawn per target; `count` is ignored when present.
-- `lines`: `[{ "from": [x,y], "to": [x,y], "count": n }, ...]` generates `n` targets interpolated from `from` to `to` (inclusive). Combined with `targets` in order.
+- `lines`: `[{ "from": [x,y], "to": [x,y], "count": n }, ...]` generates `n` targets interpolated from `from` to `to` (inclusive). Combined with `targets` in order. With `lines` (no `targets`/`target`), enemies stay in formation at those positions (`forced_path = "quiet"`).
 - With `targets`/`lines`, `gap` applies across the final list and `wave_count` is the expanded total.
-- Inside enemy `origin_x`/`origin_y` or wave `target`, each value accepts a number, `null` (type-based default), `rand`, `max`, `rand_half`, `mid`, or `[base, offset]`.
-- `mid` resolves to `PLAY_W / 2.0` for `x` and `PLAY_H / 2.0` for `y`.
-- `type` is a key from `data/enemies.json`; `path` optionally overrides the enemy's path.
+- Inside enemy/ambient `origin_x`/`origin_y`/`target_x`/`target_y` or wave `target`, each value accepts a number, `null` (type-based default), `rand`, `max`, `rand_half` (y), `mid`, or `[base, offset]`. `_wave_or_def()` gives the wave priority over the def.
+- `mid` resolves to `max_x / 2.0` for `x` and `max_y / 2.0` for `y`, where `max_x = max(0, PLAY_W - w)` and `max_y = max(0, PLAY_H - h)` (not `PLAY_W/2` / `PLAY_H/2` directly).
+- `scale` (optional, on wave or def): uniform multiplier `> 0` (invalid `<= 0` -> `1.0`) applied to enemy/ambient `w`, `h`, collision rect, explosion and sprite scale.
+- Waves with `kind: "ambient"` spawn `Sprite2D` objects from `data/ambient.json` and additionally accept `rotation` (`-1` CCW, `0` none, `1` CW) and `rotation_speed` (deg/s); ambient `origin_x/y` and `target_x/y` use the same resolvers as enemies.
+- `type` is a key from `data/enemies.json` (or `data/ambient.json` for ambient waves); `path` optionally overrides the def's path.
 - `loops` = total path passes/repetitions (default 1); enemy is freed when passes complete.
 - `powerup` (optional): `"speed"|"power"|"energy"`. When the last enemy in that wave is destroyed, that powerup spawns at its position.
 - `shot`/`shot_every` (optional): shot paths and seconds between firing events. `shot_once` (optional, default `false`) limits each spawned enemy to one firing event.
@@ -403,8 +426,10 @@ circular loop (diameter = half screen width), then continue to exit.
 ## Movement and lifetime details
 
 - **Hero**: `_update_hero` moves at `PLAYER_SPEED_PX`, clamped by
-  `C.top_limit/left_limit/right_limit/bottom_limit`. Diagonal up banking sets
-  `rotation_degrees = ±5` and `scale.x = 0.92`.
+  `C.top_limit/left_limit/right_limit/bottom_limit`. With `HERO_BANKING := true`,
+  `PlayerMotion.update_bank()` drives the `hero_bank.gdshader` `bank_angle` uniform
+  from horizontal input (`BANK_MAX = 0.55`, `BANK_RESPONSE = 4.0`,
+  `PERSPECTIVE_STRENGTH = 0.3`); no node `rotation_degrees`/`scale` banking.
 - **Enemies**: `_update_enemies` advances by `speed_px * delta` along sampled paths
   (`PATH_SAMPLE_PX` spacing), samples with `_sample_path` (linear position +
   `lerp_angle` rotation), sets `node.position`/`rotation_degrees`, then loops creeps
@@ -416,15 +441,27 @@ circular loop (diameter = half screen width), then continue to exit.
 - **Enemy shots**: spawn with a normalized direction toward the hero, move at
   `ENEMY_SHOT_SPEED_PX`, freed when far off-screen.
 - **Collisions** (`_check_collisions`): enemy vs player shot (`kill_count++`, mark
-  `hit`), enemy vs hero, enemy shot vs hero. `hits` accumulate until `hp`; creeps are
-  freed on death with an explosion, while bosses stay visible for a 5 s sequence of
+  `hit` and store `e.hit_pos` = shot center), enemy vs hero (stores enemy center as
+  `e.hit_pos`), enemy shot vs hero. `hits` accumulate until `hp`; creeps are freed
+  on death with an explosion, while bosses stay visible for a 5 s sequence of
   20 random explosions before being freed. `hit_tint.gd` pulses red once hits reach
   half of `hp`, then doubles pulse speed when remaining `hp` is one fifth or less.
+- **Explosions**: enemy hit/death explosions stay fixed at `C.ENEMY_SIZE` (`40x40`)
+  and spawn centered on `e.hit_pos` (`hit_pos - Vector2(20, 20)` since explosions
+  keep `centered = false`), so large bosses show the blast at the shot impact point
+  instead of their corner. Boss death booms are 20 random `40x40` blasts within the
+  boss rect; hero death uses `hero_size`.
 - **Stars**: `scenes/starfield.tscn` / `scripts/starfield.gd` scrolls row strings at
-  px/s (`step_motion(delta, slow)`), spawns rows by distance (`STAR_LINE_SPACING`)
-  and recycles pooled `Sprite2D`s at sub-pixel positions. The title scene calls it
-  with `slow = true`; gameplay main with `slow = false`.
-- **Ambient objects**: data-driven Sprite2D objects from `data/ambient.json`, spawned by level waves (kind `ambient`) and moved by path at px/s.
+  `C.STAR_SPEED * C.STAR_SPEED_UNIT_PX` px/s (`step_motion(delta, slow)` ignores
+  `slow`), spawns rows by distance (`STAR_LINE_SPACING`) and recycles pooled
+  `Sprite2D`s at sub-pixel positions. The title scene passes `slow = true`;
+  gameplay main passes `slow = false`.
+- **Ambient objects**: data-driven `Sprite2D` objects from `data/ambient.json`
+  (`AmbientDefs`, `A`), spawned by level waves (`kind: "ambient"`) and moved by path
+  at px/s. `rotation` (`-1`/`0`/`1`) + `rotation_speed` (deg/s) spin around the
+  object center via `node.offset = Vector2(-base_w/2, -base_h/2)`; `scale` scales
+  both texture and dimensions. `_clear_world()` / screen transitions clear
+  `ambients_node` and `ambients`.
 
 ## Key constants (`config.gd`)
 
@@ -433,8 +470,8 @@ UNIT = 40        PLAY_W = 720       PLAY_H = 720
 LOGIC_TICK = 0.045      ENEMY_SPEED_PX = 133   PLAYER_SPEED_PX = 178
 SHOT_SPEED_PX = 444    ENEMY_SHOT_SPEED_PX = 222 ENEMY_SIZE = 40
 HERO_W = 80  HERO_H = 72  ANIM_FPS = 15
-STAR_SPEED_SLOW = 45    STAR_SPEED_FAST = 110  STAR_LINE_SPACING = 100
-POWERUP_SPEED_PX = 67    PATH_SAMPLE_PX = 4
+STAR_SPEED = 1    STAR_SPEED_UNIT_PX = 30    STAR_LINE_SPACING = 100
+POWERUP_SPEED_PX = 67    PATH_SAMPLE_PX = 4    SHOT_SIZE = 10
 ```
 
 Helpers: `rects_collide`, `top_limit`, `right_limit`, `bottom_limit`, `left_limit`,
@@ -452,6 +489,7 @@ Helpers: `rects_collide`, `top_limit`, `right_limit`, `bottom_limit`, `left_limi
 - Deleting nodes that are still referenced in `shots`/`enemys`/`enemy_shots`
   arrays requires removing the matching dict entry (see `_free_*` helpers).
 - `_clear_world()` frees all runtime nodes, clears the arrays and clears the terrain texture/state (restart/level switch).
+- Explosions keep `centered = false`: pass `hit_pos - Vector2(C.ENEMY_SIZE / 2.0, C.ENEMY_SIZE / 2.0)` to center a fixed `40x40` blast on a shot impact; always `e.erase("hit_pos")` after consuming it.
 - `.godot/` is generated; ignore it. Stray `.DS_Store` files exist and are noise.
 - No tests framework; verify with `--check-only` and headless harness scenes.
 
@@ -462,8 +500,11 @@ Helpers: `rects_collide`, `top_limit`, `right_limit`, `bottom_limit`, `left_limi
 - Shared sprite builders: `scripts/sprite_anim.gd`
 - Shared UI styles: `scripts/ui_styles.gd`
 - Shared starfield: `scenes/starfield.tscn` / `scripts/starfield.gd`
-- Projectiles/powerups/hero: `scripts/projectiles.gd`, `scripts/powerups.gd`, `scripts/player_motion.gd`
+- Projectiles/powerups/hero: `scripts/projectiles.gd`, `scripts/powerups.gd`, `scripts/player_motion.gd`, `scripts/hero_bank.gdshader`
 - Snake trail/group helpers: `scripts/snake.gd`
+- Ambient objects: `scripts/ambient_defs.gd` / `data/ambient.json`
+- Level editor: `level_editor.html`
+- Motion path docs: `README.md`
 - Tunables & math helpers: `scripts/config.gd`
 - Enemy catalog: `scripts/enemy_defs.gd`
 - Waves/levels: `scripts/levels.gd`, `data/levels.json`, `data/levels/`
