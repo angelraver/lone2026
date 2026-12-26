@@ -757,6 +757,7 @@ static func shot_path_registry() -> Dictionary:
 		"shot_path_triple_down": shot_path_triple_down,
 		"shot_path_septuple_down": shot_path_septuple_down,
 		"shot_path_octuple_radial": shot_path_octuple_radial,
+		"shot_path_quindecuple_radial": shot_path_quindecuple_radial,
 	}
 
 static func shot_path_to_hero(ctx: Dictionary) -> Dictionary:
@@ -785,11 +786,18 @@ static func shot_path_septuple_down(ctx: Dictionary) -> Dictionary:
 	return _shot_path_fan_down(ctx, 7, 50.0)
 
 static func shot_path_octuple_radial(ctx: Dictionary) -> Dictionary:
+	return _shot_path_radial(ctx, 8)
+
+static func shot_path_quindecuple_radial(ctx: Dictionary) -> Dictionary:
+	return _shot_path_radial(ctx, 15)
+
+static func _shot_path_radial(ctx: Dictionary, count: int) -> Dictionary:
 	var origin := _shot_origin(ctx)
 	var down := Vector2(0.0, 1.0)
+	var step := 360.0 / float(count)
 	var shots: Array = []
-	for i in range(8):
-		shots.append({"origin": origin, "dir": down.rotated(deg_to_rad(45.0 * float(i)))})
+	for i in range(count):
+		shots.append({"origin": origin, "dir": down.rotated(deg_to_rad(step * float(i)))})
 	return {"shots": shots}
 
 static func _shot_path_fan_down(ctx: Dictionary, count: int, max_angle_deg: float) -> Dictionary:
