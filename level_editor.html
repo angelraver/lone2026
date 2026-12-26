@@ -285,6 +285,7 @@
   .mini-powerup select { width: 84px; }
   .mini-check input { width: 14px; height: 14px; padding: 0; min-width: 0; accent-color: var(--accent); }
   .mini-narrow input { width: 46px; }
+  .wave-head .delete { margin-left: auto; flex: 0 0 auto; }
   .fields {
     padding: 6px 8px;
   }
@@ -642,10 +643,15 @@ function renderPalette() {
     const name = document.createElement("strong");
     name.textContent = key;
     const stats = document.createElement("span");
-    stats.textContent = [def.class || "creep", "hp " + (def.hp ?? 1), "spd " + (def.speed ?? 0), def.path || "-"].join(" / ");
+    stats.textContent = [
+      "class: " + (def.class || "creep"),
+      "hp: " + (def.hp ?? 1),
+      "spd: " + (def.speed ?? 0),
+      "path: " + (def.path || "-"),
+    ].join(" ");
     const origin = document.createElement("span");
     origin.className = "enemy-origin";
-    origin.textContent = " / x: " + formatValue(def.origin_x) + " y: " + formatValue(def.origin_y);
+    origin.textContent = "x: " + formatValue(def.origin_x) + " y: " + formatValue(def.origin_y);
     info.appendChild(name);
     info.appendChild(stats);
     info.appendChild(origin);

@@ -929,6 +929,9 @@ func _draw_enemys() -> void:
 			continue
 		if bool(e.hit):
 			e.hit = false
+			var hit_pos: Vector2 = e.get("hit_pos", Vector2(float(e.x) + float(e.w) / 2.0, float(e.y) + float(e.h) / 2.0))
+			e.erase("hit_pos")
+			var boom_pos := hit_pos - Vector2(C.ENEMY_SIZE / 2.0, C.ENEMY_SIZE / 2.0)
 			e.hits = int(e.hits) + 1
 			var hits_now := int(e.hits)
 			var hp_now := int(e.hp)
@@ -942,7 +945,7 @@ func _draw_enemys() -> void:
 					continue
 				if gid != "" and String(e.get("group_role", "")) == "body":
 					var slot := int(e.get("group_slot", 0))
-					_spawn_explosion(Vector2(float(e.x), float(e.y)), Vector2(float(e.w), float(e.h)))
+					_spawn_explosion(boom_pos, Vector2(C.ENEMY_SIZE, C.ENEMY_SIZE))
 					if audio:
 						audio.play_explosion2()
 					_free_enemy(i, true)
@@ -951,13 +954,13 @@ func _draw_enemys() -> void:
 				if String(e.get("class", "creep")) == "boss":
 					_start_boss_death(e)
 				else:
-					_spawn_explosion(Vector2(float(e.x), float(e.y)), Vector2(float(e.w), float(e.h)))
+					_spawn_explosion(boom_pos, Vector2(C.ENEMY_SIZE, C.ENEMY_SIZE))
 					if audio:
 						audio.play_explosion2()
 					_free_enemy(i, true)
 				continue
 			if String(e.get("class", "creep")) == "boss":
-				_spawn_explosion(Vector2(float(e.x), float(e.y)), Vector2(float(e.w), float(e.h)))
+				_spawn_explosion(boom_pos, Vector2(C.ENEMY_SIZE, C.ENEMY_SIZE))
 				if audio:
 					audio.play_explosion3()
 
@@ -1303,6 +1306,7 @@ func _check_collisions() -> void:
 				continue
 			if C.rects_collide(epos, esize, Vector2(float(s.x), float(s.y)), Vector2(float(s.w), float(s.h))):
 				kill_count += 1
+				e.hit_pos = Vector2(float(s.x) + float(s.w) / 2.0, float(s.y) + float(s.h) / 2.0)
 				e.hit = true
 				s.hit = true
 				break
@@ -1310,6 +1314,7 @@ func _check_collisions() -> void:
 		if not bool(e.hit) and not hero_hit and hero.visible and not game_over:
 			if C.rects_collide(epos, esize, hero.position, hero_size):
 				hero_hit = true
+				e.hit_pos = Vector2(epos.x + esize.x / 2.0, epos.y + esize.y / 2.0)
 				e.hit = true
 
 	# Enemy shots vs hero
