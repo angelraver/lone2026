@@ -409,7 +409,7 @@ const state = {
   dirty: false
 };
 
-const KNOWN_WAVE_KEYS = new Set(["at", "gap", "count", "type", "loops", "powerup", "shoot", "shoot_every", "shoot_once", "targets", "lines", "formation", "star_speed", "rotation", "rotation_speed"]);
+const KNOWN_WAVE_KEYS = new Set(["at", "gap", "count", "type", "loops", "powerup", "shoot", "shoot_every", "shoot_once", "targets", "lines", "formation", "star_speed", "rotation", "rotation_speed", "origin_x", "origin_y", "target_x", "target_y", "scale"]);
 const SHOOT_PATHS = ["", "shoot_path_to_hero", "shoot_path_double_down"];
 const AMBIENT_CONTROL_ITEMS = [
   { key: "star_speed", label: "Background Star Speed", defaultSpeed: 1, kind: "control" }
@@ -504,8 +504,6 @@ function stripWaveOrigins(level) {
   if (!level || !Array.isArray(level.waves)) return;
   for (const wave of level.waves) {
     delete wave.origin;
-    delete wave.origin_x;
-    delete wave.origin_y;
   }
 }
 
@@ -734,10 +732,10 @@ function renderAmbientPalette() {
     info.appendChild(name);
     info.appendChild(stats);
     if (item.kind === "object" && item.def) {
-      const origin = document.createElement("div");
-      origin.className = "enemy-origin";
-      origin.textContent = "origin " + String(item.def.origin_x ?? 0) + " , " + String(item.def.origin_y ?? 0);
-      info.appendChild(origin);
+      const size = document.createElement("div");
+      size.className = "enemy-origin";
+      size.textContent = "w " + String(item.def.w ?? "-") + " , h " + String(item.def.h ?? "-");
+      info.appendChild(size);
     }
     card.appendChild(info);
     card.addEventListener("dragstart", (event) => {
@@ -859,6 +857,31 @@ function addMiniText(parent, label, value, onChange, narrow) {
   return input;
 }
 
+function formatPropValue(value) {
+  if (value === undefined || value === null) return "";
+  if (typeof value === "string") return value;
+  return JSON.stringify(value);
+}
+
+function parsePropValue(raw) {
+  const text = raw.trim();
+  if (!text) return undefined;
+  try {
+    return JSON.parse(text);
+  } catch (_) {
+    return text;
+  }
+}
+
+function addMiniProp(parent, label, value, wave, key) {
+  return addMiniText(parent, label, formatPropValue(value), (text) => {
+    const parsed = parsePropValue(text);
+    if (parsed === undefined) delete wave[key];
+    else wave[key] = parsed;
+    renderWaves();
+  }, true);
+}
+
 function addMiniSelect(parent, label, options, value, onChange, narrow) {
   const wrap = document.createElement("div");
   wrap.className = "mini" + (narrow ? " mini-narrow" : "");
@@ -934,6 +957,14 @@ function renderAmbientObjectWave(wave, index) {
   addMiniNumber(head, "GAP", wave.gap ?? 0, 0.5, (value) => { wave.gap = value; }, false, true);
   addMiniNumber(head, "COUNT", wave.count ?? 1, 1, (value) => { wave.count = Math.max(1, Math.round(value)); }, false, true);
   addMiniText(head, "PATH", wave.path ?? "", (value) => { const v = value.trim(); if (v) wave.path = v; else delete wave.path; }, false, true);
+  addMiniProp(head, "ORIGIN X", wave.origin_x, wave, "origin_x");
+  addMiniProp(head, "ORIGIN Y", wave.origin_y, wave, "origin_y");
+  addMiniProp(head, "TARGET X", wave.target_x, wave, "target_x");
+  addMiniProp(head, "TARGET Y", wave.target_y, wave, "target_y");
+  addMiniNumber(head, "SCALE", wave.scale ?? 1, 0.1, (value) => {
+    if (value > 0) wave.scale = Number(value);
+    else delete wave.scale;
+  }, false, true);
   addMiniSelect(head, "ROTATION", [
     { value: "-1", label: "-1" },
     { value: "0", label: "0" },
@@ -987,6 +1018,14 @@ function renderWave(wave, index) {
   addMiniNumber(head, "GAP", wave.gap ?? 0, 0.5, (value) => { wave.gap = value; }, false, true);
   addMiniNumber(head, "COUNT", wave.count ?? 1, 1, (value) => { wave.count = value; }, false, true);
   addMiniNumber(head, "LOOPS", wave.loops ?? 1, 1, (value) => { wave.loops = value; }, false, true);
+  addMiniProp(head, "ORIGIN X", wave.origin_x, wave, "origin_x");
+  addMiniProp(head, "ORIGIN Y", wave.origin_y, wave, "origin_y");
+  addMiniProp(head, "TARGET X", wave.target_x, wave, "target_x");
+  addMiniProp(head, "TARGET Y", wave.target_y, wave, "target_y");
+  addMiniNumber(head, "SCALE", wave.scale ?? 1, 0.1, (value) => {
+    if (value > 0) wave.scale = Number(value);
+    else delete wave.scale;
+  }, false, true);
 
   const powerField = document.createElement("div");
   powerField.className = "mini mini-powerup";
@@ -1318,26 +1357,20 @@ function addWave(type, insertIndex) {
   let wave;
   if (type === "star_speed") {
     wave = { at: lastAt + 5, star_speed: 1 };
-  } else if (state.ambient[type]) {
-    const def = state.ambient[type];
-    const tx = def.target_x ?? def.origin_x ?? 0;
-    const ty = def.target_y ?? 720;
-    wave = {
-      at: lastAt + 5,
-      gap: 0,
-      count: 1,
-      type: type,
-      path: String(def.path || "top_down"),
-      target: [tx, ty]
-    };
   } else {
+    const def = state.ambient[type] || state.enemies[type] || {};
     wave = {
       at: lastAt + 5,
       gap: 0,
       count: 1,
       type: type,
-      loops: 1
+      scale: 1,
     };
+    if (state.ambient[type]) wave.path = String(def.path || "top_down");
+    else wave.loops = 1;
+    for (const key of ["origin_x", "origin_y", "target_x", "target_y"]) {
+      if (def[key] !== undefined && def[key] !== null) wave[key] = def[key];
+    }
   }
   const waves = state.level.waves;
   if (typeof insertIndex === "number" && insertIndex >= 0 && insertIndex <= waves.length) {
