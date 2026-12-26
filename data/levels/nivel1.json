@@ -4,76 +4,26 @@
   "waves": [
     {
       "at": 1,
-      "gap": 0.5,
-      "count": 10,
-      "type": "enemy26izq",
-      "scale": 2.5,
-      "loops": 1,
-      "origin_x": -40,
-      "origin_y": "rand_half"
-    },
-    {
-      "at": 15,
-      "gap": 0.5,
-      "count": 10,
-      "type": "enemy24",
+      "gap": 0.4,
+      "count": 100,
+      "type": "enemy25",
       "scale": 1,
       "loops": 1,
-      "origin_x": -40,
-      "origin_y": -40,
-      "lines": [
-        {
-          "from": [
-            100,
-            200
-          ],
-          "to": [
-            500,
-            200
-          ],
-          "count": 5
-        }
-      ]
-    },
-    {
-      "at": 10,
-      "gap": 0.5,
-      "count": 10,
-      "type": "enemy23der",
-      "scale": 1,
-      "loops": 1,
-      "origin_x": [
-        "max",
-        40
-      ],
-      "origin_y": "rand_half"
-    },
-    {
-      "at": 5,
-      "gap": 1,
-      "count": 20,
-      "type": "yellowDown",
-      "shot": "shot_path_quindecuple_radial",
-      "shot_every": 1,
-      "count": 10,
-      "type": "enemy23izq",
-      "scale": 1,
-      "loops": 1,
-      "origin_x": -40,
-      "origin_y": "rand_half"
+      "origin_x": "rand",
+      "origin_y": -40
     },
     {
       "at": 1,
-      "gap": 0.5,
-      "count": 10,
-      "type": "enemy3",
+      "gap": 0,
+      "count": 1,
+      "type": "gorrion",
       "scale": 1,
       "loops": 1,
-      "origin_x": 40,
-      "origin_y": 40
+      "origin_x": 300,
+      "origin_y": -200
     },
     {
-      "at": 2,
+      "at": 22,
       "gap": 0,
       "count": 1,
       "type": "asteroid1",
@@ -95,6 +45,16 @@
       "rotation": 1,
       "rotation_speed": 20,
       "scale": 2
+    },
+    {
+      "at": 1,
+      "gap": 0.5,
+      "count": 10,
+      "type": "enemy28",
+      "scale": 1,
+      "loops": 1,
+      "origin_x": "max",
+      "origin_y": -40
     },
     {
       "at": 60,
