@@ -18,9 +18,8 @@
       "gap": 1,
       "count": 20,
       "type": "yellowDown",
-      "shot": "shot_path_to_hero",
-      "shot_every": 2,
-      "shot_once": true
+      "shot": "shot_path_triple_down",
+      "shot_every": 2
     },
     {
       "at": 7,

@@ -754,6 +754,7 @@ static func shot_path_registry() -> Dictionary:
 	return {
 		"shot_path_to_hero": shot_path_to_hero,
 		"shot_path_double_down": shot_path_double_down,
+		"shot_path_triple_down": shot_path_triple_down,
 	}
 
 static func shot_path_to_hero(ctx: Dictionary) -> Dictionary:
@@ -772,5 +773,23 @@ static func shot_path_double_down(ctx: Dictionary) -> Dictionary:
 		"shots": [
 			{"origin": origin + Vector2(-half, 0.0), "dir": Vector2(0.0, 1.0)},
 			{"origin": origin + Vector2(half, 0.0), "dir": Vector2(0.0, 1.0)},
+		]
+	}
+
+static func shot_path_triple_down(ctx: Dictionary) -> Dictionary:
+	var origin: Vector2 = ctx.get("origin", Vector2.ZERO)
+	var enemy = ctx.get("enemy", {})
+	if enemy is Dictionary and enemy.has("x") and enemy.has("y") and enemy.has("w") and enemy.has("h"):
+		origin = Vector2(
+			float(enemy.x) + float(enemy.w) / 2.0,
+			float(enemy.y) + float(enemy.h)
+		)
+	var angle := deg_to_rad(35.0)
+	var down := Vector2(0.0, 1.0)
+	return {
+		"shots": [
+			{"origin": origin, "dir": down.rotated(angle)},
+			{"origin": origin, "dir": down},
+			{"origin": origin, "dir": down.rotated(-angle)},
 		]
 	}

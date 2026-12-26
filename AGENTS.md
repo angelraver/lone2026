@@ -411,7 +411,7 @@ circular loop (diameter = half screen width), then continue to exit.
   while on screen. On each full path wrap it increments pass count; when
   `current_loop >= max(1, loops)` the creep is freed. Bosses switch from the entry
   `path` to `routine` paths instead of using `loops`.
-- **Enemy shots:** driven by `shot` (string or array of shot-path names) on a time cooldown (`shot_every` seconds, `delta`). The cooldown starts when the enemy spawns, so the first shot happens after one full `shot_every` interval rather than immediately. With `shot_once: true`, each enemy fires one volley and then stops. Each shot resolves via `P.build_shot_path(...)` (e.g. `shot_path_to_hero`, `shot_path_double_down`); paths may return multiple shots.
+- **Enemy shots:** driven by `shot` (string or array of shot-path names) on a time cooldown (`shot_every` seconds, `delta`). The cooldown starts when the enemy spawns, so the first shot happens after one full `shot_every` interval rather than immediately. With `shot_once: true`, each enemy fires one volley and then stops. Each shot resolves via `P.build_shot_path(...)` (e.g. `shot_path_to_hero`, `shot_path_double_down`, `shot_path_triple_down`); paths may return multiple shots.
 - **Player shots**: move up at `SHOT_SPEED_PX`, freed at `y < 0`.
 - **Enemy shots**: spawn with a normalized direction toward the hero, move at
   `ENEMY_SHOT_SPEED_PX`, freed when far off-screen.
