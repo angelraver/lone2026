@@ -21,7 +21,8 @@
     "speed": 133,
     "path": "left_curve_up_right",
     "origin_x": 0,
-    "origin_y": 0
+    "origin_y": 0,
+    "shot_type": "laser"
   },
   "yellowDown": {
     "class": "creep",
@@ -392,6 +393,9 @@
     "rotation_mode": "movement",
     "routine": ["lawnmower_sweep_down"],
     "origin_x": 300,
-    "origin_y": -200
+    "origin_y": -200,
+    "shot_type": "laser",
+    "shot": "laser_down",
+    "shot_every": 3.0
   }
 }

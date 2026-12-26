@@ -216,9 +216,12 @@ static func _make_spawn(enemy_type: String, wave: Dictionary, spawn_at: float, w
 	var path_override := String(wave.get("path", ""))
 	var loops := maxi(1, int(wave.get("loops", 1)))
 	var powerup := String(wave.get("powerup", ""))
-	var shot = wave.get("shot", "")
-	var shot_every := float(wave.get("shot_every", 1.0))
-	var shot_once := bool(wave.get("shot_once", false))
+	var shot = _wave_or_def(wave, def, "shot", "")
+	var shot_every := float(_wave_or_def(wave, def, "shot_every", 1.0))
+	var shot_once := bool(_wave_or_def(wave, def, "shot_once", false))
+	var shot_type := String(_wave_or_def(wave, def, "shot_type", ""))
+	if shot_type == "laser" and String(shot) == "":
+		shot = "laser_down"
 	var scale := _resolve_scale(wave, def)
 	var origin := Vector2(
 		_resolve_x(_wave_or_def(wave, def, "origin_x", null), enemy_type),
@@ -256,6 +259,7 @@ static func _make_spawn(enemy_type: String, wave: Dictionary, spawn_at: float, w
 		"shot": shot,
 		"shot_every": shot_every,
 		"shot_once": shot_once,
+		"shot_type": shot_type,
 		"loops": loops,
 		"spawned": false,
 		"wave_id": wave_id,

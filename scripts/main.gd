@@ -16,6 +16,7 @@ const PlayerMotion = preload("res://scripts/player_motion.gd")
 const Snake = preload("res://scripts/snake.gd")
 
 const TITLE_SCENE := "res://scenes/title.tscn"
+const LASER_TEXTURE_PATH := "res://assets/images/laser.png"
 const god_mode := true
 const HERO_BANKING := true
 
@@ -28,6 +29,7 @@ const HERO_BANKING := true
 @onready var powerups_node: Node2D = $World/Powerups
 @onready var player_shots_node: Node2D = $World/PlayerShots
 @onready var enemy_shots_node: Node2D = $World/EnemyShots
+@onready var lasers_node: Node2D = get_node_or_null("World/Lasers")
 @onready var explosions_node: Node2D = $World/Explosions
 
 @onready var lbl_level: Label = $HUD/Level
@@ -69,6 +71,7 @@ var hero_hits_taken: int = 0
 var shots: Array = []
 var enemys: Array = []
 var enemy_shots: Array = []
+var lasers: Array = []
 var powerups: Array = []
 var ambients: Array = []
 
@@ -92,6 +95,7 @@ var tex_shot: Texture2D
 var tex_shot2: Texture2D
 var tex_explosion: Texture2D
 var tex_hero: Texture2D
+var tex_laser: Texture2D
 var ambient_tex_cache: Dictionary = {} # type -> {texture, w, h, speed, path}
 var font_arcade: Font
 var sf_hero: SpriteFrames
@@ -111,6 +115,7 @@ func _ready() -> void:
 	randomize()
 	audio = get_node_or_null("/root/audio_manager")
 	_load_assets()
+	_ensure_lasers_node()
 	_setup_visuals()
 	stars_node.setup(tex_star)
 	start_level(INITIAL_LEVEL)
@@ -131,6 +136,7 @@ func _process(delta: float) -> void:
 		_update_enemies(delta)
 		_update_powerups(delta)
 		_update_player_shots(delta)
+		_update_lasers(delta)
 		if not game_over:
 			_update_hero(delta)
 	_tick_state_machine()
@@ -141,6 +147,7 @@ func _load_assets() -> void:
 	tex_shot2 = load("res://assets/images/shot2.png")
 	tex_explosion = load("res://assets/images/explosion1.png")
 	tex_hero = load("res://assets/images/shipHero.png")
+	tex_laser = _load_laser_texture()
 	var adefs := A.defs()
 	for t in adefs.keys():
 		var d: Dictionary = adefs[t]
@@ -172,6 +179,7 @@ func _load_assets() -> void:
 			"speed": float(d.get("speed", C.ENEMY_SPEED_PX)),
 			"shot": d.get("shot", ""),
 			"shot_every": float(d.get("shot_every", 1.0)),
+			"shot_type": String(d.get("shot_type", "")),
 			"path": String(d.get("path", "")),
 			"rotation_mode": String(d.get("rotation_mode", "")),
 			"routines": routines_val if typeof(routines_val) == TYPE_ARRAY else [],
@@ -259,8 +267,11 @@ func _clear_world() -> void:
 	_clear_nodes(powerups_node)
 	_clear_nodes(player_shots_node)
 	_clear_nodes(enemy_shots_node)
+	if is_instance_valid(lasers_node):
+		_clear_nodes(lasers_node)
 	_clear_nodes(explosions_node)
 	_clear_nodes(ambients_node)
+	lasers.clear()
 	ambients.clear()
 	shots.clear()
 	enemys.clear()
@@ -462,6 +473,7 @@ func _level_start_screen() -> void:
 
 func _action_screen() -> void:
 	_check_collisions()
+	_update_laser_damage()
 	_check_powerup_collisions()
 	_show_action_hud()
 	_draw_enemy_shots()
@@ -879,6 +891,7 @@ func _load_level_enemys() -> void:
 			"shot": enemy.get("shot", ""),
 			"shot_every": float(enemy.get("shot_every", 1.0)),
 			"shot_once": bool(enemy.get("shot_once", false)),
+			"shot_type": String(enemy.get("shot_type", def.get("shot_type", ""))),
 			"shot_cd": _enemy_shot_every(enemy),
 			"speed_px": float(enemy.get("s", def.speed)),
 			"shot_fired": false,
@@ -1224,11 +1237,34 @@ func _normalize_shot_paths(shot_def) -> Array[String]:
 					out.append(s)
 	return out
 
+func _laser_origin_for(enemy: Dictionary, dir: Vector2) -> Vector2:
+	var cx := float(enemy.x) + float(enemy.w) / 2.0
+	var cy := float(enemy.y) + float(enemy.h) / 2.0
+	if absf(dir.x) > absf(dir.y):
+		return Vector2(float(enemy.x) + float(enemy.w) if dir.x > 0.0 else float(enemy.x), cy)
+	return Vector2(cx, float(enemy.y) + float(enemy.h) if dir.y > 0.0 else float(enemy.y))
+
 func _spawn_enemy_shot(enemy: Dictionary, shot_path: String = "shot_path_to_hero") -> void:
 	var origin := Vector2(float(enemy.x) + float(enemy.w) / 2.0, float(enemy.y) + float(enemy.h))
+	if String(enemy.get("shot_type", "")) == "laser" or shot_path.begins_with("laser_"):
+		var dir := Vector2(0.0, 1.0)
+		match shot_path:
+			"laser_top":
+				dir = Vector2(0.0, -1.0)
+			"laser_right":
+				dir = Vector2(1.0, 0.0)
+			"laser_left":
+				dir = Vector2(-1.0, 0.0)
+		spawn_laser(_laser_origin_for(enemy, dir), dir, "enemy", 1)
+		return
 	var target := Vector2(hero.position.x, hero.position.y)
 	var shot := P.build_shot_path(shot_path, {"origin": origin, "target": target, "enemy": enemy})
 	if shot.is_empty():
+		return
+	if String(shot.get("kind", "")) == "laser":
+		var ldir: Vector2 = shot.get("dir", Vector2(0.0, float(shot.get("dir_y", 1.0))))
+		var lorigin: Vector2 = shot.get("origin", _laser_origin_for(enemy, ldir))
+		spawn_laser(lorigin, ldir, "enemy", 1)
 		return
 	var shots: Array = shot.get("shots", [])
 	if shots.is_empty():
@@ -1289,6 +1325,171 @@ func _update_boss_death(index: int, e: Dictionary, delta: float) -> void:
 func _on_explosion_finished(node: AnimatedSprite2D) -> void:
 	if is_instance_valid(node):
 		node.queue_free()
+
+# -------------------------
+# Vertical laser
+# -------------------------
+
+func _load_laser_texture() -> Texture2D:
+	if not ResourceLoader.exists(LASER_TEXTURE_PATH):
+		push_warning("Laser: missing texture %s, using fallback" % LASER_TEXTURE_PATH)
+		return _make_laser_fallback_texture()
+	var tex := load(LASER_TEXTURE_PATH) as Texture2D
+	if tex == null:
+		push_warning("Laser: failed to load %s, using fallback" % LASER_TEXTURE_PATH)
+		return _make_laser_fallback_texture()
+	return tex
+
+func _make_laser_fallback_texture() -> Texture2D:
+	var img := Image.create(8, 8, true, Image.FORMAT_RGBA8)
+	img.fill(Color(1.0, 0.96, 0.8, 1.0))
+	return ImageTexture.create_from_image(img)
+
+func _ensure_lasers_node() -> void:
+	if is_instance_valid(lasers_node):
+		return
+	var world: Node = get_node_or_null("World")
+	if world == null:
+		return
+	var node := Node2D.new()
+	node.name = "Lasers"
+	node.z_index = 20
+	world.add_child(node)
+	var explosions: Node = world.get_node_or_null("Explosions")
+	if explosions != null:
+		world.move_child(node, explosions.get_index())
+	lasers_node = node
+
+func spawn_laser(origin_pos: Vector2, dir: Variant, owner_kind: String = "hero", damage: int = 1) -> Dictionary:
+	_ensure_lasers_node()
+	if not is_instance_valid(lasers_node) or tex_laser == null:
+		return {}
+	var dir_vec := Vector2.ZERO
+	if typeof(dir) == TYPE_VECTOR2:
+		dir_vec = dir.normalized()
+	elif absf(float(dir)) > 0.001:
+		dir_vec = Vector2(0.0, 1.0 if float(dir) > 0.0 else -1.0)
+	else:
+		dir_vec = Vector2(0.0, 1.0)
+	var node := Sprite2D.new()
+	node.texture = tex_laser
+	node.centered = false
+	lasers_node.add_child(node)
+	var laser := {
+		"node": node,
+		"origin": origin_pos,
+		"dir": dir_vec,
+		"dir_y": dir_vec.y,
+		"owner": owner_kind,
+		"damage": maxi(1, damage),
+		"state": "WARN",
+		"age": 0.0,
+		"active_age": 0.0,
+		"damage_accum": 0.0,
+		"length": C.LASER_MAX_LEN_PX,
+		"width": maxf(2.0, C.LASER_WIDTH_PX * 0.25),
+	}
+	lasers.append(laser)
+	_apply_laser_visual(laser)
+	return laser
+
+func _update_lasers(delta: float) -> void:
+	for i in range(lasers.size() - 1, -1, -1):
+		var l: Dictionary = lasers[i]
+		l.age = float(l.age) + delta
+		if String(l.state) == "WARN":
+			l.length = C.LASER_MAX_LEN_PX
+			l.width = maxf(2.0, C.LASER_WIDTH_PX * 0.25)
+			if float(l.age) >= C.LASER_WARN_SEC:
+				l.state = "ACTIVE"
+				l.active_age = 0.0
+				l.length = 0.0
+				l.width = C.LASER_WIDTH_PX
+				l.damage_accum = C.LASER_DAMAGE_EVERY_SEC
+		else:
+			l.active_age = float(l.active_age) + delta
+			l.length = minf(C.LASER_MAX_LEN_PX, float(l.length) + C.LASER_EXTEND_PX_PER_SEC * delta)
+			l.width = C.LASER_WIDTH_PX
+			l.damage_accum = float(l.damage_accum) + delta
+			if float(l.active_age) >= C.LASER_ACTIVE_SEC:
+				_free_laser(i)
+				continue
+		_apply_laser_visual(l)
+		var rect := _laser_rect(l)
+		if float(l.length) >= 1.0 and not C.rects_collide(rect.position, rect.size, Vector2.ZERO, Vector2(C.PLAY_W, C.PLAY_H)):
+			_free_laser(i)
+
+func _apply_laser_visual(l: Dictionary) -> void:
+	var node: Sprite2D = l.node
+	if not is_instance_valid(node) or tex_laser == null:
+		return
+	var w := maxf(0.001, float(l.width))
+	var len := maxf(0.001, float(l.length))
+	var origin: Vector2 = l.origin
+	var dir: Vector2 = l.get("dir", Vector2(0.0, -1.0 if float(l.get("dir_y", -1.0)) < 0.0 else 1.0))
+	node.scale = Vector2(w / maxf(1.0, float(tex_laser.get_width())), len / maxf(1.0, float(tex_laser.get_height())))
+	if absf(dir.x) > absf(dir.y):
+		node.offset = Vector2(-w / 2.0, -len / 2.0)
+		node.rotation_degrees = -90.0 if dir.x > 0.0 else 90.0
+		node.position = Vector2(origin.x + (len / 2.0 if dir.x > 0.0 else -len / 2.0), origin.y)
+	else:
+		node.offset = Vector2.ZERO
+		node.rotation_degrees = 0.0
+		var top_y := origin.y - len if dir.y < 0.0 else origin.y
+		node.position = Vector2(origin.x - w / 2.0, top_y)
+	if String(l.state) == "WARN":
+		var blink := 0.22 + 0.18 * (0.5 + 0.5 * sin(float(l.age) * 24.0))
+		node.modulate = Color(1.0, 0.72, 0.3, blink)
+	else:
+		node.modulate = Color(1.0, 0.98, 0.85, 1.0)
+
+func _laser_rect(l: Dictionary) -> Rect2:
+	var w := float(l.width)
+	var len := maxf(0.0, float(l.length))
+	var origin: Vector2 = l.origin
+	var dir: Vector2 = l.get("dir", Vector2(0.0, -1.0 if float(l.get("dir_y", -1.0)) < 0.0 else 1.0))
+	if absf(dir.x) > absf(dir.y):
+		var x := origin.x if dir.x > 0.0 else origin.x - len
+		return Rect2(x, origin.y - w / 2.0, len, w)
+	var y := origin.y - len if dir.y < 0.0 else origin.y
+	return Rect2(origin.x - w / 2.0, y, w, len)
+
+func _free_laser(index: int) -> void:
+	var l: Dictionary = lasers[index]
+	var node = l.get("node")
+	if is_instance_valid(node):
+		node.queue_free()
+	lasers.remove_at(index)
+
+func _update_laser_damage() -> void:
+	for l in lasers:
+		if String(l.state) != "ACTIVE" or float(l.damage_accum) < C.LASER_DAMAGE_EVERY_SEC:
+			continue
+		l.damage_accum = float(l.damage_accum) - C.LASER_DAMAGE_EVERY_SEC
+		var rect := _laser_rect(l)
+		var dmg := int(l.damage)
+		if String(l.owner) == "hero":
+			for i in range(enemys.size() - 1, -1, -1):
+				var e = enemys[i]
+				if bool(e.hit) or bool(e.get("dying", false)):
+					continue
+				var epos := Vector2(float(e.x), float(e.y))
+				var esize := Vector2(float(e.w), float(e.h))
+				if C.rects_collide(rect.position, rect.size, epos, esize):
+					kill_count += 1
+					e.hit_pos = _overlap_center(rect, Rect2(epos, esize))
+					if dmg > 1:
+						e.hits = int(e.hits) + (dmg - 1)
+					e.hit = true
+		elif not game_over and hero.visible and not hero_hit:
+			if C.rects_collide(rect.position, rect.size, hero.position, hero_size):
+				hero_hit = true
+
+func _overlap_center(a: Rect2, b: Rect2) -> Vector2:
+	var r := a.intersection(b)
+	if r.size.x <= 0.0 or r.size.y <= 0.0:
+		return a.position + a.size / 2.0
+	return r.position + r.size / 2.0
 
 # -------------------------
 # Collisions

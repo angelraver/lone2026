@@ -37,6 +37,14 @@ const STAR_DEPTH_STEP := 10.0
 # Shots
 const SHOT_SIZE := 10.0
 
+# Vertical laser beam
+const LASER_WARN_SEC := 0.55
+const LASER_EXTEND_PX_PER_SEC := 2200.0
+const LASER_ACTIVE_SEC := 0.9
+const LASER_WIDTH_PX := 24.0
+const LASER_MAX_LEN_PX := PLAY_H
+const LASER_DAMAGE_EVERY_SEC := 0.12
+
 const POWERUP_SPEED_PX := 67.0
 
 # Train hairpin geometry (see paths.gd), relative to playfield/unit.
