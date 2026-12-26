@@ -3,6 +3,16 @@
   "music": "Arcade Hazard1",
   "waves": [
     {
+      "at": 1,
+      "gap": 0.5,
+      "count": 10,
+      "type": "enemy26izq",
+      "scale": 2.5,
+      "loops": 1,
+      "origin_x": -40,
+      "origin_y": "rand_half"
+    },
+    {
       "at": 15,
       "gap": 0.5,
       "count": 10,
