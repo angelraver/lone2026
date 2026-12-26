@@ -194,9 +194,9 @@ static func _make_spawn(enemy_type: String, wave: Dictionary, spawn_at: float, w
 	var path_override := String(wave.get("path", ""))
 	var loops := maxi(1, int(wave.get("loops", 1)))
 	var powerup := String(wave.get("powerup", ""))
-	var shoot = wave.get("shoot", "")
-	var shoot_every := float(wave.get("shoot_every", 1.0))
-	var shoot_once := bool(wave.get("shoot_once", false))
+	var shot = wave.get("shot", "")
+	var shot_every := float(wave.get("shot_every", 1.0))
+	var shot_once := bool(wave.get("shot_once", false))
 	var origin := Vector2(
 		_resolve_x(def.get("origin_x", null), enemy_type),
 		_resolve_y(def.get("origin_y", null), enemy_type)
@@ -223,9 +223,9 @@ static func _make_spawn(enemy_type: String, wave: Dictionary, spawn_at: float, w
 		"has_target": has_target,
 		"s": float(def.get("speed", C.ENEMY_SPEED_PX)),
 		"hp": int(def.get("hp", 1)),
-		"shoot": shoot,
-		"shoot_every": shoot_every,
-		"shoot_once": shoot_once,
+		"shot": shot,
+		"shot_every": shot_every,
+		"shot_once": shot_once,
 		"loops": loops,
 		"spawned": false,
 		"wave_id": wave_id,
@@ -276,8 +276,8 @@ static func _expand_wave(wave: Dictionary) -> Array:
 			body["h"] = int(body_def.get("h", C.ENEMY_SIZE))
 			body["hp"] = int(body_def.get("hp", 1))
 			body["s"] = float(body_def.get("speed", C.ENEMY_SPEED_PX))
-			body["shoot"] = ""
-			body["shoot_once"] = false
+			body["shot"] = ""
+			body["shot_once"] = false
 			body["group_id"] = group_id
 			body["group_role"] = "body"
 			body["group_slot"] = i + 1

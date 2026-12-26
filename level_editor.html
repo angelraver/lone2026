@@ -409,8 +409,8 @@ const state = {
   dirty: false
 };
 
-const KNOWN_WAVE_KEYS = new Set(["at", "gap", "count", "type", "loops", "powerup", "shoot", "shoot_every", "shoot_once", "targets", "lines", "formation", "star_speed"]);
-const SHOOT_PATHS = ["", "shoot_path_to_hero", "shoot_path_double_down"];
+const KNOWN_WAVE_KEYS = new Set(["at", "gap", "count", "type", "loops", "powerup", "shot", "shot_every", "shot_once", "targets", "lines", "formation", "star_speed"]);
+const SHOT_PATHS = ["", "shot_path_to_hero", "shot_path_double_down"];
 const AMBIENT_CONTROL_ITEMS = [
   { key: "star_speed", label: "Background Star Speed", defaultSpeed: 1, kind: "control" }
 ];
@@ -973,55 +973,55 @@ function renderWave(wave, index) {
   powerField.appendChild(powerSelect);
   head.appendChild(powerField);
 
-  const shootField = document.createElement("div");
-  shootField.className = "mini mini-type";
-  const shootLabel = document.createElement("label");
-  shootLabel.textContent = "SHOOT";
-  const shootSelect = document.createElement("select");
-  for (const value of SHOOT_PATHS) {
+  const shotField = document.createElement("div");
+  shotField.className = "mini mini-type";
+  const shotLabel = document.createElement("label");
+  shotLabel.textContent = "SHOT";
+  const shotSelect = document.createElement("select");
+  for (const value of SHOT_PATHS) {
     const option = document.createElement("option");
     option.value = value;
     option.textContent = value === "" ? "none" : value;
-    shootSelect.appendChild(option);
+    shotSelect.appendChild(option);
   }
-  const shootValue = typeof wave.shoot === "string" ? wave.shoot : "";
-  if (shootValue && !SHOOT_PATHS.includes(shootValue)) {
+  const shotValue = typeof wave.shot === "string" ? wave.shot : "";
+  if (shotValue && !SHOT_PATHS.includes(shotValue)) {
     const option = document.createElement("option");
-    option.value = shootValue;
-    option.textContent = shootValue + " (custom)";
-    shootSelect.appendChild(option);
+    option.value = shotValue;
+    option.textContent = shotValue + " (custom)";
+    shotSelect.appendChild(option);
   }
-  shootSelect.value = shootValue;
-  shootSelect.addEventListener("change", () => {
-    if (shootSelect.value) {
-      wave.shoot = shootSelect.value;
-      if (wave.shoot_every === undefined) wave.shoot_every = 1;
+  shotSelect.value = shotValue;
+  shotSelect.addEventListener("change", () => {
+    if (shotSelect.value) {
+      wave.shot = shotSelect.value;
+      if (wave.shot_every === undefined) wave.shot_every = 1;
     } else {
-      delete wave.shoot;
-      delete wave.shoot_every;
-      delete wave.shoot_once;
+      delete wave.shot;
+      delete wave.shot_every;
+      delete wave.shot_once;
     }
     markDirty();
   });
-  shootField.appendChild(shootLabel);
-  shootField.appendChild(shootSelect);
-  head.appendChild(shootField);
+  shotField.appendChild(shotLabel);
+  shotField.appendChild(shotSelect);
+  head.appendChild(shotField);
 
-  addMiniNumber(head, "SHOOT EVERY", wave.shoot_every ?? 1, 0.05, (value) => {
-    wave.shoot_every = value;
-    if (!wave.shoot && value === 1) delete wave.shoot_every;
+  addMiniNumber(head, "SHOT EVERY", wave.shot_every ?? 1, 0.05, (value) => {
+    wave.shot_every = value;
+    if (!wave.shot && value === 1) delete wave.shot_every;
   }, false);
 
   const onceField = document.createElement("div");
   onceField.className = "mini mini-check";
   const onceLabel = document.createElement("label");
-  onceLabel.textContent = "SHOOT ONCE";
+  onceLabel.textContent = "SHOT ONCE";
   const onceInput = document.createElement("input");
   onceInput.type = "checkbox";
-  onceInput.checked = Boolean(wave.shoot_once);
+  onceInput.checked = Boolean(wave.shot_once);
   onceInput.addEventListener("change", () => {
-    if (onceInput.checked) wave.shoot_once = true;
-    else delete wave.shoot_once;
+    if (onceInput.checked) wave.shot_once = true;
+    else delete wave.shot_once;
     markDirty();
   });
   onceField.appendChild(onceLabel);

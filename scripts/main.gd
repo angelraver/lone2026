@@ -63,12 +63,12 @@ var level: Dictionary = {}
 var spawn_index: Dictionary = {}
 var lives: int = 1
 var kill_count: int = 0
-var shoot_count: int = 0
+var shot_count: int = 0
 var hero_hits_taken: int = 0
 
-var shoots: Array = []
+var shots: Array = []
 var enemys: Array = []
-var enemy_shoots: Array = []
+var enemy_shots: Array = []
 var powerups: Array = []
 var ambients: Array = []
 
@@ -85,20 +85,20 @@ var key_left := false
 var key_right := false
 var key_up := false
 var key_down := false
-var shoot_pressed := false
+var shot_pressed := false
 
 var tex_star: Texture2D
-var tex_shoot: Texture2D
-var tex_shoot2: Texture2D
+var tex_shot: Texture2D
+var tex_shot2: Texture2D
 var tex_explosion: Texture2D
 var tex_hero: Texture2D
 var ambient_tex_cache: Dictionary = {} # type -> {texture, w, h, speed, path}
 var font_arcade: Font
 var sf_hero: SpriteFrames
-var sf_shoot: SpriteFrames
-var sf_shoot2: SpriteFrames
+var sf_shot: SpriteFrames
+var sf_shot2: SpriteFrames
 var sf_explosion: SpriteFrames
-var enemy_tex_cache: Dictionary = {} # type -> {sprite_frames, w, h, hp, speed, shoot, path}
+var enemy_tex_cache: Dictionary = {} # type -> {sprite_frames, w, h, hp, speed, shot, path}
 var powerup_tex_cache: Dictionary = {} # type -> {sprite_frames, w, h}
 var wave_powerups: Dictionary = {} # wave_id -> {remaining:int, total:int, powerup:String, dropped:bool}
 var snake_groups: Dictionary = {} # group_id -> {trail:Array, head_dist:float, spacing:float, members:Array}
@@ -137,8 +137,8 @@ func _process(delta: float) -> void:
 
 func _load_assets() -> void:
 	tex_star = load("res://assets/images/star.png")
-	tex_shoot = load("res://assets/images/shoot.png")
-	tex_shoot2 = load("res://assets/images/shoot2.png")
+	tex_shot = load("res://assets/images/shot.png")
+	tex_shot2 = load("res://assets/images/shot2.png")
 	tex_explosion = load("res://assets/images/explosion1.png")
 	tex_hero = load("res://assets/images/shipHero.png")
 	var adefs := A.defs()
@@ -154,8 +154,8 @@ func _load_assets() -> void:
 	font_arcade = load("res://assets/fonts/arcadeClassic.ttf")
 	# Build shared sprite-frame animations once
 	sf_hero = SpriteAnim.frames(tex_hero, HERO_FRAME_TOTAL)
-	sf_shoot = SpriteAnim.frames(tex_shoot, 2)
-	sf_shoot2 = SpriteAnim.frames(tex_shoot2, 2)
+	sf_shot = SpriteAnim.frames(tex_shot, 2)
+	sf_shot2 = SpriteAnim.frames(tex_shot2, 2)
 	sf_explosion = SpriteAnim.frames(tex_explosion, 5, -1.0, false)
 
 	# Cache enemy sprite frames/defs once
@@ -170,8 +170,8 @@ func _load_assets() -> void:
 			"h": int(d.h),
 			"hp": int(d.get("hp", 1)),
 			"speed": float(d.get("speed", C.ENEMY_SPEED_PX)),
-			"shoot": d.get("shoot", ""),
-			"shoot_every": float(d.get("shoot_every", 1.0)),
+			"shot": d.get("shot", ""),
+			"shot_every": float(d.get("shot_every", 1.0)),
 			"path": String(d.get("path", "")),
 			"rotation_mode": String(d.get("rotation_mode", "")),
 			"routines": routines_val if typeof(routines_val) == TYPE_ARRAY else [],
@@ -262,9 +262,9 @@ func _clear_world() -> void:
 	_clear_nodes(explosions_node)
 	_clear_nodes(ambients_node)
 	ambients.clear()
-	shoots.clear()
+	shots.clear()
 	enemys.clear()
-	enemy_shoots.clear()
+	enemy_shots.clear()
 	powerups.clear()
 	wave_powerups.clear()
 	snake_groups.clear()
@@ -277,7 +277,7 @@ func _clear_nodes(node: Node) -> void:
 func _new_game() -> void:
 	global_time = 0.0
 	mark_time = 0.0
-	shoot_count = 0
+	shot_count = 0
 	kill_count = 0
 	hero_hits_taken = 0
 	lives = 1
@@ -288,7 +288,7 @@ func _new_game() -> void:
 	key_right = false
 	key_up = false
 	key_down = false
-	shoot_pressed = false
+	shot_pressed = false
 	hero_power = 0
 	hero_energy = 0
 	hero_speed = 0.0
@@ -389,7 +389,7 @@ func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("start_pause"):
 		_handle_enter()
 		return
-	# Movement/shoot state (ignore releases as "not pressed" only for matching key)
+	# Movement/shot state (ignore releases as "not pressed" only for matching key)
 	if event.is_action_pressed("move_left"):
 		key_left = true
 	elif event.is_action_released("move_left"):
@@ -406,8 +406,8 @@ func _input(event: InputEvent) -> void:
 		key_down = true
 	elif event.is_action_released("move_down"):
 		key_down = false
-	if event.is_action_pressed("shoot"):
-		shoot_pressed = true
+	if event.is_action_pressed("shot"):
+		shot_pressed = true
 
 func _handle_enter() -> void:
 	match screen_name:
@@ -464,9 +464,9 @@ func _action_screen() -> void:
 	_check_collisions()
 	_check_powerup_collisions()
 	_show_action_hud()
-	_draw_enemy_shoots()
+	_draw_enemy_shots()
 	_draw_enemys()
-	_draw_shoots()
+	_draw_shots()
 
 	if not game_over:
 		_draw_hero()
@@ -505,8 +505,8 @@ func _level_completed_screen() -> void:
 	lbl_center_mid.position = Vector2(C.PLAY_X, C.PLAY_H / 2.0 - 125)
 	lbl_center_bottom.visible = true
 	var accuracy := 0.0
-	if shoot_count > 0:
-		accuracy = (100.0 / shoot_count) * kill_count
+	if shot_count > 0:
+		accuracy = (100.0 / shot_count) * kill_count
 	lbl_center_bottom.text = "ENEMYS KILLED: " + str(kill_count) + "\nACCURACY: " + str(snappedf(accuracy, 0.01))
 	lbl_center_bottom.position = Vector2(C.PLAY_X, C.PLAY_H / 2.0 - 50)
 	lbl_press_enter.visible = true
@@ -565,10 +565,10 @@ func _draw_hero() -> void:
 		hero.visible = true
 
 func _spawn_player_shot(spawn_pos: Vector2) -> void:
-	Projectiles.spawn_player(player_shots_node, shoots, sf_shoot, spawn_pos)
+	Projectiles.spawn_player(player_shots_node, shots, sf_shot, spawn_pos)
 
-func _draw_shoots() -> void:
-	if shoot_pressed and hero.visible and not game_over:
+func _draw_shots() -> void:
+	if shot_pressed and hero.visible and not game_over:
 		var shot_w := C.SHOT_SIZE
 		var base_x := hero.position.x + hero_size.x / 2 - shot_w / 2
 		var y := hero.position.y
@@ -578,20 +578,20 @@ func _draw_shoots() -> void:
 		for i in range(shot_count):
 			_spawn_player_shot(Vector2(start_x + shot_w * 2.0 * float(i), y))
 		if audio:
-			audio.play_shoot()
-		shoot_pressed = false
-		shoot_count += 1
-	elif shoot_pressed:
-		# consume press if we can't shoot (dead/over) to avoid stuck fire
-		shoot_pressed = false
+			audio.play_shot()
+		shot_pressed = false
+		shot_count += 1
+	elif shot_pressed:
+		# consume press if no shot can be fired (dead/over) to avoid stuck fire
+		shot_pressed = false
 
-	Projectiles.free_hit(shoots)
+	Projectiles.free_hit(shots)
 
 func _update_player_shots(delta: float) -> void:
-	Projectiles.update_player(shoots, delta)
+	Projectiles.update_player(shots, delta)
 
 func _free_shot(index: int) -> void:
-	Projectiles.free_at(shoots, index)
+	Projectiles.free_at(shots, index)
 
 func _set_anim_paused(p: bool) -> void:
 	var s := 0.0 if p else 1.0
@@ -842,10 +842,10 @@ func _load_level_enemys() -> void:
 			"hp": int(enemy.get("hp", def.hp)),
 			"loops": int(enemy.loops),
 			"current_loop": 0,
-			"shoot": enemy.get("shoot", ""),
-			"shoot_every": float(enemy.get("shoot_every", 1.0)),
-			"shoot_once": bool(enemy.get("shoot_once", false)),
-			"shoot_cd": _enemy_shoot_every(enemy),
+			"shot": enemy.get("shot", ""),
+			"shot_every": float(enemy.get("shot_every", 1.0)),
+			"shot_once": bool(enemy.get("shot_once", false)),
+			"shot_cd": _enemy_shot_every(enemy),
 			"speed_px": float(enemy.get("s", def.speed)),
 			"shot_fired": false,
 			"shot_idx": 0,
@@ -939,20 +939,20 @@ func _update_enemies(delta: float) -> void:
 			e.tint_t = float(e.get("tint_t", 0.0)) + delta
 			var speed := float(e.get("tint_speed", HT.PULSE_SPEED))
 			HT.tick(e.node, float(e.tint_t), speed)
-		var shoot_def = e.get("shoot", "")
-		var shoot_paths := _normalize_shoot_paths(shoot_def)
-		var can_shoot := shoot_paths.size() > 0 and not (String(e.get("group_role", "")) == "body")
-		var shoot_once := bool(e.get("shoot_once", false))
-		if can_shoot and not (shoot_once and bool(e.get("shot_fired", false))):
-			var every_s := _enemy_shoot_every(e)
-			var cd := float(e.get("shoot_cd", 0.0)) - delta
-			e.shoot_cd = cd
+		var shot_def = e.get("shot", "")
+		var shot_paths := _normalize_shot_paths(shot_def)
+		var can_shot := shot_paths.size() > 0 and not (String(e.get("group_role", "")) == "body")
+		var shot_once := bool(e.get("shot_once", false))
+		if can_shot and not (shot_once and bool(e.get("shot_fired", false))):
+			var every_s := _enemy_shot_every(e)
+			var cd := float(e.get("shot_cd", 0.0)) - delta
+			e.shot_cd = cd
 			if cd <= 0.0:
-				if not shoot_once:
-					e.shoot_cd = every_s
+				if not shot_once:
+					e.shot_cd = every_s
 				e.shot_fired = true
 				var shot_idx := int(e.get("shot_idx", 0))
-				_spawn_enemy_shoot(e, String(shoot_paths[shot_idx % shoot_paths.size()]))
+				_spawn_enemy_shot(e, String(shot_paths[shot_idx % shot_paths.size()]))
 				e.shot_idx = shot_idx + 1
 		var gid := String(e.get("group_id", ""))
 		if gid != "" and String(e.get("group_role", "")) == "body":
@@ -1170,27 +1170,27 @@ func _free_enemy(index: int, destroyed: bool = false) -> void:
 # Enemy shots / explosions
 # -------------------------
 
-func _enemy_shoot_every(enemy: Dictionary) -> float:
-	return maxf(0.05, float(enemy.get("shoot_every", 1.0)))
+func _enemy_shot_every(enemy: Dictionary) -> float:
+	return maxf(0.05, float(enemy.get("shot_every", 1.0)))
 
-func _normalize_shoot_paths(shoot_def) -> Array[String]:
+func _normalize_shot_paths(shot_def) -> Array[String]:
 	var out: Array[String] = []
-	match typeof(shoot_def):
+	match typeof(shot_def):
 		TYPE_STRING:
-			var s := String(shoot_def)
+			var s := String(shot_def)
 			if s != "":
 				out.append(s)
 		TYPE_ARRAY:
-			for v in shoot_def:
+			for v in shot_def:
 				var s := String(v)
 				if s != "":
 					out.append(s)
 	return out
 
-func _spawn_enemy_shoot(enemy: Dictionary, shoot_path: String = "shoot_path_to_hero") -> void:
+func _spawn_enemy_shot(enemy: Dictionary, shot_path: String = "shot_path_to_hero") -> void:
 	var origin := Vector2(float(enemy.x) + float(enemy.w) / 2.0, float(enemy.y) + float(enemy.h))
 	var target := Vector2(hero.position.x, hero.position.y)
-	var shot := P.build_shoot_path(shoot_path, {"origin": origin, "target": target, "enemy": enemy})
+	var shot := P.build_shot_path(shot_path, {"origin": origin, "target": target, "enemy": enemy})
 	if shot.is_empty():
 		return
 	var shots: Array = shot.get("shots", [])
@@ -1199,16 +1199,16 @@ func _spawn_enemy_shoot(enemy: Dictionary, shoot_path: String = "shoot_path_to_h
 	for s in shots:
 		var o: Vector2 = s.get("origin", origin)
 		var dir: Vector2 = s.get("dir", Vector2(0.0, 1.0))
-		Projectiles.spawn_enemy(enemy_shots_node, enemy_shoots, sf_shoot2, o, dir)
+		Projectiles.spawn_enemy(enemy_shots_node, enemy_shots, sf_shot2, o, dir)
 
-func _draw_enemy_shoots() -> void:
-	Projectiles.free_hit(enemy_shoots)
+func _draw_enemy_shots() -> void:
+	Projectiles.free_hit(enemy_shots)
 
 func _update_enemy_shots(delta: float) -> void:
-	Projectiles.update_enemy(enemy_shoots, delta)
+	Projectiles.update_enemy(enemy_shots, delta)
 
 func _free_enemy_shot(index: int) -> void:
-	Projectiles.free_at(enemy_shoots, index)
+	Projectiles.free_at(enemy_shots, index)
 
 func _spawn_explosion(pos: Vector2, size: Vector2) -> void:
 	var node := SpriteAnim.node(sf_explosion, pos, 30)
@@ -1222,7 +1222,7 @@ func _start_boss_death(e: Dictionary) -> void:
 	e.death_duration = 5.0
 	e.death_count = 20
 	e.death_done = 0
-	e.shoot = ""
+	e.shot = ""
 	e.hit = false
 	e.tint_active = false
 	HT.reset(e.node)
@@ -1264,7 +1264,7 @@ func _check_collisions() -> void:
 			continue
 		var epos := Vector2(float(e.x), float(e.y))
 		var esize := Vector2(float(e.w), float(e.h))
-		for s in shoots:
+		for s in shots:
 			if s.hit:
 				continue
 			if C.rects_collide(epos, esize, Vector2(float(s.x), float(s.y)), Vector2(float(s.w), float(s.h))):
@@ -1281,7 +1281,7 @@ func _check_collisions() -> void:
 	# Enemy shots vs hero
 	if hero_hit or not hero.visible or game_over:
 		return
-	for s in enemy_shoots:
+	for s in enemy_shots:
 		if s.hit:
 			continue
 		if C.rects_collide(Vector2(float(s.x), float(s.y)), Vector2(float(s.w), float(s.h)), hero.position, hero_size):

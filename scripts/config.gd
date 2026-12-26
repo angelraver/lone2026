@@ -12,8 +12,8 @@ const VIEW_H := 720.0
 const PLAY_X := (VIEW_W - PLAY_W) / 2.0
 const PLAY_Y := 0.0
 
-const SHOOT_SPEED_PX := 444.0
-const ENEMY_SHOOT_SPEED_PX := 222.0
+const SHOT_SPEED_PX := 444.0
+const ENEMY_SHOT_SPEED_PX := 222.0
 const LOGIC_TICK := 0.045
 const ENEMY_SPEED_PX := 133.0
 const ENEMY_SIZE := UNIT

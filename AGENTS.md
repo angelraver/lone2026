@@ -46,10 +46,10 @@ Input actions are defined in `project.godot` (`[input]`), not in code:
 
 - Move: Arrow keys **or** WASD (`move_left` = Left/A, `move_right` = Right/D,
   `move_up` = Up/W, `move_down` = Down/S)
-- Shoot: **X** (`shoot`)
+- Shot: **X** (`shot`)
 - Debug HUD: **F2** (`debug_hud`) toggles the development-only HUD in gameplay; it does not pause/block the game. It is on by default during development.
 - Title menu: Up/Down (`move_up`/`move_down`) moves the `> ... <` cursor; **Enter**
-  (`start_pause`) or **X** (`shoot`) activates the selected button. Options panel uses
+  (`start_pause`) or **X** (`shot`) activates the selected button. Options panel uses
   the same cursor/keys; `BACK` closes it.
 - Enter / pause: **Enter** (`start_pause`) — toggles pause in action, advances
   level-complete / game-over screens (game-over returns to `title.tscn`)
@@ -112,7 +112,7 @@ Stars and Terrain remain plain `Sprite2D`. Audio is via the
 | `scripts/main.gd` | Gameplay: state machine, spawning, movement, collisions, rendering setup |
 | `scripts/config.gd` | Global constants, limits, collision/random helpers (`C`) |
 | `scripts/enemy_defs.gd` | Enemy def loader/cache (`E`), reads `data/enemies.json` |
-| `data/enemies.json` | Enemy type definitions (texture, frames, size, hp, speed, class, path/routine, shoot) |
+| `data/enemies.json` | Enemy type definitions (texture, frames, size, hp, speed, class, path/routine, shot) |
 | `scripts/levels.gd` | Level registry/loader/wave expander + spawn index (`L`), reads `data/levels.json` |
 | `data/levels.json` | Manual registry of level files |
 | `data/levels/` | Individual level definitions (`nivel1.json`, ...) |
@@ -148,7 +148,7 @@ This is the most important architectural detail.
 3. **Sprite animation** — `AnimatedSprite2D` nodes animate on their own internal
    clock at `C.ANIM_FPS` (15 fps). There is no manual frame stepping anymore.
 
-Movement uses px/s constants from `config.gd` (e.g. `PLAYER_SPEED_PX`, `SHOOT_SPEED_PX`).
+Movement uses px/s constants from `config.gd` (e.g. `PLAYER_SPEED_PX`, `SHOT_SPEED_PX`).
 Enemy path sampling uses `PATH_SAMPLE_PX` spacing and enemies advance by `speed_px * delta`.
 
 `_process` outline:
@@ -291,13 +291,13 @@ the head starts the boss death sequence for every remaining segment.
   (pivot = `size/2`) so rotation stays visually centered; collisions still use
   top-left `x/y/w/h`.
 - Shared per-type `SpriteFrames` live in `enemy_tex_cache` (enemies) and
-  `sf_hero`/`sf_shoot`/`sf_shoot2`/`sf_explosion`; `title.gd` owns `sf_title`.
+  `sf_hero`/`sf_shot`/`sf_shot2`/`sf_explosion`; `title.gd` owns `sf_title`.
 - `sf_explosion` is `loop = false`; `_spawn_explosion` connects
   `animation_finished` to `_on_explosion_finished()`, which `queue_free()`s the node.
   Explosions are not stored in an array.
 
 Sprite strips currently in use: `shipHero.png` (6 frames), `gamename.png` (3),
-`explosion1.png` (5), `shoot.png` (2), `shoot2.png` (2), plus enemy strips.
+`explosion1.png` (5), `shot.png` (2), `shot2.png` (2), plus enemy strips.
 Several other images exist but are not wired yet (`enemy3`, `enemy23-28`,
 `enemy5-3`, `enemy6-4`, `enemy8-28`, `boss22-24`, `boos25`, `blackhole`,
 `explosion0`).
@@ -328,7 +328,7 @@ Each wave:
 - `type` is a key from `data/enemies.json`; `path` optionally overrides the enemy's path.
 - `loops` = total path passes/repetitions (default 1); enemy is freed when passes complete.
 - `powerup` (optional): `"speed"|"power"|"energy"`. When the last enemy in that wave is destroyed, that powerup spawns at its position.
-- `shoot`/`shoot_every` (optional): shoot paths and seconds between firing events. `shoot_once` (optional, default `false`) limits each spawned enemy to one firing event.
+- `shot`/`shot_every` (optional): shot paths and seconds between firing events. `shot_once` (optional, default `false`) limits each spawned enemy to one firing event.
 
 `levels.gd` loads the registry, caches each raw level body, then expands it into
 spawn dicts and groups them with `build_spawn_index` / `L.time_key(spawnAt)`.
@@ -411,10 +411,10 @@ circular loop (diameter = half screen width), then continue to exit.
   while on screen. On each full path wrap it increments pass count; when
   `current_loop >= max(1, loops)` the creep is freed. Bosses switch from the entry
   `path` to `routine` paths instead of using `loops`.
-- **Enemy shooting**: driven by `shoot` (string or array of shoot-path names) on a time cooldown (`shoot_every` seconds, `delta`). The cooldown starts when the enemy spawns, so the first shot happens after one full `shoot_every` interval rather than immediately. With `shoot_once: true`, each enemy fires one volley and then stops. Each shot resolves via `P.build_shoot_path(...)` (e.g. `shoot_path_to_hero`, `shoot_path_double_down`); paths may return multiple shots.
-- **Player shots**: move up at `SHOOT_SPEED_PX`, freed at `y < 0`.
+- **Enemy shots:** driven by `shot` (string or array of shot-path names) on a time cooldown (`shot_every` seconds, `delta`). The cooldown starts when the enemy spawns, so the first shot happens after one full `shot_every` interval rather than immediately. With `shot_once: true`, each enemy fires one volley and then stops. Each shot resolves via `P.build_shot_path(...)` (e.g. `shot_path_to_hero`, `shot_path_double_down`); paths may return multiple shots.
+- **Player shots**: move up at `SHOT_SPEED_PX`, freed at `y < 0`.
 - **Enemy shots**: spawn with a normalized direction toward the hero, move at
-  `ENEMY_SHOOT_SPEED_PX`, freed when far off-screen.
+  `ENEMY_SHOT_SPEED_PX`, freed when far off-screen.
 - **Collisions** (`_check_collisions`): enemy vs player shot (`kill_count++`, mark
   `hit`), enemy vs hero, enemy shot vs hero. `hits` accumulate until `hp`; creeps are
   freed on death with an explosion, while bosses stay visible for a 5 s sequence of
@@ -431,7 +431,7 @@ circular loop (diameter = half screen width), then continue to exit.
 ```
 UNIT = 40        PLAY_W = 720       PLAY_H = 720
 LOGIC_TICK = 0.045      ENEMY_SPEED_PX = 133   PLAYER_SPEED_PX = 178
-SHOOT_SPEED_PX = 444    ENEMY_SHOOT_SPEED_PX = 222 ENEMY_SIZE = 40
+SHOT_SPEED_PX = 444    ENEMY_SHOT_SPEED_PX = 222 ENEMY_SIZE = 40
 HERO_W = 80  HERO_H = 72  ANIM_FPS = 15
 STAR_SPEED_SLOW = 45    STAR_SPEED_FAST = 110  STAR_LINE_SPACING = 100
 POWERUP_SPEED_PX = 67    PATH_SAMPLE_PX = 4
@@ -449,7 +449,7 @@ Helpers: `rects_collide`, `top_limit`, `right_limit`, `bottom_limit`, `left_limi
 - Motion belongs in `_process` in px/s; spawning/collisions/state changes belong in
   `_on_tick`. Don't reintroduce manual frame stepping.
 - Shared `SpriteFrames` resources are safe to reuse across instances.
-- Deleting nodes that are still referenced in `shoots`/`enemys`/`enemy_shoots`
+- Deleting nodes that are still referenced in `shots`/`enemys`/`enemy_shots`
   arrays requires removing the matching dict entry (see `_free_*` helpers).
 - `_clear_world()` frees all runtime nodes, clears the arrays and clears the terrain texture/state (restart/level switch).
 - `.godot/` is generated; ignore it. Stray `.DS_Store` files exist and are noise.

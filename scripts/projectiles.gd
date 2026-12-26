@@ -34,7 +34,7 @@ static func free_hit(items: Array) -> void:
 			free_at(items, i)
 
 static func update_player(items: Array, delta: float) -> void:
-	var step := C.SHOOT_SPEED_PX * delta
+	var step := C.SHOT_SPEED_PX * delta
 	for i in range(items.size() - 1, -1, -1):
 		var s = items[i]
 		if bool(s.get("hit", false)):
@@ -47,7 +47,7 @@ static func update_player(items: Array, delta: float) -> void:
 		node.position = Vector2(float(s.x), float(s.y))
 
 static func update_enemy(items: Array, delta: float) -> void:
-	var step := C.ENEMY_SHOOT_SPEED_PX * delta
+	var step := C.ENEMY_SHOT_SPEED_PX * delta
 	for i in range(items.size() - 1, -1, -1):
 		var s = items[i]
 		if bool(s.get("hit", false)):

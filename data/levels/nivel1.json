@@ -1,4 +1,4 @@
-﻿{
+{
   "time": 180,
   "music": "Arcade Hazard1",
   "waves": [
@@ -18,9 +18,9 @@
       "gap": 1,
       "count": 20,
       "type": "yellowDown",
-      "shoot": "shoot_path_to_hero",
-      "shoot_every": 2,
-      "shoot_once": true
+      "shot": "shot_path_to_hero",
+      "shot_every": 2,
+      "shot_once": true
     },
     {
       "at": 7,
@@ -29,7 +29,7 @@
       "type": "trenDer",
       "loops": 2,
       "powerup": "power",
-      "shoot_once": true
+      "shot_once": true
     },
     {
       "at": 10,
@@ -42,9 +42,9 @@
       "type": "trenDiagonalIzq",
       "loops": 1,
       "powerup": "speed",
-      "shoot": "shoot_path_to_hero",
-      "shoot_every": 2,
-      "shoot_once": true
+      "shot": "shot_path_to_hero",
+      "shot_every": 2,
+      "shot_once": true
     },
     {
       "at": 20,
@@ -53,9 +53,9 @@
       "type": "trenDiagonalDer",
       "loops": 1,
       "powerup": "speed",
-      "shoot": "shoot_path_to_hero",
-      "shoot_every": 2,
-      "shoot_once": true
+      "shot": "shot_path_to_hero",
+      "shot_every": 2,
+      "shot_once": true
     },
     {
       "at": 20,
@@ -67,9 +67,9 @@
       "count": 15,
       "type": "yellowDown",
       "loops": 2,
-      "shoot": "shoot_path_to_hero",
-      "shoot_every": 2,
-      "shoot_once": true
+      "shot": "shot_path_to_hero",
+      "shot_every": 2,
+      "shot_once": true
     },
     {
       "at": 35,
@@ -78,9 +78,9 @@
       "type": "trenDiagonalDer",
       "loops": 1,
       "powerup": "speed",
-      "shoot_every": 2,
-      "shoot": "shoot_path_to_hero",
-      "shoot_once": true
+      "shot_every": 2,
+      "shot": "shot_path_to_hero",
+      "shot_once": true
     },
     {
       "at": 40,
@@ -89,7 +89,7 @@
       "type": "zigZagDown1",
       "loops": 1,
       "powerup": "power",
-      "shoot_once": true
+      "shot_once": true
     },
     {
       "at": 45,
@@ -98,7 +98,7 @@
       "type": "zigZagDown2",
       "loops": 1,
       "powerup": "power",
-      "shoot_once": true
+      "shot_once": true
     },
     {
       "at": 50,
@@ -106,9 +106,9 @@
       "count": 10,
       "type": "yellowDown",
       "loops": 2,
-      "shoot": "shoot_path_to_hero",
-      "shoot_every": 2,
-      "shoot_once": true
+      "shot": "shot_path_to_hero",
+      "shot_every": 2,
+      "shot_once": true
     },
     {
       "at": 55,
@@ -117,7 +117,7 @@
       "type": "trenDer",
       "loops": 2,
       "powerup": "power",
-      "shoot_once": true
+      "shot_once": true
     },
     {
       "at": 60,
@@ -125,7 +125,7 @@
       "count": 30,
       "type": "randomLeftToRight",
       "loops": 1,
-      "shoot_once": true
+      "shot_once": true
     },
     {
       "at": 65,
@@ -133,7 +133,7 @@
       "count": 30,
       "type": "randomRightToLeft",
       "loops": 1,
-      "shoot_once": true
+      "shot_once": true
     },
     {
       "at": 80,
@@ -141,9 +141,9 @@
       "count": 30,
       "type": "yellowDown",
       "loops": 1,
-      "shoot": "shoot_path_to_hero",
-      "shoot_every": 2,
-      "shoot_once": true
+      "shot": "shot_path_to_hero",
+      "shot_every": 2,
+      "shot_once": true
     },
     {
       "at": 90,
@@ -152,9 +152,9 @@
       "type": "trenDiagonalIzq",
       "loops": 1,
       "powerup": "speed",
-      "shoot": "shoot_path_to_hero",
-      "shoot_every": 2,
-      "shoot_once": true
+      "shot": "shot_path_to_hero",
+      "shot_every": 2,
+      "shot_once": true
     },
     {
       "at": 100,
@@ -163,9 +163,9 @@
       "type": "trenDiagonalDer",
       "loops": 1,
       "powerup": "speed",
-      "shoot": "shoot_path_to_hero",
-      "shoot_every": 2,
-      "shoot_once": true
+      "shot": "shot_path_to_hero",
+      "shot_every": 2,
+      "shot_once": true
     },
     {
       "at": 110,
@@ -173,9 +173,9 @@
       "count": 50,
       "type": "yellowDown",
       "loops": 1,
-      "shoot": "shoot_path_to_hero",
-      "shoot_every": 2,
-      "shoot_once": true
+      "shot": "shot_path_to_hero",
+      "shot_every": 2,
+      "shot_once": true
     },
     {
       "at": 120,
@@ -184,7 +184,7 @@
       "type": "zigZagDown1",
       "loops": 1,
       "powerup": "power",
-      "shoot_once": true
+      "shot_once": true
     },
     {
       "at": 120,
@@ -201,9 +201,9 @@
       "type": "trenDiagonalIzq",
       "loops": 1,
       "powerup": "power",
-      "shoot": "shoot_path_to_hero",
-      "shoot_every": 2,
-      "shoot_once": true
+      "shot": "shot_path_to_hero",
+      "shot_every": 2,
+      "shot_once": true
     },
     {
       "at": 140,
@@ -212,9 +212,9 @@
       "type": "trenDiagonalDer",
       "loops": 1,
       "powerup": "speed",
-      "shoot": "shoot_path_to_hero",
-      "shoot_every": 2,
-      "shoot_once": true
+      "shot": "shot_path_to_hero",
+      "shot_every": 2,
+      "shot_once": true
     },
     {
       "at": 150,
@@ -222,9 +222,9 @@
       "count": 20,
       "type": "randomLeftToRight",
       "loops": 1,
-      "shoot": "shoot_path_to_hero",
-      "shoot_every": 2,
-      "shoot_once": true
+      "shot": "shot_path_to_hero",
+      "shot_every": 2,
+      "shot_once": true
     },
     {
       "at": 155,
@@ -232,9 +232,9 @@
       "count": 20,
       "type": "randomRightToLeft",
       "loops": 1,
-      "shoot": "shoot_path_to_hero",
-      "shoot_every": 2,
-      "shoot_once": true
+      "shot": "shot_path_to_hero",
+      "shot_every": 2,
+      "shot_once": true
     },
     {
       "at": 5,
@@ -246,8 +246,8 @@
         "length": 40,
         "spacing": 40
       },
-      "shoot": "shoot_path_double_down",
-      "shoot_every": 3
+      "shot": "shot_path_double_down",
+      "shot_every": 3
     }
   ]
 }

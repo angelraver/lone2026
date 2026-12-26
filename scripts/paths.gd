@@ -543,7 +543,7 @@ static func _angular_bounce(ctx: Dictionary, start_dir: int) -> Array[Vector3]:
 	var border_x := 0.0 if start_dir < 0 else C.PLAY_W - w
 	var leg1 := absf(border_x - x) / absf(dir.x)
 	var bounce := _append_straight(positions, Vector2(x, y), dir, leg1, rot, spacing)
-	# Snap exactly to the border to avoid a visible gap/overshoot.
+	# Snap exactly to the border to avoid a visible gap/overshot.
 	bounce.x = border_x
 	if not positions.is_empty():
 		positions[positions.size() - 1].x = border_x
@@ -739,24 +739,24 @@ static func path_registry() -> Dictionary:
 
 const PATHS := {} # unused; kept for compatibility if referenced
 
-# --- Shoot path registry ---
-# Each shoot path returns a Dictionary with shot runtime data.
+# --- Shot path registry ---
+# Each shot path returns a Dictionary with shot runtime data.
 # ctx: {origin: Vector2, target: Vector2, enemy: Dictionary}
 
-static func build_shoot_path(path_name: String, ctx: Dictionary) -> Dictionary:
-	var reg := shoot_path_registry()
+static func build_shot_path(path_name: String, ctx: Dictionary) -> Dictionary:
+	var reg := shot_path_registry()
 	var fn = reg.get(path_name, null)
 	if fn == null:
 		return {}
 	return fn.call(ctx)
 
-static func shoot_path_registry() -> Dictionary:
+static func shot_path_registry() -> Dictionary:
 	return {
-		"shoot_path_to_hero": shoot_path_to_hero,
-		"shoot_path_double_down": shoot_path_double_down,
+		"shot_path_to_hero": shot_path_to_hero,
+		"shot_path_double_down": shot_path_double_down,
 	}
 
-static func shoot_path_to_hero(ctx: Dictionary) -> Dictionary:
+static func shot_path_to_hero(ctx: Dictionary) -> Dictionary:
 	var origin: Vector2 = ctx.get("origin", Vector2.ZERO)
 	var target: Vector2 = ctx.get("target", Vector2.ZERO)
 	var dir := target - origin
@@ -764,7 +764,7 @@ static func shoot_path_to_hero(ctx: Dictionary) -> Dictionary:
 		dir = Vector2(0.0, 1.0)
 	return {"dir": dir.normalized()}
 
-static func shoot_path_double_down(ctx: Dictionary) -> Dictionary:
+static func shot_path_double_down(ctx: Dictionary) -> Dictionary:
 	var origin: Vector2 = ctx.get("origin", Vector2.ZERO)
 	var sep := 50.0
 	var half := sep / 2.0

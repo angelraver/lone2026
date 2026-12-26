@@ -1,4 +1,4 @@
-﻿{
+{
   "time": 75,
   "waves": [
     {
@@ -7,8 +7,8 @@
       "count": 50,
       "type": "yellowDown",
       "loops": 2,
-      "shoot": "shoot_path_to_hero",
-      "shoot_every": 1
+      "shot": "shot_path_to_hero",
+      "shot_every": 1
     },
     {
       "at": 5,
@@ -44,8 +44,8 @@
       "count": 25,
       "type": "yellowDown",
       "loops": 2,
-      "shoot": "shoot_path_to_hero",
-      "shoot_every": 1
+      "shot": "shot_path_to_hero",
+      "shot_every": 1
     },
     {
       "at": 35,
@@ -74,8 +74,8 @@
       "count": 10,
       "type": "yellowDown",
       "loops": 2,
-      "shoot": "shoot_path_to_hero",
-      "shoot_every": 1
+      "shot": "shot_path_to_hero",
+      "shot_every": 1
     },
     {
       "at": 55,

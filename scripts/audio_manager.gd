@@ -1,8 +1,8 @@
-﻿extends Node
+extends Node
 
 @onready var start: AudioStreamPlayer = $Start
-@onready var shoot1: AudioStreamPlayer = $Shoot1
-@onready var shoot2: AudioStreamPlayer = $Shoot2
+@onready var shot1: AudioStreamPlayer = $Shot1
+@onready var shot2: AudioStreamPlayer = $Shot2
 @onready var explosion1: AudioStreamPlayer = $Explosion1
 @onready var explosion2: AudioStreamPlayer = $Explosion2
 @onready var explosion3: AudioStreamPlayer = $Explosion3
@@ -27,7 +27,7 @@ func _ready() -> void:
 	music_enabled = save_manager.obtener_opcion_audio("music_enabled", true)
 	sfx_enabled = save_manager.obtener_opcion_audio("sfx_enabled", true)
 
-	for p in [start, shoot1, shoot2, explosion1, explosion2, explosion3]:
+	for p in [start, shot1, shot2, explosion1, explosion2, explosion3]:
 		if p:
 			p.volume_db = SFX_VOLUME_DB
 
@@ -103,9 +103,9 @@ func play_start() -> void:
 	if sfx_enabled and start:
 		start.play()
 
-func play_shoot() -> void:
-	if sfx_enabled and shoot1:
-		shoot1.play()
+func play_shot() -> void:
+	if sfx_enabled and shot1:
+		shot1.play()
 
 func play_explosion1() -> void:
 	if sfx_enabled and explosion1:

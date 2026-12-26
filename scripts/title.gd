@@ -93,7 +93,7 @@ func _input(event: InputEvent) -> void:
 		_move_cursor(1)
 		_consume_input()
 		return
-	if event.is_action_pressed("start_pause") or event.is_action_pressed("shoot"):
+	if event.is_action_pressed("start_pause") or event.is_action_pressed("shot"):
 		_activate_selected()
 		_consume_input()
 
