@@ -756,6 +756,7 @@ static func shot_path_registry() -> Dictionary:
 		"shot_path_double_down": shot_path_double_down,
 		"shot_path_triple_down": shot_path_triple_down,
 		"shot_path_septuple_down": shot_path_septuple_down,
+		"shot_path_octuple_radial": shot_path_octuple_radial,
 	}
 
 static func shot_path_to_hero(ctx: Dictionary) -> Dictionary:
@@ -783,14 +784,16 @@ static func shot_path_triple_down(ctx: Dictionary) -> Dictionary:
 static func shot_path_septuple_down(ctx: Dictionary) -> Dictionary:
 	return _shot_path_fan_down(ctx, 7, 50.0)
 
+static func shot_path_octuple_radial(ctx: Dictionary) -> Dictionary:
+	var origin := _shot_origin(ctx)
+	var down := Vector2(0.0, 1.0)
+	var shots: Array = []
+	for i in range(8):
+		shots.append({"origin": origin, "dir": down.rotated(deg_to_rad(45.0 * float(i)))})
+	return {"shots": shots}
+
 static func _shot_path_fan_down(ctx: Dictionary, count: int, max_angle_deg: float) -> Dictionary:
-	var origin: Vector2 = ctx.get("origin", Vector2.ZERO)
-	var enemy = ctx.get("enemy", {})
-	if enemy is Dictionary and enemy.has("x") and enemy.has("y") and enemy.has("w") and enemy.has("h"):
-		origin = Vector2(
-			float(enemy.x) + float(enemy.w) / 2.0,
-			float(enemy.y) + float(enemy.h)
-		)
+	var origin := _shot_origin(ctx)
 	var down := Vector2(0.0, 1.0)
 	var half := int(count / 2)
 	var step := max_angle_deg / float(half) if half > 0 else 0.0
@@ -798,3 +801,13 @@ static func _shot_path_fan_down(ctx: Dictionary, count: int, max_angle_deg: floa
 	for i in range(-half, half + 1):
 		shots.append({"origin": origin, "dir": down.rotated(deg_to_rad(step * float(i)))})
 	return {"shots": shots}
+
+static func _shot_origin(ctx: Dictionary) -> Vector2:
+	var origin: Vector2 = ctx.get("origin", Vector2.ZERO)
+	var enemy = ctx.get("enemy", {})
+	if enemy is Dictionary and enemy.has("x") and enemy.has("y") and enemy.has("w") and enemy.has("h"):
+		origin = Vector2(
+			float(enemy.x) + float(enemy.w) / 2.0,
+			float(enemy.y) + float(enemy.h)
+		)
+	return origin

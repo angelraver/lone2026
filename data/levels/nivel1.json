@@ -18,7 +18,7 @@
       "gap": 1,
       "count": 20,
       "type": "yellowDown",
-      "shot": "shot_path_septuple_down",
+      "shot": "shot_path_octuple_radial",
       "shot_every": 1
     },
     {
