@@ -1,0 +1,526 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MAP EDITOR</title>
+<style>
+  :root {
+    --bg: #0b0b0d; --panel: #15161a; --panel2: #1d1f25; --line: #2d3038;
+    --text: #e8e8e8; --muted: #8f939e; --accent: #5ef2c2; --accent2: #ffcc66; --bad: #ff6b6b;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 13px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  .topbar { display:flex; align-items:center; gap:14px; padding:12px 14px; background:var(--panel); border-bottom:1px solid var(--line); position:sticky; top:0; z-index:10; }
+  .brand { font-size:18px; font-weight:700; letter-spacing:2px; white-space:nowrap; }
+  .brand small { display:block; color:var(--muted); font-size:10px; font-weight:400; letter-spacing:1px; }
+  .controls { display:flex; align-items:center; gap:10px; flex:1; min-width:0; flex-wrap:wrap; }
+  button, input, select { font: inherit; color: var(--text); background: var(--panel2); border: 1px solid var(--line); border-radius: 4px; }
+  button { cursor:pointer; }
+  select { padding: 9px 10px; min-width: 180px; max-width: 320px; }
+  select:disabled, button:disabled { opacity:.45; cursor:default; }
+  .folder, .copy { padding:10px 14px; border:1px solid var(--accent); color:var(--accent); background:transparent; border-radius:4px; font-weight:700; letter-spacing:1px; white-space:nowrap; }
+  .folder:hover, .copy:hover:not(:disabled) { background: rgba(94,242,194,.1); }
+  .copy { font-size:15px; }
+  #folderInput { display:none; }
+  .status { padding:8px 14px; background:#101115; color:var(--muted); border-bottom:1px solid var(--line); }
+  .status.error { color:var(--bad); }
+  .status.ok { color:var(--accent); }
+  main { display:grid; grid-template-columns:40% 60%; min-height: calc(100vh - 96px); }
+  .hidden { display:none !important; }
+  aside, .workspace { background:var(--panel); border-right:1px solid var(--line); min-width:0; }
+  .workspace { border-right:none; }
+  .panel-title { padding:10px 12px; border-bottom:1px solid var(--line); color:var(--accent2); font-weight:700; letter-spacing:1px; display:flex; justify-content:space-between; gap:10px; }
+  .tile-list { padding:10px; display:grid; grid-template-columns:repeat(auto-fill,minmax(56px,1fr)); gap:8px; align-content:start; max-height:calc(100vh - 150px); overflow:auto; }
+  .tile-card { background:var(--panel2); border:1px solid var(--line); border-radius:4px; padding:4px; cursor:pointer; text-align:center; }
+  .tile-card:hover { border-color:var(--accent); }
+  .tile-card.selected { border-color:var(--accent); box-shadow:0 0 0 1px var(--accent) inset; }
+  .tile-card img { width:40px; height:40px; display:block; margin:0 auto; image-rendering:pixelated; background:#000; object-fit:contain; }
+  .tile-card span { display:block; margin-top:4px; font-size:10px; color:var(--muted); overflow-wrap:anywhere; }
+  .workspace-top { padding:10px 12px; border-bottom:1px solid var(--line); display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
+  .tool-group { display:flex; flex-direction:column; gap:6px; }
+  .row-btn { width:86px; padding:7px 8px; border:1px solid var(--accent2); color:var(--accent2); background:transparent; font-weight:700; }
+  .row-btn:hover { background: rgba(255,204,102,.1); }
+  .selected-wrap { display:flex; align-items:center; gap:10px; margin:0 auto; }
+  .selected-box { width:48px; height:48px; border:2px solid var(--accent); background:#000; display:flex; align-items:center; justify-content:center; image-rendering:pixelated; }
+  .selected-box img { width:40px; height:40px; image-rendering:pixelated; display:block; }
+  .selected-box .none { color:var(--muted); font-size:9px; text-align:center; padding:2px; }
+  .selected-meta { color:var(--muted); font-size:11px; min-width:120px; }
+  .selected-meta strong { display:block; color:var(--text); margin-bottom:2px; }
+  .x-btn { width:36px; height:36px; border:1px solid var(--bad); color:var(--bad); background:transparent; font-size:20px; font-weight:700; line-height:1; }
+  .x-btn:hover { background: rgba(255,107,107,.12); }
+  .meta-info { margin-left:auto; color:var(--muted); font-size:11px; text-align:right; }
+  .meta-info strong { color:var(--accent2); }
+  .map-area { padding:12px; overflow:auto; max-height:calc(100vh - 170px); }
+  .grid { display:grid; grid-template-columns:repeat(18, 40px); gap:0; width:max-content; border-top:1px solid #3a3f4a; border-left:1px solid #3a3f4a; background:#0d0f14; margin:0 auto; }
+  .cell { width:40px; height:40px; padding:0; margin:0; border:0; border-right:1px solid #3a3f4a; border-bottom:1px solid #3a3f4a; background:#111318; cursor:pointer; position:relative; }
+  .cell:hover { outline:1px solid var(--accent); outline-offset:-1px; z-index:1; }
+  .cell img { width:40px; height:40px; display:block; image-rendering:pixelated; pointer-events:none; }
+  .empty-note { padding:40px 20px; color:var(--muted); text-align:center; grid-column:1/-1; }
+  .toast { position:fixed; right:16px; bottom:16px; padding:10px 14px; background:var(--accent); color:#06110d; border-radius:4px; font-weight:700; opacity:0; pointer-events:none; transition:opacity .15s; }
+  .toast.show { opacity:1; }
+  .toast.bad { background:var(--bad); color:#180303; }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">MAP EDITOR<small>LOAD DATA/MAPS FOLDER / IN-MEMORY EDITS</small></div>
+  <div class="controls">
+    <label class="folder" for="folderInput">LOAD MAPS FOLDER</label>
+    <input id="folderInput" type="file" webkitdirectory directory multiple>
+    <select id="mapSelect" disabled><option>NO MAPS</option></select>
+    <select id="tilesetSelect" disabled><option>NO TILESETS</option></select>
+  </div>
+  <button id="copyBtn" class="copy" disabled>JSON TO CLIPBOARD</button>
+</header>
+<div id="status" class="status">Choose the project <b>data/maps</b> folder (contains <b>grids/</b> and <b>tiles/</b>).</div>
+<main id="main" class="hidden">
+  <aside>
+    <div class="panel-title">TILES <span id="tileCount">0</span></div>
+    <div id="tileList" class="tile-list"></div>
+  </aside>
+  <section class="workspace">
+    <div class="workspace-top">
+      <div class="tool-group">
+        <button id="addRowBtn" class="row-btn" type="button">+ ROW</button>
+        <button id="removeRowBtn" class="row-btn" type="button">- ROW</button>
+      </div>
+      <div class="selected-wrap">
+        <div class="selected-box" id="selectedBox"><span class="none">NO TILE</span></div>
+        <button id="clearSelectionBtn" class="x-btn" type="button" title="Clear selected tile (erase mode)">X</button>
+        <div class="selected-meta">
+          <strong>SELECTED TILE</strong>
+          <span id="selectedLabel">none (erase)</span>
+        </div>
+      </div>
+      <div class="meta-info" id="metaInfo"></div>
+    </div>
+    <div class="map-area">
+      <div id="grid" class="grid"></div>
+    </div>
+  </section>
+</main>
+<div id="toast" class="toast"></div>
+<script>
+const $ = (s) => document.querySelector(s);
+const folderInput = $("#folderInput");
+const mapSelect = $("#mapSelect");
+const tilesetSelect = $("#tilesetSelect");
+const copyBtn = $("#copyBtn");
+const statusEl = $("#status");
+const mainEl = $("#main");
+const tileList = $("#tileList");
+const tileCount = $("#tileCount");
+const gridEl = $("#grid");
+const selectedBox = $("#selectedBox");
+const selectedLabel = $("#selectedLabel");
+const metaInfo = $("#metaInfo");
+const addRowBtn = $("#addRowBtn");
+const removeRowBtn = $("#removeRowBtn");
+const clearSelectionBtn = $("#clearSelectionBtn");
+const toastEl = $("#toast");
+
+const COLS = 18;
+const EMPTY = "..";
+const state = {
+  files: new Map(),
+  maps: {},      // name -> parsed grid json
+  tilesets: {},  // name -> parsed tileset json
+  mapKeys: [],
+  tilesetKeys: [],
+  selectedMap: "",
+  selectedTileset: "",
+  map: null,     // active grid object (edited in memory)
+  tileset: null, // active tileset def
+  selectedToken: null,
+  dirty: false,
+};
+
+function setStatus(text, kind) {
+  statusEl.className = "status" + (kind ? " " + kind : "");
+  statusEl.innerHTML = text;
+}
+function toast(text, bad) {
+  toastEl.textContent = text;
+  toastEl.className = "toast show" + (bad ? " bad" : "");
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => { toastEl.className = "toast"; }, 1800);
+}
+function markDirty() {
+  if (!state.dirty) {
+    state.dirty = true;
+    setStatus("Unsaved in-memory changes. Use JSON TO CLIPBOARD to export.", "ok");
+  }
+}
+function normalizePath(p) { return String(p || "").replace(/\\/g, "/"); }
+
+function fileKey(file) {
+  const rel = normalizePath(file.webkitRelativePath || file.name);
+  // keep path relative to the selected maps folder root when possible
+  const marker = rel.indexOf("maps/");
+  if (marker >= 0) return rel.slice(marker + 5); // "grids/map1.json" or "tiles/bioship.json"
+  // if user selected data/maps directly, rel may already start with grids/ or tiles/
+  if (rel.startsWith("grids/") || rel.startsWith("tiles/")) return rel;
+  // fallback: try to detect by filename in known subdirs
+  const parts = rel.split("/").filter(Boolean);
+  if (parts.length >= 2) return parts.slice(-2).join("/");
+  return parts[parts.length - 1] || rel;
+}
+
+async function readJSONFile(file) {
+  const text = await file.text();
+  return JSON.parse(text);
+}
+
+function folderToFsPath(folder) {
+  let f = normalizePath(folder).trim();
+  if (f.startsWith("res://")) f = f.slice(6);
+  f = f.replace(/^\/+/, "");
+  return f;
+}
+function tileImageSrc(token) {
+  if (!state.tileset) return "";
+  const legend = state.tileset.legend || {};
+  const file = legend[token];
+  if (!file) return "";
+  const folder = folderToFsPath(state.tileset.folder || "assets/images/");
+  return folder + String(file);
+}
+function isEmptyToken(token) {
+  const t = String(token ?? "").trim().toLowerCase();
+  return t === "" || t === "." || t === ".." || t === "none" || t === "null";
+}
+
+function ensureMapShape(map) {
+  if (!map || typeof map !== "object" || Array.isArray(map)) throw new Error("Map JSON must be an object");
+  if (!Array.isArray(map.rows)) map.rows = [];
+  if (map.rows.length === 0) map.rows = Array.from({ length: 18 }, () => Array(COLS).fill(EMPTY));
+  map.rows = map.rows.map((row) => {
+    const arr = Array.isArray(row) ? row.map((v) => String(v)) : [];
+    while (arr.length < COLS) arr.push(EMPTY);
+    if (arr.length > COLS) arr.length = COLS;
+    return arr;
+  });
+  if (map.speed_px == null) map.speed_px = 0;
+  // tiles property is the tileset name reference (new schema)
+  return map;
+}
+
+function ensureTilesetShape(ts) {
+  if (!ts || typeof ts !== "object" || Array.isArray(ts)) throw new Error("Tileset JSON must be an object");
+  if (ts.legend == null || typeof ts.legend !== "object" || Array.isArray(ts.legend)) ts.legend = {};
+  if (ts.tile_size == null) ts.tile_size = 40;
+  if (ts.folder == null) ts.folder = "res://assets/images/";
+  return ts;
+}
+
+function populateSelect(select, items, emptyLabel, value) {
+  select.innerHTML = "";
+  if (items.length === 0) {
+    const opt = document.createElement("option");
+    opt.textContent = emptyLabel;
+    select.appendChild(opt);
+    select.disabled = true;
+    return;
+  }
+  for (const name of items) {
+    const opt = document.createElement("option");
+    opt.value = name;
+    opt.textContent = name;
+    select.appendChild(opt);
+  }
+  select.disabled = false;
+  if (value && items.includes(value)) select.value = value;
+}
+
+function renderTiles() {
+  tileList.innerHTML = "";
+  const legend = (state.tileset && state.tileset.legend) || {};
+  const keys = Object.keys(legend);
+  tileCount.textContent = String(keys.length);
+  if (!state.tileset) {
+    const note = document.createElement("div");
+    note.className = "empty-note";
+    note.textContent = "Load a maps folder to see tiles.";
+    tileList.appendChild(note);
+    return;
+  }
+  for (const token of keys) {
+    const card = document.createElement("button");
+    card.type = "button";
+    card.className = "tile-card" + (state.selectedToken === token ? " selected" : "");
+    card.title = token + " -> " + String(legend[token]);
+    const img = document.createElement("img");
+    img.alt = token; img.loading = "lazy";
+    img.src = tileImageSrc(token);
+    img.onerror = () => { img.style.opacity = "0.2"; img.title = "Missing image"; };
+    const label = document.createElement("span");
+    label.textContent = token;
+    card.appendChild(img); card.appendChild(label);
+    card.addEventListener("click", () => selectTile(token));
+    tileList.appendChild(card);
+  }
+  if (keys.length === 0) {
+    const note = document.createElement("div");
+    note.className = "empty-note";
+    note.textContent = "No legend tiles in this tileset.";
+    tileList.appendChild(note);
+  }
+}
+
+function renderSelected() {
+  selectedBox.innerHTML = "";
+  if (!state.selectedToken) {
+    const span = document.createElement("span");
+    span.className = "none"; span.textContent = "NO TILE";
+    selectedBox.appendChild(span);
+    selectedLabel.textContent = "none (erase)";
+    return;
+  }
+  const img = document.createElement("img");
+  img.alt = state.selectedToken; img.src = tileImageSrc(state.selectedToken);
+  img.onerror = () => { img.style.opacity = "0.2"; };
+  selectedBox.appendChild(img);
+  selectedLabel.textContent = state.selectedToken;
+}
+
+function selectTile(token) {
+  state.selectedToken = token;
+  renderSelected();
+  renderTiles();
+}
+function clearSelection() {
+  state.selectedToken = null;
+  renderSelected();
+  renderTiles();
+}
+
+function renderMeta() {
+  if (!state.map) { metaInfo.innerHTML = ""; return; }
+  const rows = state.map.rows.length;
+  const tsName = String(state.map.tiles || state.selectedTileset || "-");
+  const tileSize = state.tileset ? state.tileset.tile_size : "-";
+  metaInfo.innerHTML = "<strong>" + rows + " x " + COLS + "</strong>" +
+    "tiles: " + tsName + " &nbsp; tile_size: " + String(tileSize) +
+    " &nbsp; speed_px: " + String(state.map.speed_px ?? 0);
+}
+
+function renderGrid() {
+  gridEl.innerHTML = "";
+  if (!state.map) return;
+  state.map.rows.forEach((row, r) => {
+    for (let c = 0; c < COLS; c++) {
+      const token = row[c] || EMPTY;
+      const cell = document.createElement("button");
+      cell.type = "button";
+      cell.className = "cell";
+      cell.dataset.r = String(r); cell.dataset.c = String(c);
+      paintCell(cell, token);
+      cell.addEventListener("click", () => onCellClick(r, c));
+      gridEl.appendChild(cell);
+    }
+  });
+  renderMeta();
+}
+
+function paintCell(cell, token) {
+  cell.innerHTML = "";
+  cell.title = "r" + cell.dataset.r + ", c" + cell.dataset.c + " : " + token;
+  if (isEmptyToken(token)) return;
+  const src = tileImageSrc(token);
+  if (!src) return;
+  const img = document.createElement("img");
+  img.alt = token; img.src = src; img.draggable = false;
+  img.onerror = () => { cell.style.background = "#2a1414"; };
+  cell.appendChild(img);
+}
+
+function onCellClick(r, c) {
+  if (!state.map) return;
+  const next = state.selectedToken ? state.selectedToken : EMPTY;
+  state.map.rows[r][c] = next;
+  const idx = r * COLS + c;
+  const cell = gridEl.children[idx];
+  if (cell) paintCell(cell, next);
+  markDirty();
+}
+
+function addRow() {
+  if (!state.map) return;
+  state.map.rows.push(Array(COLS).fill(EMPTY));
+  markDirty(); renderGrid();
+  const area = document.querySelector(".map-area");
+  area.scrollTop = area.scrollHeight;
+}
+function removeRow() {
+  if (!state.map) return;
+  if (state.map.rows.length <= 1) { toast("Map must keep at least 1 row", true); return; }
+  state.map.rows.pop();
+  markDirty(); renderGrid();
+}
+function setActiveTileset(name, opts) {
+  const silent = opts && opts.silent;
+  state.selectedTileset = name || "";
+  state.tileset = (name && state.tilesets[name]) ? state.tilesets[name] : null;
+  // keep map.tiles in sync when map is loaded
+  if (state.map && name) state.map.tiles = name;
+  // clear selected token if it no longer exists
+  if (state.selectedToken && state.tileset) {
+    const legend = state.tileset.legend || {};
+    if (!legend[state.selectedToken]) state.selectedToken = null;
+  }
+  if (!state.tileset) state.selectedToken = null;
+  populateSelect(tilesetSelect, state.tilesetKeys, "NO TILESETS", state.selectedTileset);
+  renderTiles();
+  renderSelected();
+  renderGrid();
+  if (!silent && name) setStatus("Tileset set to <b>" + name + "</b>.", "ok");
+}
+
+function loadMapByName(name) {
+  if (!name || !state.maps[name]) return;
+  if (state.dirty && !confirm("Discard unsaved in-memory changes and load another map?")) {
+    mapSelect.value = state.selectedMap;
+    return;
+  }
+  const raw = JSON.parse(JSON.stringify(state.maps[name])); // fresh copy
+  state.map = ensureMapShape(raw);
+  state.selectedMap = name;
+  state.dirty = false;
+  state.selectedToken = null;
+  mapSelect.value = name;
+
+  // detect tileset from map.tiles
+  const wanted = String(state.map.tiles || "").trim();
+  let tilesetName = wanted && state.tilesets[wanted] ? wanted : "";
+  if (!tilesetName && wanted) {
+    // try case-insensitive match
+    const lower = wanted.toLowerCase();
+    tilesetName = state.tilesetKeys.find(k => k.toLowerCase() === lower) || "";
+  }
+  if (!tilesetName && state.tilesetKeys.length === 1) tilesetName = state.tilesetKeys[0];
+  if (!tilesetName && state.selectedTileset && state.tilesets[state.selectedTileset]) tilesetName = state.selectedTileset;
+  if (!tilesetName && state.tilesetKeys.length > 0) tilesetName = state.tilesetKeys[0];
+
+  setActiveTileset(tilesetName, { silent: true });
+  // ensure map.tiles reflects resolved name
+  if (tilesetName) state.map.tiles = tilesetName;
+
+  mainEl.classList.remove("hidden");
+  copyBtn.disabled = false;
+  renderMeta();
+  renderGrid();
+  renderTiles();
+  renderSelected();
+  const warn = (wanted && !state.tilesets[wanted]) ? " (tileset '" + wanted + "' not found; using '" + (tilesetName || "none") + "')" : "";
+  setStatus("Loaded map <b>" + name + "</b>" + warn + ". Edits stay in memory only.", wanted && !state.tilesets[wanted] ? "error" : "ok");
+}
+
+async function loadFolder(files) {
+  state.files.clear();
+  state.maps = {};
+  state.tilesets = {};
+  const mapFiles = [];
+  const tilesetFiles = [];
+  for (const file of files) {
+    const key = fileKey(file);
+    state.files.set(key, file);
+    const lower = key.toLowerCase();
+    if (lower.startsWith("grids/") && lower.endsWith(".json")) mapFiles.push({ key, file });
+    else if (lower.startsWith("tiles/") && lower.endsWith(".json")) tilesetFiles.push({ key, file });
+  }
+  // fallback: if user picked a parent folder containing maps/grids etc, detect by path segments
+  if (mapFiles.length === 0 && tilesetFiles.length === 0) {
+    for (const file of files) {
+      const rel = normalizePath(file.webkitRelativePath || file.name).toLowerCase();
+      if (rel.includes("/grids/") && rel.endsWith(".json")) mapFiles.push({ key: "grids/" + file.name, file });
+      else if (rel.includes("/tiles/") && rel.endsWith(".json")) tilesetFiles.push({ key: "tiles/" + file.name, file });
+    }
+  }
+
+  const errors = [];
+  for (const item of tilesetFiles) {
+    const name = item.key.replace(/^tiles\//i, "").replace(/\.json$/i, "");
+    try { state.tilesets[name] = ensureTilesetShape(await readJSONFile(item.file)); }
+    catch (e) { errors.push(item.key + ": " + e.message); }
+  }
+  for (const item of mapFiles) {
+    const name = item.key.replace(/^grids\//i, "").replace(/\.json$/i, "");
+    try { state.maps[name] = ensureMapShape(await readJSONFile(item.file)); }
+    catch (e) { errors.push(item.key + ": " + e.message); }
+  }
+
+  state.tilesetKeys = Object.keys(state.tilesets).sort((a,b)=>a.localeCompare(b, undefined, {numeric:true}));
+  state.mapKeys = Object.keys(state.maps).sort((a,b)=>a.localeCompare(b, undefined, {numeric:true}));
+  populateSelect(mapSelect, state.mapKeys, "NO MAPS", state.mapKeys[0] || "");
+  populateSelect(tilesetSelect, state.tilesetKeys, "NO TILESETS", state.tilesetKeys[0] || "");
+
+  if (state.mapKeys.length === 0 && state.tilesetKeys.length === 0) {
+    mainEl.classList.add("hidden");
+    copyBtn.disabled = true;
+    setStatus("No grids/*.json or tiles/*.json found. Select the <b>data/maps</b> folder.", "error");
+    return;
+  }
+
+  // default active tileset so tile palette shows even before map pick
+  if (state.tilesetKeys.length > 0) setActiveTileset(state.tilesetKeys[0], { silent: true });
+  mainEl.classList.remove("hidden");
+
+  if (state.mapKeys.length > 0) {
+    loadMapByName(state.mapKeys[0]);
+  } else {
+    state.map = null; copyBtn.disabled = true; renderGrid(); renderTiles(); renderSelected();
+    setStatus("Loaded tilesets only (no maps found).", "error");
+  }
+  if (errors.length) {
+    setStatus("Loaded with warnings: " + errors.slice(0,2).join(" | "), "error");
+  }
+}
+
+function exportText() { return JSON.stringify(state.map, null, 2); }
+function legacyCopy(text) {
+  const area = document.createElement("textarea");
+  area.value = text; area.setAttribute("readonly", "");
+  area.style.position = "fixed"; area.style.top = "0"; area.style.left = "0"; area.style.opacity = "0";
+  document.body.appendChild(area); area.select(); area.setSelectionRange(0, area.value.length);
+  let copied = false; try { copied = document.execCommand("copy"); } catch (_) { copied = false; }
+  area.remove(); return copied;
+}
+async function copyJSON() {
+  if (!state.map) return;
+  const text = exportText();
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(text); toast("JSON copied to clipboard"); return; }
+    throw new Error("clipboard API unavailable");
+  } catch (_) {
+    if (legacyCopy(text)) { toast("JSON copied to clipboard"); return; }
+    const area = document.createElement("textarea");
+    area.style.position = "fixed"; area.style.left = "16px"; area.style.right = "16px"; area.style.bottom = "56px";
+    area.style.height = "180px"; area.style.zIndex = "999"; area.value = text;
+    document.body.appendChild(area); area.focus(); area.select();
+    toast("Clipboard blocked: JSON selected, press Ctrl+C", true);
+    setTimeout(() => area.remove(), 8000);
+  }
+}
+
+folderInput.addEventListener("change", async (e) => {
+  const files = Array.from(e.target.files || []);
+  if (files.length === 0) return;
+  try { await loadFolder(files); }
+  catch (err) { setStatus("ERROR loading maps folder: " + err.message, "error"); }
+  folderInput.value = "";
+});
+mapSelect.addEventListener("change", () => loadMapByName(mapSelect.value));
+tilesetSelect.addEventListener("change", () => {
+  const name = tilesetSelect.value;
+  setActiveTileset(name, { silent: true });
+  if (state.map) { state.map.tiles = name; markDirty(); renderMeta(); }
+  setStatus("Tileset set to <b>" + name + "</b>.", "ok");
+});
+copyBtn.addEventListener("click", copyJSON);
+addRowBtn.addEventListener("click", addRow);
+removeRowBtn.addEventListener("click", removeRow);
+clearSelectionBtn.addEventListener("click", clearSelection);
+</script>
+</body>
+</html>
