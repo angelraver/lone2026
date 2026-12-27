@@ -3,89 +3,7 @@
   "music": "Arcade Hazard1",
   "waves": [
     {
-      "at": 1,
-      "gap": 0.4,
-      "count": 100,
-      "type": "enemy25",
-      "scale": 1,
-      "loops": 1,
-      "origin_x": "rand",
-      "origin_y": -40
-    },
-    {
-      "at": 1,
-      "gap": 0,
-      "count": 1,
-      "type": "gorrion",
-      "scale": 1,
-      "loops": 1,
-      "origin_x": 300,
-      "origin_y": -200
-    },
-    {
-      "at": 22,
-      "gap": 0,
-      "count": 1,
-      "type": "asteroid1",
-      "origin_x": 200,
-      "origin_y": -140,
-      "target_x": "rand",
-      "target_y": [
-        "max",
-        200
-      ],
-      "path": "top_down",
-      "target": [
-        "rand",
-        [
-          "max",
-          200
-        ]
-      ],
-      "rotation": 1,
-      "rotation_speed": 20,
-      "scale": 2
-    },
-    {
-      "at": 1,
-      "gap": 0.5,
-      "count": 10,
-      "type": "enemy28",
-      "scale": 1,
-      "loops": 1,
-      "origin_x": "max",
-      "origin_y": -40
-    },
-    {
-      "at": 60,
-      "gap": 0,
-      "count": 1,
-      "type": "medusa",
-      "origin_x": 300,
-      "origin_y": -200,
-      "target_x": null,
-      "target_y": null,
-      "loops": 1,
-      "scale": 1
-    },
-    {
       "at": 5,
-      "gap": 0,
-      "count": 1,
-      "type": "jupiter",
-      "origin_x": 240,
-      "origin_y": -1000,
-      "target_x": 240,
-      "target_y": 720,
-      "path": "origin_to_target",
-      "target": [
-        240,
-        720
-      ],
-      "scale": 1
-    },
-    {
-      "at": 51,
       "gap": 1,
       "count": 20,
       "type": "yellowDown",
@@ -96,10 +14,16 @@
       "shoot": "shoot_path_to_hero",
       "shoot_every": 2,
       "shoot_once": true,
+      "scale": 1,
+      "shot_once": true
+    },
+    {
+      "at": 10,
+      "star_speed": 50,
       "scale": 1
     },
     {
-      "at": 71,
+      "at": 10,
       "gap": 0.5,
       "count": 10,
       "type": "trenDer",
@@ -109,17 +33,12 @@
       "target_y": null,
       "loops": 2,
       "powerup": "power",
-      "shot_once": true,
       "shoot_once": true,
-      "scale": 1
+      "scale": 1,
+      "shot_every": 0
     },
     {
-      "at": 10,
-      "star_speed": 50,
-      "scale": 1
-    },
-    {
-      "at": 101,
+      "at": 15,
       "gap": 0.5,
       "count": 10,
       "type": "trenDiagonalIzq",
@@ -138,7 +57,7 @@
       "scale": 1
     },
     {
-      "at": 201,
+      "at": 20,
       "gap": 0.5,
       "count": 10,
       "type": "trenDiagonalDer",
@@ -160,12 +79,12 @@
       "scale": 1
     },
     {
-      "at": 20,
-      "star_speed": 10,
+      "at": 30,
+      "star_speed": 30,
       "scale": 1
     },
     {
-      "at": 301,
+      "at": 30,
       "gap": 2,
       "count": 15,
       "type": "yellowDown",
@@ -183,26 +102,17 @@
       "scale": 1
     },
     {
-      "at": 351,
-      "gap": 0.5,
-      "count": 10,
-      "type": "trenDiagonalDer",
-      "origin_x": [
-        "max",
-        40
-      ],
-      "origin_y": -40,
-      "target_x": null,
-      "target_y": null,
+      "at": 35,
+      "gap": 0,
+      "count": 1,
+      "type": "boss1",
+      "scale": 1,
       "loops": 1,
-      "powerup": "speed",
-      "shot_every": 2,
-      "shot": "shot_path_to_hero",
-      "shot_once": true,
-      "shoot_every": 2,
-      "shoot": "shoot_path_to_hero",
-      "shoot_once": true,
-      "scale": 1
+      "origin_x": 200,
+      "origin_y": -100,
+      "shot": "shot_path_triple_down",
+      "shot_every": 1.5,
+      "powerup": "speed"
     },
     {
       "at": 40,
@@ -241,6 +151,28 @@
       "at": 50,
       "gap": 0.5,
       "count": 10,
+      "type": "trenDiagonalDer",
+      "origin_x": [
+        "max",
+        40
+      ],
+      "origin_y": -40,
+      "target_x": null,
+      "target_y": null,
+      "loops": 1,
+      "powerup": "speed",
+      "shot_every": 2,
+      "shot": "shot_path_to_hero",
+      "shot_once": true,
+      "shoot_every": 2,
+      "shoot": "shoot_path_to_hero",
+      "shoot_once": true,
+      "scale": 1
+    },
+    {
+      "at": 55,
+      "gap": 0.5,
+      "count": 10,
       "type": "yellowDown",
       "origin_x": "rand",
       "origin_y": -40,
@@ -256,19 +188,8 @@
       "scale": 1
     },
     {
-      "at": 55,
-      "gap": 0.5,
-      "count": 15,
-      "type": "trenDer",
-      "origin_x": -40,
-      "origin_y": 40,
-      "target_x": null,
-      "target_y": null,
-      "loops": 2,
-      "powerup": "power",
-      "shot_once": true,
-      "shoot_once": true,
-      "scale": 1
+      "at": 60,
+      "star_speed": 10
     },
     {
       "at": 60,
@@ -302,7 +223,22 @@
       "scale": 1
     },
     {
-      "at": 80,
+      "at": 70,
+      "gap": 0.5,
+      "count": 15,
+      "type": "trenDer",
+      "origin_x": -40,
+      "origin_y": 40,
+      "target_x": null,
+      "target_y": null,
+      "loops": 2,
+      "powerup": "power",
+      "shot_once": true,
+      "shoot_once": true,
+      "scale": 1
+    },
+    {
+      "at": 70,
       "gap": 0.3,
       "count": 30,
       "type": "yellowDown",
@@ -320,7 +256,7 @@
       "scale": 1
     },
     {
-      "at": 90,
+      "at": 80,
       "gap": 0.3,
       "count": 10,
       "type": "trenDiagonalIzq",
@@ -339,7 +275,7 @@
       "scale": 1
     },
     {
-      "at": 100,
+      "at": 80,
       "gap": 0.3,
       "count": 10,
       "type": "trenDiagonalDer",
@@ -361,7 +297,7 @@
       "scale": 1
     },
     {
-      "at": 110,
+      "at": 90,
       "gap": 0.2,
       "count": 50,
       "type": "yellowDown",
@@ -379,7 +315,7 @@
       "scale": 1
     },
     {
-      "at": 120,
+      "at": 100,
       "gap": 0.3,
       "count": 12,
       "type": "zigZagDown1",
@@ -393,7 +329,7 @@
       "scale": 1
     },
     {
-      "at": 120,
+      "at": 100,
       "gap": 0.3,
       "count": 12,
       "type": "zigZagDown2",
@@ -409,50 +345,9 @@
       "scale": 1
     },
     {
-      "at": 140,
-      "gap": 0.3,
-      "count": 12,
-      "type": "trenDiagonalIzq",
-      "origin_x": -40,
-      "origin_y": -40,
-      "target_x": null,
-      "target_y": null,
-      "loops": 1,
-      "powerup": "power",
-      "shot": "shot_path_to_hero",
-      "shot_every": 2,
-      "shot_once": true,
-      "shoot": "shoot_path_to_hero",
-      "shoot_every": 2,
-      "shoot_once": true,
-      "scale": 1
-    },
-    {
-      "at": 140,
-      "gap": 0.3,
-      "count": 12,
-      "type": "trenDiagonalDer",
-      "origin_x": [
-        "max",
-        40
-      ],
-      "origin_y": -40,
-      "target_x": null,
-      "target_y": null,
-      "loops": 1,
-      "powerup": "speed",
-      "shot": "shot_path_to_hero",
-      "shot_every": 2,
-      "shot_once": true,
-      "shoot": "shoot_path_to_hero",
-      "shoot_every": 2,
-      "shoot_once": true,
-      "scale": 1
-    },
-    {
-      "at": 150,
+      "at": 115,
       "gap": 0.5,
-      "count": 20,
+      "count": 30,
       "type": "randomLeftToRight",
       "origin_x": -40,
       "origin_y": "rand_half",
@@ -468,9 +363,9 @@
       "scale": 1
     },
     {
-      "at": 155,
+      "at": 115,
       "gap": 0.5,
-      "count": 20,
+      "count": 30,
       "type": "randomRightToLeft",
       "origin_x": [
         "max",
@@ -489,7 +384,30 @@
       "scale": 1
     },
     {
-      "at": 150,
+      "at": 125,
+      "gap": 0.3,
+      "count": 12,
+      "type": "trenDiagonalIzq",
+      "origin_x": -40,
+      "origin_y": -40,
+      "target_x": null,
+      "target_y": null,
+      "loops": 1,
+      "powerup": "power",
+      "shot": "shot_path_to_hero",
+      "shot_every": 2,
+      "shot_once": true,
+      "shoot": "shoot_path_to_hero",
+      "shoot_every": 2,
+      "shoot_once": true,
+      "scale": 1
+    },
+    {
+      "at": 135,
+      "star_speed": 50
+    },
+    {
+      "at": 140,
       "type": "snake_head",
       "origin_x": -40,
       "origin_y": 80,
@@ -503,7 +421,7 @@
         "spacing": 40
       },
       "shot": "shot_path_double_down",
-      "shot_every": 3,
+      "shot_every": 1.5,
       "shoot": "shoot_path_double_down",
       "shoot_every": 3,
       "scale": 1
