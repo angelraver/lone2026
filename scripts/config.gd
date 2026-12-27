@@ -67,3 +67,31 @@ static func left_limit(pos: Vector2) -> bool:
 
 static func randi_limit(limit: int) -> int:
 	return randi() % limit
+
+static func read_json_file(path: String) -> Dictionary:
+	if not FileAccess.file_exists(path):
+		push_error("GameConfig: could not open %s" % path)
+		return {}
+	var file := FileAccess.open(path, FileAccess.READ)
+	if file == null:
+		push_error("GameConfig: could not open %s" % path)
+		return {}
+	var bytes := file.get_buffer(file.get_length())
+	file.close()
+	var text := ""
+	if bytes.size() >= 2 and bytes[0] == 0xFF and bytes[1] == 0xFE:
+		text = bytes.get_string_from_utf16()
+	elif bytes.size() >= 2 and bytes[0] == 0xFE and bytes[1] == 0xFF:
+		var swapped := PackedByteArray()
+		swapped.resize(bytes.size())
+		for i in range(0, bytes.size() - 1, 2):
+			swapped[i] = bytes[i + 1]
+			swapped[i + 1] = bytes[i]
+		text = swapped.get_string_from_utf16()
+	else:
+		text = bytes.get_string_from_utf8()
+	var parsed = JSON.parse_string(text)
+	if typeof(parsed) != TYPE_DICTIONARY:
+		push_error("GameConfig: invalid JSON in %s" % path)
+		return {}
+	return parsed

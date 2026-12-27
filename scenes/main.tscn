@@ -26,9 +26,7 @@ color = Color(0, 0, 0, 1)
 [node name="Stars" parent="Background/Playfield" unique_id=914938934 instance=ExtResource("7")]
 
 
-[node name="Terrain" type="Sprite2D" parent="Background/Playfield" unique_id=914938935]
-z_index = 2
-centered = false
+[node name="Maps" type="Node2D" parent="Background/Playfield"]
 
 [node name="Ambients" type="Node2D" parent="Background/Playfield"]
 

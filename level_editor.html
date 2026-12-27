@@ -121,8 +121,8 @@
     max-height: calc(100vh - 150px);
     overflow: auto;
   }
-  #enemyList {
-    max-height: calc((100vh - 150px) / 2);
+  #enemyList, #ambientList, #mapList {
+    max-height: calc((100vh - 210px) / 3);
   }
   .enemy-card {
     display: grid;
@@ -359,13 +359,15 @@
   </div>
   <button id="copyBtn" class="copy" disabled>JSON TO CLIPBOARD</button>
 </header>
-<div id="status" class="status">Choose the project <b>data</b> folder to load levels.json, enemies.json and level files.</div>
+<div id="status" class="status">Choose the project <b>data</b> folder to load levels.json, enemies.json, ambient.json, maps/grids and level files.</div>
 <main id="main" class="hidden">
   <aside>
     <div class="panel-title">ENEMIES <span id="enemyCount">0</span></div>
     <div id="enemyList" class="enemy-list"></div>
     <div class="panel-title" style="margin-top:14px">AMBIENT <span id="ambientCount">0</span></div>
     <div id="ambientList" class="enemy-list"></div>
+    <div class="panel-title" style="margin-top:14px">MAPS <span id="mapCount">0</span></div>
+    <div id="mapList" class="enemy-list"></div>
   </aside>
   <section class="workspace">
     <div id="meta" class="meta"></div>
@@ -391,6 +393,8 @@ const enemyList = $("#enemyList");
 const enemyCount = $("#enemyCount");
 const ambientList = $("#ambientList");
 const ambientCount = $("#ambientCount");
+const mapList = $("#mapList");
+const mapCount = $("#mapCount");
 const metaEl = $("#meta");
 const dropZone = $("#dropZone");
 const timelineHead = $("#timelineHead");
@@ -405,12 +409,16 @@ const state = {
   enemyKeys: [],
   ambient: {},
   ambientKeys: [],
+  maps: {},
+  mapKeys: [],
+  tilesets: {},
   selectedKey: "",
   level: null,
   dirty: false
 };
 
-const KNOWN_WAVE_KEYS = new Set(["at", "gap", "count", "type", "loops", "powerup", "shoot", "shoot_every", "shoot_once", "targets", "lines", "formation", "star_speed", "rotation", "rotation_speed", "origin_x", "origin_y", "target_x", "target_y", "scale"]);
+const KNOWN_WAVE_KEYS = new Set(["at", "gap", "count", "type", "loops", "powerup", "shoot", "shoot_every", "shoot_once", "targets", "lines", "formation", "star_speed", "rotation", "rotation_speed", "origin_x", "origin_y", "target_x", "target_y", "scale", "kind", "map", "speed", "speed_px", "direction"]);
+const MAP_DIRECTIONS = ["static", "top", "right", "bottom", "left"];
 const SHOT_PATHS = ["", "shot_path_to_hero", "shot_path_double_down", "shot_path_triple_down", "shot_path_septuple_down", "shot_path_octuple_radial", "shot_path_quindecuple_radial"];
 const AMBIENT_CONTROL_ITEMS = [
   { key: "star_speed", label: "Background Star Speed", defaultSpeed: 1, kind: "control" }
@@ -442,8 +450,9 @@ function normalizePath(file) {
   const relative = (file.webkitRelativePath || name).replace(/\\/g, "/");
   const marker = relative.indexOf("data/");
   if (marker >= 0) return relative.slice(marker);
-  if (name === "levels.json" || name === "enemies.json") return "data/" + name;
+  if (["levels.json", "enemies.json", "ambient.json", "powerups.json", "maps.json"].includes(name)) return "data/" + name;
   if (/^nivel.+\.json$/i.test(name)) return "data/levels/" + name;
+  if (relative.startsWith("grids/") || relative.startsWith("tiles/")) return "data/maps/" + relative;
   return "data/" + relative;
 }
 
@@ -671,6 +680,7 @@ function renderPalette() {
     enemyList.appendChild(card);
   }
   renderAmbientPalette();
+  renderMapPalette();
 }
 
 function isAmbientType(type) {
@@ -757,6 +767,109 @@ function renderAmbientPalette() {
     });
     card.addEventListener("click", () => addWave(item.key));
     ambientList.appendChild(card);
+  }
+}
+
+function mapDragKey(name) {
+  return "map:" + name;
+}
+
+function isMapType(type) {
+  return typeof type === "string" && type.startsWith("map:");
+}
+
+function isMapWave(wave) {
+  return !!wave && (wave.kind === "map" || (typeof wave.map === "string" && wave.map !== "" && !wave.type));
+}
+
+function mapDimensions(def, tileset) {
+  const rows = Array.isArray(def && def.rows) ? def.rows : [];
+  let maxCols = 0;
+  for (const row of rows) {
+    if (Array.isArray(row)) maxCols = Math.max(maxCols, row.length);
+  }
+  const tileSize = Math.max(1, Number(tileset && tileset.tile_size) || Number(def && def.tile_size) || 40);
+  return { w: maxCols * tileSize, h: rows.length * tileSize, tileSize: tileSize };
+}
+
+function isMapToken(token) {
+  const t = String(token ?? "").trim().toLowerCase();
+  return t !== "" && t !== "." && t !== ".." && t !== "none" && t !== "null";
+}
+
+function makeMapIcon(def, tileset) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 72;
+  canvas.height = 44;
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#050505";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  const rows = Array.isArray(def && def.rows) ? def.rows : [];
+  if (rows.length === 0) {
+    ctx.fillStyle = "#ff6b6b";
+    ctx.font = "10px monospace";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("NO ROWS", canvas.width / 2, canvas.height / 2);
+    return canvas;
+  }
+  let maxCols = 0;
+  for (const row of rows) {
+    if (Array.isArray(row)) maxCols = Math.max(maxCols, row.length);
+  }
+  const cellW = canvas.width / Math.max(1, maxCols);
+  const cellH = canvas.height / rows.length;
+  for (let y = 0; y < rows.length; y++) {
+    const row = rows[y];
+    if (!Array.isArray(row)) continue;
+    for (let x = 0; x < row.length; x++) {
+      if (!isMapToken(row[x])) continue;
+      ctx.fillStyle = (x + y) % 2 === 0 ? "#5ef2c2" : "#3bb995";
+      ctx.fillRect(Math.floor(x * cellW), Math.floor(y * cellH), Math.max(1, Math.ceil(cellW)), Math.max(1, Math.ceil(cellH)));
+    }
+  }
+  return canvas;
+}
+
+function renderMapPalette() {
+  mapList.innerHTML = "";
+  state.mapKeys = Object.keys(state.maps).sort();
+  mapCount.textContent = String(state.mapKeys.length);
+  for (const key of state.mapKeys) {
+    const def = state.maps[key];
+    const tileset = state.tilesets[String(def.tiles || "")] || null;
+    const dims = mapDimensions(def, tileset);
+    const dragKey = mapDragKey(key);
+    const card = document.createElement("div");
+    card.className = "enemy-card";
+    card.draggable = true;
+    card.title = "Drag into the level or click to add a map wave";
+    card.appendChild(makeMapIcon(def, tileset));
+    const info = document.createElement("div");
+    const name = document.createElement("strong");
+    name.textContent = key;
+    const stats = document.createElement("span");
+    stats.textContent = "speed: " + formatValue(def.speed_px ?? 0) + " tiles: " + formatValue(def.tiles ?? "-");
+    const size = document.createElement("div");
+    size.className = "enemy-origin";
+    size.textContent = "w " + String(dims.w) + " , h " + String(dims.h);
+    info.appendChild(name);
+    info.appendChild(stats);
+    info.appendChild(size);
+    card.appendChild(info);
+    card.addEventListener("dragstart", (event) => {
+      event.dataTransfer.setData("text/plain", dragKey);
+      event.dataTransfer.effectAllowed = "copy";
+      draggingType = dragKey;
+      card.classList.add("dragging");
+    });
+    card.addEventListener("dragend", () => {
+      card.classList.remove("dragging");
+      draggingType = "";
+      clearDropFeedback();
+    });
+    card.addEventListener("click", () => addWave(dragKey));
+    mapList.appendChild(card);
   }
 }
 
@@ -996,7 +1109,51 @@ function renderAmbientObjectWave(wave, index) {
   return card;
 }
 
+function renderMapWave(wave, index) {
+  const card = document.createElement("article");
+  card.className = "wave-card";
+  const head = document.createElement("div");
+  head.className = "wave-head";
+  const def = state.maps[String(wave.map || "")] || {};
+  const tileset = state.tilesets[String(def.tiles || "")] || null;
+  head.appendChild(makeMapIcon(def, tileset));
+
+  addMiniNumber(head, "AT", wave.at ?? 0, 0.5, (value) => { wave.at = value; }, true);
+
+  const typeField = document.createElement("div");
+  typeField.className = "mini mini-type-text";
+  const typeLabel = document.createElement("label");
+  typeLabel.textContent = "MAP";
+  const typeValue = document.createElement("span");
+  typeValue.textContent = String(wave.map || "-");
+  typeField.appendChild(typeLabel);
+  typeField.appendChild(typeValue);
+  head.appendChild(typeField);
+
+  addMiniNumber(head, "SPEED", wave.speed ?? def.speed_px ?? 0, 1, (value) => { wave.speed = value; }, false, true);
+  const loopsInput = addMiniNumber(head, "LOOPS", wave.loops ?? 1, 1, (value) => { wave.loops = value; }, false, true);
+  loopsInput.title = "Number of full displacement routines (0 = repeat forever)";
+  addMiniSelect(head, "DIRECTION", MAP_DIRECTIONS.map((value) => ({ value, label: value })), wave.direction ?? "bottom", (value) => {
+    wave.direction = value;
+    renderWaves();
+  }, true);
+  addMiniProp(head, "ORIGIN X", wave.origin_x, wave, "origin_x");
+  addMiniProp(head, "ORIGIN Y", wave.origin_y, wave, "origin_y");
+
+  const del = document.createElement("button");
+  del.className = "delete";
+  del.textContent = "X";
+  del.title = "Delete wave";
+  del.addEventListener("click", () => deleteWave(index));
+  head.appendChild(del);
+  card.appendChild(head);
+  return card;
+}
+
 function renderWave(wave, index) {
+  if (isMapWave(wave)) {
+    return renderMapWave(wave, index);
+  }
   if (isAmbientControlWave(wave)) {
     return renderAmbientControlWave(wave, index);
   }
@@ -1220,6 +1377,19 @@ function timelineTotal() {
   return Math.max(1, Number(state.level && state.level.time) || 1);
 }
 
+function waveLabel(wave, index) {
+  if (isMapWave(wave)) {
+    return "MAP " + (index + 1) + " · " + String(wave.map || "-") + " · at " + (wave.at ?? 0);
+  }
+  if (isAmbientControlWave(wave)) {
+    return "AMBIENT " + (index + 1) + " · star_speed " + (wave.star_speed ?? 1) + " · at " + (wave.at ?? 0);
+  }
+  if (isAmbientObjectWave(wave)) {
+    return "AMBIENT " + (index + 1) + " · " + wave.type + " · at " + (wave.at ?? 0);
+  }
+  return "WAVE " + (index + 1) + " · " + wave.type + " · at " + (wave.at ?? 0);
+}
+
 function renderTimeline() {
   timelineHead.innerHTML = "";
   timelineBar.innerHTML = "";
@@ -1276,17 +1446,19 @@ function renderTimeline() {
       marker.style.top = top;
       const offset = (slot - (shown.length - 1) / 2) * 10;
       marker.style.left = "calc(50% " + (offset < 0 ? "- " : "+ ") + Math.abs(offset) + "px)";
-      const isAmbient = isAmbientWave(item.wave);
-      marker.title = isAmbientControlWave(item.wave)
-        ? "AMBIENT " + (item.index + 1) + " · star_speed " + (item.wave.star_speed ?? 1) + " · at " + (item.wave.at ?? 0)
-        : isAmbientObjectWave(item.wave)
-          ? "AMBIENT " + (item.index + 1) + " · " + item.wave.type + " · at " + (item.wave.at ?? 0)
-          : "WAVE " + (item.index + 1) + " · " + item.wave.type + " · at " + (item.wave.at ?? 0);
+      marker.title = waveLabel(item.wave, item.index);
 
       const canvas = document.createElement("canvas");
       canvas.width = 10;
       canvas.height = 10;
-      if (isAmbientControlWave(item.wave)) {
+      if (isMapWave(item.wave)) {
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#5ef2c2";
+        ctx.fillRect(1, 1, 8, 8);
+        ctx.fillStyle = "#06110d";
+        ctx.fillRect(3, 3, 2, 2);
+        ctx.fillRect(6, 5, 2, 2);
+      } else if (isAmbientControlWave(item.wave)) {
         const ctx = canvas.getContext("2d");
         ctx.fillStyle = "#d2b84f";
         ctx.fillRect(1, 1, 8, 8);
@@ -1308,12 +1480,7 @@ function renderTimeline() {
         if (!target) return;
         target.at = value;
         marker.style.top = (nextRatio * 100) + "%";
-        const amb = isAmbientControlWave(target);
-        marker.title = amb
-          ? "AMBIENT " + (item.index + 1) + " · star_speed " + (target.star_speed ?? 1) + " · at " + value
-          : isAmbientObjectWave(target)
-            ? "AMBIENT " + (item.index + 1) + " · " + target.type + " · at " + value
-            : "WAVE " + (item.index + 1) + " · " + target.type + " · at " + value;
+        marker.title = waveLabel(target, item.index);
       };
 
       marker.addEventListener("pointerdown", (event) => {
@@ -1351,7 +1518,12 @@ function renderTimeline() {
 
 function addWave(type, insertIndex) {
   if (!state.level) return;
-  if (!state.enemies[type] && !isAmbientType(type)) {
+  const mapKey = isMapType(type) ? type.slice(4) : "";
+  if (mapKey && !state.maps[mapKey]) {
+    toast("Unknown map: " + mapKey, true);
+    return;
+  }
+  if (!mapKey && !state.enemies[type] && !isAmbientType(type)) {
     toast("Unknown type: " + type, true);
     return;
   }
@@ -1361,7 +1533,20 @@ function addWave(type, insertIndex) {
     lastAt = Math.max(lastAt, Number(wave.at) || 0);
   }
   let wave;
-  if (type === "star_speed") {
+  if (mapKey) {
+    const def = state.maps[mapKey];
+    const dims = mapDimensions(def, state.tilesets[String(def.tiles || "")] || null);
+    wave = {
+      at: lastAt + 5,
+      kind: "map",
+      map: mapKey,
+      speed: Number(def.speed_px ?? 0),
+      loops: 1,
+      direction: "bottom",
+      origin_x: 0,
+      origin_y: -dims.h,
+    };
+  } else if (type === "star_speed") {
     wave = { at: lastAt + 5, star_speed: 1 };
   } else {
     const def = state.ambient[type] || state.enemies[type] || {};
@@ -1515,6 +1700,18 @@ folderInput.addEventListener("change", async (event) => {
       state.ambient = {};
     }
     state.ambientKeys = Object.keys(state.ambient);
+    state.maps = {};
+    state.tilesets = {};
+    for (const [path, file] of state.files) {
+      const gridMatch = /^data\/maps\/grids\/(.+)\.json$/i.exec(path);
+      const tilesMatch = /^data\/maps\/tiles\/(.+)\.json$/i.exec(path);
+      if (gridMatch) {
+        try { state.maps[gridMatch[1]] = JSON.parse(await readFileText(file)); } catch (_) {}
+      } else if (tilesMatch) {
+        try { state.tilesets[tilesMatch[1]] = JSON.parse(await readFileText(file)); } catch (_) {}
+      }
+    }
+    state.mapKeys = Object.keys(state.maps).sort();
     state.dirty = false;
     const keys = levelKeys();
     if (keys.length === 0) {

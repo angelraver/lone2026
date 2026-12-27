@@ -4,6 +4,7 @@ class_name Levels
 const C = preload("res://scripts/config.gd")
 const E = preload("res://scripts/enemy_defs.gd")
 const A = preload("res://scripts/ambient_defs.gd")
+const MAP = preload("res://scripts/map_defs.gd")
 const DATA_PATH := "res://data/levels.json"
 const LEVELS_DIR := "res://data/levels/"
 
@@ -20,15 +21,7 @@ static var _wave_uid: int = 0
 static func _load_registry() -> Dictionary:
 	if not _registry_cache.is_empty():
 		return _registry_cache
-	var file := FileAccess.open(DATA_PATH, FileAccess.READ)
-	if file == null:
-		push_error("Levels: could not open %s" % DATA_PATH)
-		return {}
-	var parsed = JSON.parse_string(file.get_as_text())
-	if typeof(parsed) != TYPE_DICTIONARY:
-		push_error("Levels: invalid JSON in %s" % DATA_PATH)
-		return {}
-	_registry_cache = parsed
+	_registry_cache = C.read_json_file(DATA_PATH)
 	return _registry_cache
 
 static func _level_path(value: Variant) -> String:
@@ -50,13 +43,8 @@ static func _load_level_body(key: String) -> Dictionary:
 	if path == "":
 		push_warning("Levels: empty file for level %s" % key)
 		return {}
-	var file := FileAccess.open(path, FileAccess.READ)
-	if file == null:
-		push_error("Levels: could not open %s" % path)
-		return {}
-	var parsed = JSON.parse_string(file.get_as_text())
-	if typeof(parsed) != TYPE_DICTIONARY:
-		push_error("Levels: invalid JSON in %s" % path)
+	var parsed := C.read_json_file(path)
+	if parsed.is_empty():
 		return {}
 	_level_cache[key] = parsed
 	return parsed
@@ -90,13 +78,13 @@ static func next_level(n: int) -> int:
 			return ids[i + 1]
 	return 0
 
-static func _resolve_x(v, enemy_type: String = "") -> float:
+static func _resolve_x(v, enemy_type: String = "", size: Vector2 = Vector2.ZERO) -> float:
 	if typeof(v) == TYPE_ARRAY:
 		var arr: Array = v
-		var base := _resolve_x_scalar(arr[0], enemy_type) if arr.size() > 0 else 0.0
+		var base := _resolve_x_scalar(arr[0], enemy_type, size) if arr.size() > 0 else 0.0
 		var offset := float(arr[1]) if arr.size() > 1 else 0.0
 		return base + offset
-	return _resolve_x_scalar(v, enemy_type)
+	return _resolve_x_scalar(v, enemy_type, size)
 
 static func _def_for_type(t: String) -> Dictionary:
 	if E.defs().has(t):
@@ -118,9 +106,8 @@ static func _wave_or_def(wave: Dictionary, def: Dictionary, key: String, default
 		return value
 	return default
 
-static func _resolve_x_scalar(v, enemy_type: String = "") -> float:
-	var def := _def_for_type(enemy_type)
-	var w := float(def.get("w", C.ENEMY_SIZE))
+static func _resolve_x_scalar(v, enemy_type: String = "", size: Vector2 = Vector2.ZERO) -> float:
+	var w := size.x if size.x > 0.0 else float(_def_for_type(enemy_type).get("w", C.ENEMY_SIZE))
 	var max_x := maxf(0.0, C.PLAY_W - w)
 	if typeof(v) == TYPE_STRING:
 		match String(v):
@@ -134,17 +121,16 @@ static func _resolve_x_scalar(v, enemy_type: String = "") -> float:
 		return float(C.randi_limit(max(1, int(max_x) + 1)))
 	return float(v)
 
-static func _resolve_y(v, enemy_type: String) -> float:
+static func _resolve_y(v, enemy_type: String, size: Vector2 = Vector2.ZERO) -> float:
 	if typeof(v) == TYPE_ARRAY:
 		var arr: Array = v
-		var base := _resolve_y_scalar(arr[0], enemy_type) if arr.size() > 0 else 0.0
+		var base := _resolve_y_scalar(arr[0], enemy_type, size) if arr.size() > 0 else 0.0
 		var offset := float(arr[1]) if arr.size() > 1 else 0.0
 		return base + offset
-	return _resolve_y_scalar(v, enemy_type)
+	return _resolve_y_scalar(v, enemy_type, size)
 
-static func _resolve_y_scalar(v, enemy_type: String) -> float:
-	var def := _def_for_type(enemy_type)
-	var h := float(def.get("h", C.ENEMY_SIZE))
+static func _resolve_y_scalar(v, enemy_type: String, size: Vector2 = Vector2.ZERO) -> float:
+	var h := size.y if size.y > 0.0 else float(_def_for_type(enemy_type).get("h", C.ENEMY_SIZE))
 	var max_y := maxf(0.0, C.PLAY_H - h)
 	if typeof(v) == TYPE_STRING:
 		match String(v):
@@ -396,6 +382,37 @@ static func _expand_event_wave(wave: Dictionary) -> Array:
 		})
 	return events
 
+static func _normalize_map_direction(v) -> String:
+	var d := String(v).strip_edges().to_lower()
+	if d in ["static", "top", "right", "bottom", "left"]:
+		return d
+	return "static"
+
+static func _expand_map_wave(wave: Dictionary) -> Array:
+	var map_name := String(wave.get("map", "")).strip_edges()
+	if map_name == "":
+		return []
+	var size := MAP.map_size(map_name)
+	var grid := MAP.get_grid(map_name)
+	var speed_val = wave.get("speed", wave.get("speed_px", null))
+	var speed := float(speed_val) if speed_val != null else MAP.default_speed(map_name)
+	var loops := maxi(0, int(wave.get("loops", 1)))
+	var x := _resolve_x(_wave_or_def(wave, grid, "origin_x", null), "", size)
+	var y := _resolve_y(_wave_or_def(wave, grid, "origin_y", null), "", size)
+	return [{
+		"spawnAt": float(wave.get("at", 0.0)),
+		"kind": "map",
+		"map": map_name,
+		"x": x,
+		"y": y,
+		"w": size.x,
+		"h": size.y,
+		"speed": speed,
+		"loops": loops,
+		"direction": _normalize_map_direction(wave.get("direction", "static")),
+		"spawned": false,
+	}]
+
 static func level_config(n: int) -> Dictionary:
 	var src := _load_level_body(str(n))
 	if src.is_empty():
@@ -410,7 +427,9 @@ static func level_config(n: int) -> Dictionary:
 		for w in waves:
 			if typeof(w) != TYPE_DICTIONARY:
 				continue
-			if w.has("star_speed") and String(w.get("type", "")) == "":
+			if String(w.get("kind", "")) == "map" or (String(w.get("map", "")) != "" and String(w.get("type", "")) == ""):
+				enemys.append_array(_expand_map_wave(w))
+			elif w.has("star_speed") and String(w.get("type", "")) == "":
 				enemys.append_array(_expand_event_wave(w))
 			elif A.defs().has(String(w.get("type", ""))):
 				enemys.append_array(_expand_ambient_wave(w))

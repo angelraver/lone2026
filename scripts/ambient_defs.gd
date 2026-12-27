@@ -1,6 +1,7 @@
 extends RefCounted
 class_name AmbientDefs
 
+const C = preload("res://scripts/config.gd")
 const DATA_PATH := "res://data/ambient.json"
 const ASSETS_DIR := "res://assets/images/"
 
@@ -10,15 +11,7 @@ static var _warned: Dictionary = {}
 static func defs() -> Dictionary:
 	if not _cache.is_empty():
 		return _cache
-	var file := FileAccess.open(DATA_PATH, FileAccess.READ)
-	if file == null:
-		push_error("AmbientDefs: could not open %s" % DATA_PATH)
-		return {}
-	var parsed = JSON.parse_string(file.get_as_text())
-	if typeof(parsed) != TYPE_DICTIONARY:
-		push_error("AmbientDefs: invalid JSON in %s" % DATA_PATH)
-		return {}
-	_cache = parsed
+	_cache = C.read_json_file(DATA_PATH)
 	return _cache
 
 static func texture_path(d: Dictionary) -> String:

@@ -22,7 +22,7 @@ const HERO_BANKING := true
 @onready var playfield_node: Node2D = $Background/Playfield
 @onready var stars_node = $Background/Playfield/Stars
 @onready var ambients_node: Node2D = $Background/Playfield/Ambients
-@onready var terrain: Sprite2D = $Background/Playfield/Terrain
+@onready var maps_node: Node2D = $Background/Playfield/Maps
 @onready var hero: AnimatedSprite2D = $World/Hero
 @onready var enemies_node: Node2D = $World/Enemies
 @onready var powerups_node: Node2D = $World/Powerups
@@ -71,6 +71,7 @@ var enemys: Array = []
 var enemy_shots: Array = []
 var powerups: Array = []
 var ambients: Array = []
+var maps: Array = []
 
 var hero_hit: bool = false
 const HERO_FRAME_TOTAL: int = 6
@@ -103,8 +104,6 @@ var powerup_tex_cache: Dictionary = {} # type -> {sprite_frames, w, h}
 var wave_powerups: Dictionary = {} # wave_id -> {remaining:int, total:int, powerup:String, dropped:bool}
 var snake_groups: Dictionary = {} # group_id -> {trail:Array, head_dist:float, spacing:float, members:Array}
 var missing_enemy_warned: Dictionary = {}
-var terrain_speed_px := 0.0
-var terrain_active := false
 var audio: Node
 
 func _ready() -> void:
@@ -126,7 +125,7 @@ func _process(delta: float) -> void:
 		stars_node.step_motion(delta, false)
 	if screen_name == "action":
 		_update_ambients(delta)
-		_update_terrain(delta)
+		_update_maps(delta)
 		_update_enemy_shots(delta)
 		_update_enemies(delta)
 		_update_powerups(delta)
@@ -262,13 +261,13 @@ func _clear_world() -> void:
 	_clear_nodes(explosions_node)
 	_clear_nodes(ambients_node)
 	ambients.clear()
+	_clear_maps()
 	shots.clear()
 	enemys.clear()
 	enemy_shots.clear()
 	powerups.clear()
 	wave_powerups.clear()
 	snake_groups.clear()
-	_clear_terrain()
 
 func _clear_nodes(node: Node) -> void:
 	for c in node.get_children():
@@ -304,7 +303,6 @@ func _new_game() -> void:
 	hero.visible = true
 	hero.frame = 0
 	hero.play(&"move")
-	_setup_terrain()
 
 func start_level(level_num: int) -> void:
 	current_level = L.resolve_level(level_num, INITIAL_LEVEL)
@@ -679,32 +677,81 @@ func _update_ambients(delta: float) -> void:
 			n.position = Vector2(pos.x, pos.y)
 		n.visible = true
 
-func _clear_terrain() -> void:
-	terrain.texture = null
-	terrain.position = Vector2.ZERO
-	terrain.visible = false
-	terrain_speed_px = 0.0
-	terrain_active = false
+func _clear_maps() -> void:
+	_clear_nodes(maps_node)
+	maps.clear()
 
-func _setup_terrain() -> void:
-	_clear_terrain()
-	var map_data := MAP.build_texture(str(current_level))
-	if map_data.is_empty():
-		return
+func _spawn_map(entry: Dictionary) -> void:
+	var map_name := String(entry.get("map", ""))
+	var map_data := MAP.build_texture(map_name)
 	var tex: Texture2D = map_data.get("texture", null)
 	if tex == null:
+		push_warning("main: could not build map texture '%s'" % map_name)
 		return
-	terrain.texture = tex
-	terrain_speed_px = float(map_data.get("speed_px", 80.0))
-	var map_h := float((map_data.get("size", Vector2.ZERO) as Vector2).y)
-	terrain.position = Vector2(0.0, -map_h + C.PLAY_H)
-	terrain.visible = true
-	terrain_active = true
+	var pos := Vector2(float(entry.get("x", 0.0)), float(entry.get("y", 0.0)))
+	var node := Sprite2D.new()
+	node.texture = tex
+	node.centered = false
+	node.z_index = 2
+	node.position = pos
+	maps_node.add_child(node)
+	var size: Vector2 = map_data.get("size", Vector2.ZERO)
+	maps.append({
+		"map": map_name,
+		"node": node,
+		"x": pos.x,
+		"y": pos.y,
+		"origin_x": pos.x,
+		"origin_y": pos.y,
+		"w": size.x,
+		"h": size.y,
+		"speed_px": maxf(0.0, float(entry.get("speed", map_data.get("speed_px", 80.0)))),
+		"direction": String(entry.get("direction", "static")),
+		"loops": int(entry.get("loops", 1)),
+		"pass": 0,
+	})
 
-func _update_terrain(delta: float) -> void:
-	if not terrain_active or not terrain.visible:
-		return
-	terrain.position.y += terrain_speed_px * delta
+func _update_maps(delta: float) -> void:
+	for i in range(maps.size() - 1, -1, -1):
+		var m: Dictionary = maps[i]
+		var dir := String(m.get("direction", "static"))
+		if dir == "static":
+			continue
+		var speed := float(m.get("speed_px", 0.0))
+		if speed <= 0.0:
+			continue
+		var dist := speed * delta
+		var w := float(m.get("w", 0.0))
+		var h := float(m.get("h", 0.0))
+		var done := false
+		match dir:
+			"top":
+				m.y -= dist
+				done = (m.y + h < 0.0)
+			"bottom":
+				m.y += dist
+				done = (m.y > C.PLAY_H)
+			"left":
+				m.x -= dist
+				done = (m.x + w < 0.0)
+			"right":
+				m.x += dist
+				done = (m.x > C.PLAY_W)
+			_:
+				continue
+		var node: Sprite2D = m.node
+		node.position = Vector2(float(m.x), float(m.y))
+		if done:
+			var passes := int(m.get("pass", 0)) + 1
+			var loops := int(m.get("loops", 1))
+			if loops == 0 or passes < maxi(1, loops):
+				m.pass = passes
+				m.x = float(m.get("origin_x", 0.0))
+				m.y = float(m.get("origin_y", 0.0))
+				node.position = Vector2(float(m.x), float(m.y))
+			else:
+				node.queue_free()
+				maps.remove_at(i)
 
 # -------------------------
 # Enemies
@@ -774,6 +821,10 @@ func _load_level_enemys() -> void:
 		return
 	for enemy in list:
 		if bool(enemy.spawned):
+			continue
+		if String(enemy.get("kind", "")) == "map":
+			_spawn_map(enemy)
+			enemy["spawned"] = true
 			continue
 		if String(enemy.get("kind", "")) == "star_speed":
 			C.STAR_SPEED = maxi(0, int(enemy.get("star_speed", 1)))
