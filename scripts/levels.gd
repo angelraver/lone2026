@@ -206,6 +206,12 @@ static func _make_spawn(enemy_type: String, wave: Dictionary, spawn_at: float, w
 	var shot_every := float(_wave_or_def(wave, def, "shot_every", 1.0))
 	var shot_once := bool(_wave_or_def(wave, def, "shot_once", false))
 	var shot_type := String(_wave_or_def(wave, def, "shot_type", ""))
+	var dur_val = _wave_or_def(wave, def, "laser_duration", null)
+	if dur_val == null:
+		dur_val = _wave_or_def(wave, def, "laserduration", null)
+	var laser_duration := maxf(0.0, float(dur_val)) if dur_val != null else 0.0
+	var rot_val = _wave_or_def(wave, def, "laser_rotation_speed", null)
+	var laser_rotation_speed: Variant = rot_val
 	if shot_type == "laser" and String(shot) == "":
 		shot = "laser_down"
 	var scale := _resolve_scale(wave, def)
@@ -246,6 +252,8 @@ static func _make_spawn(enemy_type: String, wave: Dictionary, spawn_at: float, w
 		"shot_every": shot_every,
 		"shot_once": shot_once,
 		"shot_type": shot_type,
+		"laser_duration": laser_duration,
+		"laser_rotation_speed": laser_rotation_speed,
 		"loops": loops,
 		"spawned": false,
 		"wave_id": wave_id,

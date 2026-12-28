@@ -762,6 +762,7 @@ static func shot_path_registry() -> Dictionary:
 		"laser_top": shot_path_laser_top,
 		"laser_right": shot_path_laser_right,
 		"laser_left": shot_path_laser_left,
+		"laser_spin_cw": shot_path_laser_spin_cw,
 	}
 
 static func shot_path_to_hero(ctx: Dictionary) -> Dictionary:
@@ -806,6 +807,9 @@ static func shot_path_laser_right(ctx: Dictionary) -> Dictionary:
 
 static func shot_path_laser_left(ctx: Dictionary) -> Dictionary:
 	return _shot_path_laser(ctx, Vector2(-1.0, 0.0))
+
+static func shot_path_laser_spin_cw(ctx: Dictionary) -> Dictionary:
+	return _shot_path_laser(ctx, Vector2(0.0, -1.0))
 
 static func _shot_path_laser(ctx: Dictionary, dir: Vector2) -> Dictionary:
 	var origin: Vector2 = ctx.get("origin", Vector2.ZERO)

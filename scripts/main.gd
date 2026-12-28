@@ -179,6 +179,8 @@ func _load_assets() -> void:
 			"shot": d.get("shot", ""),
 			"shot_every": float(d.get("shot_every", 1.0)),
 			"shot_type": String(d.get("shot_type", "")),
+			"laser_duration": d.get("laser_duration", d.get("laserduration", null)),
+			"laser_rotation_speed": d.get("laser_rotation_speed", null),
 			"path": String(d.get("path", "")),
 			"rotation_mode": String(d.get("rotation_mode", "")),
 			"routines": routines_val if typeof(routines_val) == TYPE_ARRAY else [],
@@ -934,6 +936,7 @@ func _load_level_enemys() -> void:
 			"r": initial_r,
 			"path": path_points,
 			"path_f": 0.0,
+			"removed": false,
 			"hit": false,
 			"hits": 0,
 			"hp": int(enemy.get("hp", def.hp)),
@@ -943,6 +946,8 @@ func _load_level_enemys() -> void:
 			"shot_every": float(enemy.get("shot_every", 1.0)),
 			"shot_once": bool(enemy.get("shot_once", false)),
 			"shot_type": String(enemy.get("shot_type", def.get("shot_type", ""))),
+			"laser_duration": enemy.get("laser_duration", def.get("laser_duration", null)),
+			"laser_rotation_speed": enemy.get("laser_rotation_speed", def.get("laser_rotation_speed", null)),
 			"shot_cd": _enemy_shot_every(enemy),
 			"speed_px": float(enemy.get("s", def.speed)),
 			"shot_fired": false,
@@ -1260,6 +1265,7 @@ func _sample_path(path: Array, f: float) -> Vector3:
 
 func _free_enemy(index: int, destroyed: bool = false) -> void:
 	var e = enemys[index]
+	e["removed"] = true
 	if destroyed:
 		_on_enemy_destroyed(e)
 	var node = e.get("node")
@@ -1297,8 +1303,14 @@ func _laser_origin_for(enemy: Dictionary, dir: Vector2) -> Vector2:
 
 func _spawn_enemy_shot(enemy: Dictionary, shot_path: String = "shot_path_to_hero") -> void:
 	var origin := Vector2(float(enemy.x) + float(enemy.w) / 2.0, float(enemy.y) + float(enemy.h))
-	if String(enemy.get("shot_type", "")) == "laser" or shot_path.begins_with("laser_"):
-		var dir := Vector2(0.0, 1.0)
+	var rot_val = enemy.get("laser_rotation_speed", null)
+	var rot_speed := float(rot_val) if rot_val != null else (90.0 if shot_path == "laser_spin_cw" else 0.0)
+	var dur_val = enemy.get("laser_duration", enemy.get("laserduration", 0.0))
+	var duration := maxf(0.0, float(dur_val)) if dur_val != null else 0.0
+	if String(enemy.get("shot_type", "")) == "laser" and not shot_path.begins_with("laser_"):
+		shot_path = "laser_spin_cw" if not is_zero_approx(rot_speed) else "laser_down"
+	if shot_path.begins_with("laser_"):
+		var dir := Vector2(0.0, -1.0) if shot_path == "laser_spin_cw" else Vector2(0.0, 1.0)
 		match shot_path:
 			"laser_top":
 				dir = Vector2(0.0, -1.0)
@@ -1306,7 +1318,7 @@ func _spawn_enemy_shot(enemy: Dictionary, shot_path: String = "shot_path_to_hero
 				dir = Vector2(1.0, 0.0)
 			"laser_left":
 				dir = Vector2(-1.0, 0.0)
-		spawn_laser(_laser_origin_for(enemy, dir), dir, "enemy", 1)
+		spawn_laser(_laser_origin_for(enemy, dir), dir, "enemy", 1, duration, rot_speed, enemy)
 		return
 	var target := Vector2(hero.position.x, hero.position.y)
 	var shot := P.build_shot_path(shot_path, {"origin": origin, "target": target, "enemy": enemy})
@@ -1315,7 +1327,7 @@ func _spawn_enemy_shot(enemy: Dictionary, shot_path: String = "shot_path_to_hero
 	if String(shot.get("kind", "")) == "laser":
 		var ldir: Vector2 = shot.get("dir", Vector2(0.0, float(shot.get("dir_y", 1.0))))
 		var lorigin: Vector2 = shot.get("origin", _laser_origin_for(enemy, ldir))
-		spawn_laser(lorigin, ldir, "enemy", 1)
+		spawn_laser(lorigin, ldir, "enemy", 1, duration, rot_speed, enemy)
 		return
 	var shots: Array = shot.get("shots", [])
 	if shots.is_empty():
@@ -1411,7 +1423,7 @@ func _ensure_lasers_node() -> void:
 		world.move_child(node, explosions.get_index())
 	lasers_node = node
 
-func spawn_laser(origin_pos: Vector2, dir: Variant, owner_kind: String = "hero", damage: int = 1) -> Dictionary:
+func spawn_laser(origin_pos: Vector2, dir: Variant, owner_kind: String = "hero", damage: int = 1, duration: float = 0.0, rotation_speed: float = 0.0, source = null) -> Dictionary:
 	_ensure_lasers_node()
 	if not is_instance_valid(lasers_node) or tex_laser == null:
 		return {}
@@ -1422,6 +1434,7 @@ func spawn_laser(origin_pos: Vector2, dir: Variant, owner_kind: String = "hero",
 		dir_vec = Vector2(0.0, 1.0 if float(dir) > 0.0 else -1.0)
 	else:
 		dir_vec = Vector2(0.0, 1.0)
+	var continuous := duration > 0.0
 	var node := Sprite2D.new()
 	node.texture = tex_laser
 	node.centered = false
@@ -1430,15 +1443,20 @@ func spawn_laser(origin_pos: Vector2, dir: Variant, owner_kind: String = "hero",
 		"node": node,
 		"origin": origin_pos,
 		"dir": dir_vec,
+		"base_dir": dir_vec,
 		"dir_y": dir_vec.y,
 		"owner": owner_kind,
 		"damage": maxi(1, damage),
-		"state": "WARN",
+		"state": "ACTIVE" if continuous else "WARN",
 		"age": 0.0,
 		"active_age": 0.0,
-		"damage_accum": 0.0,
+		"damage_accum": C.LASER_DAMAGE_EVERY_SEC if continuous else 0.0,
+		"duration": maxf(0.0, duration),
+		"rotation_speed": float(rotation_speed),
+		"rotation_deg": 0.0,
+		"source": source,
 		"length": C.LASER_MAX_LEN_PX,
-		"width": maxf(2.0, C.LASER_WIDTH_PX * 0.25),
+		"width": C.LASER_WIDTH_PX if continuous else maxf(2.0, C.LASER_WIDTH_PX * 0.25),
 	}
 	lasers.append(laser)
 	_apply_laser_visual(laser)
@@ -1447,6 +1465,20 @@ func spawn_laser(origin_pos: Vector2, dir: Variant, owner_kind: String = "hero",
 func _update_lasers(delta: float) -> void:
 	for i in range(lasers.size() - 1, -1, -1):
 		var l: Dictionary = lasers[i]
+		var src = l.get("source")
+		if src is Dictionary and bool(src.get("removed", false)):
+			_free_laser(i)
+			continue
+		var rot_speed := float(l.get("rotation_speed", 0.0))
+		if not is_zero_approx(rot_speed):
+			var rot_deg := float(l.get("rotation_deg", 0.0)) + rot_speed * delta
+			l.rotation_deg = rot_deg
+			var base_dir: Vector2 = l.get("base_dir", Vector2(0.0, -1.0))
+			var new_dir := base_dir.rotated(deg_to_rad(rot_deg))
+			l.dir = new_dir
+			l.dir_y = new_dir.y
+		if src is Dictionary and src.has("x") and src.has("y") and src.has("w") and src.has("h"):
+			l.origin = _laser_origin_for(src, l.get("dir", Vector2(0.0, 1.0)))
 		l.age = float(l.age) + delta
 		if String(l.state) == "WARN":
 			l.length = C.LASER_MAX_LEN_PX
@@ -1459,16 +1491,26 @@ func _update_lasers(delta: float) -> void:
 				l.damage_accum = C.LASER_DAMAGE_EVERY_SEC
 		else:
 			l.active_age = float(l.active_age) + delta
-			l.length = minf(C.LASER_MAX_LEN_PX, float(l.length) + C.LASER_EXTEND_PX_PER_SEC * delta)
-			l.width = C.LASER_WIDTH_PX
-			l.damage_accum = float(l.damage_accum) + delta
-			if float(l.active_age) >= C.LASER_ACTIVE_SEC:
-				_free_laser(i)
-				continue
+			var duration := float(l.get("duration", 0.0))
+			if duration > 0.0:
+				l.length = C.LASER_MAX_LEN_PX
+				l.width = C.LASER_WIDTH_PX
+				l.damage_accum = float(l.damage_accum) + delta
+				if float(l.active_age) >= duration:
+					_free_laser(i)
+					continue
+			else:
+				l.length = minf(C.LASER_MAX_LEN_PX, float(l.length) + C.LASER_EXTEND_PX_PER_SEC * delta)
+				l.width = C.LASER_WIDTH_PX
+				l.damage_accum = float(l.damage_accum) + delta
+				if float(l.active_age) >= C.LASER_ACTIVE_SEC:
+					_free_laser(i)
+					continue
 		_apply_laser_visual(l)
-		var rect := _laser_rect(l)
-		if float(l.length) >= 1.0 and not C.rects_collide(rect.position, rect.size, Vector2.ZERO, Vector2(C.PLAY_W, C.PLAY_H)):
-			_free_laser(i)
+		if float(l.get("duration", 0.0)) <= 0.0:
+			var rect := _laser_rect(l)
+			if float(l.length) >= 1.0 and not C.rects_collide(rect.position, rect.size, Vector2.ZERO, Vector2(C.PLAY_W, C.PLAY_H)):
+				_free_laser(i)
 
 func _apply_laser_visual(l: Dictionary) -> void:
 	var node: Sprite2D = l.node
