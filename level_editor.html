@@ -121,8 +121,11 @@
     max-height: calc(100vh - 150px);
     overflow: auto;
   }
-  #enemyList, #ambientList, #mapList {
+  #ambientList, #mapList {
     max-height: calc((100vh - 210px) / 3);
+  }
+  #enemyList {
+    max-height: calc((100vh - 210px) * 2 / 3);
   }
   .enemy-card {
     display: grid;

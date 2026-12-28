@@ -223,7 +223,7 @@ integer bucket used to look up spawns.
 
 - Origin is top-left. All sprites keep `centered = false`; positions are top-left and
   collision rects use `(x, y, w, h)` directly.
-- z-order: background 0/1, terrain 2, hero and enemies 20, explosions 30, HUD via CanvasLayer.
+- z-order: background 0/1, terrain 2, lasers 19, hero and enemies 20, explosions 30, HUD via CanvasLayer.
 - `C.UNIT = 40` is the base gameplay unit. Hero is 80x72; enemies default to 40x40, but
   bosses can be much larger (e.g. 200x172 / 200x250). `C.HUD_MARGIN = 10` for playfield padding.
 - `scale` (wave or def, positive uniform) multiplies an enemy/ambient's `w`, `h`,
@@ -394,7 +394,7 @@ Registry names: `right_curve_down_left`, `left_curve_up_right`, `quiet`, `top_do
 `zigzag_down_right`, `zigzag_down_left`, `up_down_right`, `up_down_left`,
 `up_down_right_short`, `up_down_left_short`, `angular_left`, `angular_right`,
 `left_to_right`, `right_to_left`, `left_to_right_perpen`, `right_to_left_perpen`,
-`left_to_right_loop`, `right_to_left_loop`, `small_circle`. To add one, write a
+`left_to_right_loop`, `right_to_left_loop`, `small_circle`/`path_small_circle`, `small_circle_counter`/`path_small_circle_counter`. To add one, write a
 `static func path_x(ctx) -> Array[Vector3]` and register it in `path_registry()`.
 
 `right_curve_down_left` / `left_curve_up_right` are the train hairpins: a straight
@@ -419,7 +419,7 @@ in opposite directions. `border_diamond` / `border_counter_diamond` are their
 
 `up_down_*` paths oscillate horizontally with smooth parabolic arcs inside a vertical
 band (`_sube_baja_horizontal`); `_short` variants limit amplitude to ~1/4 screen height.
-`small_circle` travels from `origin` to `target`, then draws a counterclockwise circle of radius = body size (diameter = 2x body) starting up-right, returning to `target` with `r = NAN` (no body rotation) and looping indefinitely (`P.is_infinite_loop_path` sets `loops = 0` unless a positive `loops` is specified; `_update_enemies` wraps `f` when `loops <= 0`).
+`small_circle` travels from `origin` to `target`, then draws a counterclockwise circle of radius = body size (diameter = 2x body) starting up-right, returning to `target` with `r = NAN` (no body rotation). `small_circle_counter` mirrors it horizontally (clockwise, starting up-left). `larger_circle`/`larger_circle_counter` start at the bottom of the circumference (angle `PI/2`), rise up-right to the top point at the same `x`, descend left and close at the start, with radius `Vector2(PLAY_W/2, PLAY_H/2).length()` (playfield center to corner, so a center-started circle circumscribes the borders); `big_circle`/`big_circle_counter` use the same geometry with `/ 3.0` radius. All loop **only the circle segment** from `P.loop_segment_start()` (not back to `origin`): `P.is_infinite_loop_path` sets `loops = 0` by default unless a positive `loops` is specified; `_update_enemies` wraps `f` at `loop_start_f` for `loops <= 0` and, after `loops` complete circles, replaces the path with a stationary one at `target` so the enemy stays in place instead of being freed.
 `left_to_right`/`right_to_left` cross diagonally to a random target Y;
 `*_perpen` keep origin Y. `*_loop` do a straight run to mid-screen, a full upward
 circular loop (diameter = half screen width), then continue to exit.
@@ -437,7 +437,7 @@ circular loop (diameter = half screen width), then continue to exit.
   while on screen. On each full path wrap it increments pass count; when
   `current_loop >= max(1, loops)` the creep is freed. Bosses switch from the entry
   `path` to `routine` paths instead of using `loops`.
-- **Enemy shots:** driven by `shot` (string or array of shot-path names) on a time cooldown (`shot_every` seconds, `delta`). `shot`/`shot_every`/`shot_once`/`shot_type`/`laser_duration`/`laser_rotation_speed` come from the enemy def in `data/enemies.json` and can be overridden per wave (`_wave_or_def()`). The cooldown starts when the enemy spawns, so the first shot happens after one full `shot_every` interval rather than immediately. With `shot_once: true`, each enemy fires one volley and then stops. Each shot resolves via `P.build_shot_path(...)` (e.g. `shot_path_to_hero`, `shot_path_double_down`, `shot_path_triple_down`, `shot_path_septuple_down`, `shot_path_octuple_radial`, `shot_path_quindecuple_radial`); paths may return multiple shots. If the enemy def or wave sets `"shot_type": "laser"` (or `shot` is `"laser_down"`/`"laser_top"`/`"laser_right"`/`"laser_left"`), the firing event calls `spawn_laser(origin, dir, "enemy", 1)` instead of creating bullets, anchored at the corresponding enemy edge (`_laser_origin_for()`).
+- **Enemy shots:** driven by `shot` (string or array of shot-path names) on a time cooldown (`shot_every` seconds, `delta`). `shot`/`shot_every`/`shot_once`/`shot_type`/`laser_duration`/`laser_rotation_speed` come from the enemy def in `data/enemies.json` and can be overridden per wave (`_wave_or_def()`). The cooldown starts when the enemy spawns, so the first shot happens after one full `shot_every` interval rather than immediately. With `shot_once: true`, each enemy fires one volley and then stops. Each shot resolves via `P.build_shot_path(...)` (e.g. `shot_path_to_hero`, `shot_path_double_down`, `shot_path_triple_down`, `shot_path_septuple_down`, `shot_path_octuple_radial`, `shot_path_quindecuple_radial`); paths may return multiple shots. If the enemy def or wave sets `"shot_type": "laser"` (or `shot` is `"laser_down"`/`"laser_top"`/`"laser_right"`/`"laser_left"`), the firing event calls `spawn_laser(origin, dir, "enemy", 1)` instead of creating bullets, anchored `C.LASER_ORIGIN_INSET_PX` (10px) inside the corresponding enemy edge toward its center (`_laser_origin_for()`) so the beam appears to emerge from within the body.
 - **Player shots**: move up at `SHOT_SPEED_PX`, freed at `y < 0`.
 - **Enemy shots**: spawn with a normalized direction toward the hero, move at
   `ENEMY_SHOT_SPEED_PX`, freed when far off-screen.
@@ -477,6 +477,7 @@ STAR_SPEED = 1    STAR_SPEED_UNIT_PX = 30    STAR_LINE_SPACING = 100
 POWERUP_SPEED_PX = 67    PATH_SAMPLE_PX = 4    SHOT_SIZE = 10
 LASER_WARN_SEC = 0.55    LASER_EXTEND_PX_PER_SEC = 2200   LASER_ACTIVE_SEC = 0.9
 LASER_WIDTH_PX = 24      LASER_MAX_LEN_PX = 720   LASER_DAMAGE_EVERY_SEC = 0.12
+LASER_ORIGIN_INSET_PX = 10
 ```
 
 Helpers: `rects_collide`, `top_limit`, `right_limit`, `bottom_limit`, `left_limit`,

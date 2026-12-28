@@ -120,29 +120,45 @@
     "origin_x": 40,
     "origin_y": 40
   },
-  "enemy13": {
+  "enemy13izq": {
     "class": "creep",
     "texture": "enemy13.png",
     "frames": 2,
     "w": 40,
     "h": 35,
     "hp": 1,
-    "speed": 222,
-    "path": "up_down_right_short",
-    "origin_x": 40,
-    "origin_y": 40
+    "speed": 150,
+    "path": "small_circle",
+    "origin_x": -100,
+    "origin_y": "mid",
+    "target_x": 200,
+    "target_y": "mid"
   },
-    "enemy14": {
+  "enemy13der": {
+    "class": "creep",
+    "texture": "enemy13.png",
+    "frames": 2,
+    "w": 40,
+    "h": 35,
+    "hp": 1,
+    "speed": 150,
+    "path": "path_small_circle_counter",
+    "origin_x": ["max", 100],
+    "origin_y": "mid",
+    "target_x": ["max", -240],
+    "target_y": "mid"
+  },
+  "enemy14": {
     "class": "creep",
     "texture": "enemy14.png",
     "frames": 2,
     "w": 40,
     "h": 49,
     "hp": 1,
-    "speed": 222,
-    "path": "up_down_right_short",
-    "origin_x": 40,
-    "origin_y": 40
+    "speed": 100,
+    "path": "top_down_random",
+    "origin_x": 100,
+    "origin_y": 200
   },
     "enemy15": {
     "class": "creep",
@@ -388,11 +404,10 @@
     "w": 200,
     "h": 172,
     "hp": 60,
-    "speed": 60,
-    "path": "lawnmower_sweep_down",
-    "rotation_mode": "movement",
-    "routine": ["lawnmower_sweep_down"],
-    "origin_x": 300,
+    "speed": 200,
+    "path": "vertical_to_target",
+    "routine": ["big_circle"],
+    "origin_x": "mid",
     "origin_y": -200,
     "shot_type": "laser",
     "shot": "laser_down",

@@ -70,7 +70,17 @@ Para colocar varios enemigos fijos en formación se usan `targets` o `lines` jun
 
 **lawnmower_sweep_down**. Barre horizontalmente hasta un borde, baja un paso (`spacing`/`step_down`), invierte el sentido y repite el patrón tipo corta-césped hasta salir por abajo. Se usa en jefes y en la serpiente (`snake_head`, `medusa`).
 
-**small_circle**. Parte de `origin_x`/`origin_y`, viaja en línea recta hasta `target_x`/`target_y` y allí traza una circunferencia pequeña de diámetro `2 * tamaño del cuerpo` (radio = `w`/`h` escalation), en sentido antihorario, iniciando hacia arriba-a-la-derecha y volviendo al `target` original sin rotar el cuerpo (`r = NAN`). Repite el circuito en loop indefinido (`loops: 0` por defecto); un `loops` positivo limita los pasos.
+**small_circle**. Parte de `origin_x`/`origin_y`, viaja en línea recta hasta `target_x`/`target_y` y allí traza una circunferencia pequeña de diámetro `2 * tamaño del cuerpo` (radio = `w`/`h`), en sentido antihorario, iniciando hacia arriba-a-la-derecha y volviendo al `target` original sin rotar el cuerpo (`r = NAN`). El circuito circular se repite respetando `loops` (0 = indefinido, por defecto; N = N vueltas y luego permanece quieto en el `target`), sin regresar al origen ni desaparecer.
+
+**small_circle_counter** (alias `path_small_circle_counter`; `small_circle` también acepta `path_small_circle`). Espejo horizontal de `small_circle`: misma llegada al `target`, circunferencia en sentido horario iniciando hacia arriba-a-la-izquierda, mismo respeto de `loops` y permanencia en el `target`.
+
+**larger_circle** (alias `path_larger_circle`). Como `small_circle`, pero de radio grande: `distance(centro de pantalla, esquina)` (en playfield 720x720 ≈ 509 px), para que al iniciarse en el centro de pantalla el circuito circunde los bordes. La circunferencia nace en el punto más inferior, sube por la derecha, alcanza el punto más alto con el mismo `x` que el inicio, baja por la izquierda y cierra donde empezó. Mismo comportamiento de `loops` y permanencia en `target`.
+
+**larger_circle_counter** (alias `path_larger_circle_counter`). Espejo horizontal de `larger_circle`.
+
+**big_circle** (alias `path_big_circle`). Misma geometría que `larger_circle` pero con radio reducido a una tercera parte (`distance(centro, esquina) / 3` ≈ 169.7 px en 720x720).
+
+**big_circle_counter** (alias `path_big_circle_counter`). Espejo horizontal de `big_circle`.
 
 **go_back_mid**. Toma el `x` del spawn como centro y barre derecha, centro, izquierda, centro. Es una rutina de boss (`boss1`).
 

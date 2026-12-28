@@ -892,10 +892,14 @@ func _load_level_enemys() -> void:
 			"tail_trail": float(enemy.get("group_slot_max", 0)) * float(enemy.get("group_spacing", 0.0)) + draw_h,
 			"dir": int(enemy.get("group_dir", 1)),
 		}
-		var has_routine_mode := (enemy_class == "boss" or routines.size() > 0) and forced_path == ""
+		var resolved_path_name := forced_path if forced_path != "" else entry_path_name
+		if resolved_path_name == "":
+			resolved_path_name = String(enemy_tex_cache[etype].get("path", ""))
+		var has_routine_mode := (enemy_class == "boss" or (routines.size() > 0 and not P.is_infinite_loop_path(resolved_path_name))) and forced_path == ""
 		var path_points: Array[Vector3] = []
 		var boss_phase := "path"
 		var routine_idx := 0
+		var loop_start_f := P.loop_segment_start(resolved_path_name, ctx)
 		if has_routine_mode:
 			var entry_path := entry_path_name
 			if entry_path != "":
@@ -908,8 +912,7 @@ func _load_level_enemys() -> void:
 			else:
 				boss_phase = "idle"
 		else:
-			var path_name := forced_path if forced_path != "" else entry_path_name
-			path_points = _enemy_path(etype, path_name, ctx)
+			path_points = _enemy_path(etype, resolved_path_name, ctx)
 		var node := SpriteAnim.node(def.sprite_frames, spawn_pos, 20, Vector2(draw_w, draw_h))
 		node.scale = Vector2(scale, scale)
 		var initial_r := 0.0
@@ -936,6 +939,7 @@ func _load_level_enemys() -> void:
 			"r": initial_r,
 			"path": path_points,
 			"path_f": 0.0,
+			"loop_start_f": loop_start_f,
 			"removed": false,
 			"hit": false,
 			"hits": 0,
@@ -1077,13 +1081,27 @@ func _update_enemies(delta: float) -> void:
 		# Stationary paths (e.g. "quiet") loop in place instead of expiring.
 		var completed := false
 		var loops_limit := int(e.get("loops", 1))
+		var loop_start := float(e.get("loop_start_f", -1.0))
+		var wrap_to := loop_start if loop_start >= 0.0 and float(e.get("path_f", 0.0)) >= loop_start else 0.0
+		var wrap_len := maxf(last - wrap_to, 0.001)
 		while f >= last:
 			if _path_is_stationary(path) or loops_limit <= 0:
-				f = fmod(f, maxf(last, 0.001))
+				f = wrap_to + fmod(f - wrap_to, wrap_len)
 				break
-			f -= last
+			f -= wrap_len
 			e.current_loop = int(e.current_loop) + 1
 			if int(e.current_loop) >= maxi(1, loops_limit):
+				if loop_start >= 0.0:
+					var end_pos: Vector3 = path[path.size() - 1]
+					var hold := [Vector3(end_pos.x, end_pos.y, NAN), Vector3(end_pos.x, end_pos.y, NAN)]
+					e.path = hold
+					e.path_f = 0.0
+					e.loop_start_f = -1.0
+					e.current_loop = loops_limit
+					path = hold
+					last = 1.0
+					f = 0.0
+					break
 				_free_enemy(i)
 				completed = true
 				break
@@ -1298,9 +1316,12 @@ func _normalize_shot_paths(shot_def) -> Array[String]:
 func _laser_origin_for(enemy: Dictionary, dir: Vector2) -> Vector2:
 	var cx := float(enemy.x) + float(enemy.w) / 2.0
 	var cy := float(enemy.y) + float(enemy.h) / 2.0
+	var edge: Vector2
 	if absf(dir.x) > absf(dir.y):
-		return Vector2(float(enemy.x) + float(enemy.w) if dir.x > 0.0 else float(enemy.x), cy)
-	return Vector2(cx, float(enemy.y) + float(enemy.h) if dir.y > 0.0 else float(enemy.y))
+		edge = Vector2(float(enemy.x) + float(enemy.w) if dir.x > 0.0 else float(enemy.x), cy)
+	else:
+		edge = Vector2(cx, float(enemy.y) + float(enemy.h) if dir.y > 0.0 else float(enemy.y))
+	return edge - dir.normalized() * C.LASER_ORIGIN_INSET_PX
 
 func _spawn_enemy_shot(enemy: Dictionary, shot_path: String = "shot_path_to_hero") -> void:
 	var origin := Vector2(float(enemy.x) + float(enemy.w) / 2.0, float(enemy.y) + float(enemy.h))
@@ -1327,7 +1348,7 @@ func _spawn_enemy_shot(enemy: Dictionary, shot_path: String = "shot_path_to_hero
 		return
 	if String(shot.get("kind", "")) == "laser":
 		var ldir: Vector2 = shot.get("dir", Vector2(0.0, float(shot.get("dir_y", 1.0))))
-		var lorigin: Vector2 = shot.get("origin", _laser_origin_for(enemy, ldir))
+		var lorigin: Vector2 = _laser_origin_for(enemy, ldir)
 		spawn_laser(lorigin, ldir, "enemy", 1, duration, rot_speed, enemy)
 		return
 	var shots: Array = shot.get("shots", [])
@@ -1417,7 +1438,7 @@ func _ensure_lasers_node() -> void:
 		return
 	var node := Node2D.new()
 	node.name = "Lasers"
-	node.z_index = 20
+	node.z_index = 19
 	world.add_child(node)
 	var explosions: Node = world.get_node_or_null("Explosions")
 	if explosions != null:

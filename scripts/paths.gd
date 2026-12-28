@@ -193,16 +193,36 @@ static func path_quiet(ctx: Dictionary) -> Array[Vector3]:
 	return [Vector3(pos.x, pos.y, NAN), Vector3(pos.x, pos.y, NAN)]
 
 static func path_small_circle(ctx: Dictionary) -> Array[Vector3]:
+	return _circle_path(ctx, false, maxf(1.0, maxf(float(ctx.get("w", C.ENEMY_SIZE)), float(ctx.get("h", C.ENEMY_SIZE)))))
+
+static func path_small_circle_counter(ctx: Dictionary) -> Array[Vector3]:
+	return _circle_path(ctx, true, maxf(1.0, maxf(float(ctx.get("w", C.ENEMY_SIZE)), float(ctx.get("h", C.ENEMY_SIZE)))))
+
+static func path_larger_circle(ctx: Dictionary) -> Array[Vector3]:
+	return _circle_path(ctx, false, Vector2(C.PLAY_W / 2.0, C.PLAY_H / 2.0).length(), PI / 2.0)
+
+static func path_larger_circle_counter(ctx: Dictionary) -> Array[Vector3]:
+	return _circle_path(ctx, true, Vector2(C.PLAY_W / 2.0, C.PLAY_H / 2.0).length(), PI / 2.0)
+
+static func path_big_circle(ctx: Dictionary) -> Array[Vector3]:
+	return _circle_path(ctx, false, Vector2(C.PLAY_W / 2.0, C.PLAY_H / 2.0).length() / 3.0, PI / 2.0)
+
+static func path_big_circle_counter(ctx: Dictionary) -> Array[Vector3]:
+	return _circle_path(ctx, true, Vector2(C.PLAY_W / 2.0, C.PLAY_H / 2.0).length() / 3.0, PI / 2.0)
+
+static func _circle_path(ctx: Dictionary, mirror: bool, radius: float, start_angle_override: float = NAN) -> Array[Vector3]:
 	var origin := Vector2(float(ctx.get("x", 0.0)), float(ctx.get("y", 0.0)))
 	var target := _path_target(ctx) if bool(ctx.get("has_target", false)) else origin
 	var positions := path_origin_to_target(ctx)
-	var body := maxf(float(ctx.get("w", C.ENEMY_SIZE)), float(ctx.get("h", C.ENEMY_SIZE)))
-	var radius := maxf(1.0, body)
-	var start_angle := PI / 4.0
+	radius = maxf(1.0, radius)
+	var start_angle := start_angle_override
+	if is_nan(start_angle):
+		start_angle = 3.0 * PI / 4.0 if mirror else PI / 4.0
+	var angle_sign := 1.0 if mirror else -1.0
 	var center := target - radius * Vector2(cos(start_angle), sin(start_angle))
 	var steps := maxi(8, int(ceil(TAU * radius / C.PATH_SAMPLE_PX)))
 	for i in range(1, steps + 1):
-		var a := start_angle - TAU * float(i) / float(steps)
+		var a := start_angle + angle_sign * TAU * float(i) / float(steps)
 		var p := center + radius * Vector2(cos(a), sin(a))
 		if i == steps:
 			p = target
@@ -753,10 +773,26 @@ static func path_registry() -> Dictionary:
 		"left_to_right_loop": path_left_to_right_loop,
 		"right_to_left_loop": path_right_to_left_loop,
 		"small_circle": path_small_circle,
+		"path_small_circle": path_small_circle,
+		"small_circle_counter": path_small_circle_counter,
+		"path_small_circle_counter": path_small_circle_counter,
+		"larger_circle": path_larger_circle,
+		"path_larger_circle": path_larger_circle,
+		"larger_circle_counter": path_larger_circle_counter,
+		"path_larger_circle_counter": path_larger_circle_counter,
+		"big_circle": path_big_circle,
+		"path_big_circle": path_big_circle,
+		"big_circle_counter": path_big_circle_counter,
+		"path_big_circle_counter": path_big_circle_counter,
 	}
 
 static func is_infinite_loop_path(path_name: String) -> bool:
-	return path_name == "small_circle"
+	return path_name in ["small_circle", "path_small_circle", "small_circle_counter", "path_small_circle_counter", "larger_circle", "path_larger_circle", "larger_circle_counter", "path_larger_circle_counter", "big_circle", "path_big_circle", "big_circle_counter", "path_big_circle_counter"]
+
+static func loop_segment_start(path_name: String, ctx: Dictionary) -> float:
+	if not is_infinite_loop_path(path_name):
+		return -1.0
+	return float(maxi(0, path_origin_to_target(ctx).size() - 1))
 
 const PATHS := {} # unused; kept for compatibility if referenced
 

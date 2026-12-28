@@ -3,6 +3,96 @@
   "music": "Arcade Hazard1",
   "waves": [
     {
+      "at": 1,
+      "gap": 0,
+      "count": 1,
+      "type": "gorrion",
+      "scale": 1,
+      "loops": 100,
+      "origin_x": "mid",
+      "origin_y": -200,
+      "target_x": "mid",
+      "target_y": "mid",
+      "shot": "laser_down",
+      "shot_every": 1
+    },
+    {
+      "at": 1,
+      "gap": 1,
+      "count": 10,
+      "type": "enemy27izq",
+      "scale": 1,
+      "loops": 1,
+      "origin_x": 0,
+      "origin_y": 100,
+      "shot": "laser_down",
+      "shot_every": 1
+    },
+    {
+      "at": 145,
+      "gap": 0,
+      "count": 1,
+      "type": "enemy27der",
+      "scale": 1,
+      "loops": 1,
+      "origin_x": 40,
+      "origin_y": 40,
+      "shot": "laser_down",
+      "shot_every": 1
+    },
+    {
+      "at": 1,
+      "gap": 1,
+      "count": 20,
+      "type": "enemy14",
+      "scale": 1.5,
+      "loops": 1,
+      "origin_x": "rand",
+      "origin_y": -100,
+      "shot": "shot_path_triple_down",
+      "shot_every": 2
+    },
+    {
+      "at": 0,
+      "gap": 0.5,
+      "count": 5,
+      "type": "enemy13izq",
+      "scale": 1.5,
+      "loops": 100,
+      "origin_x": -40,
+      "origin_y": "mid",
+      "target_x": 200,
+      "target_y": "mid"
+    },
+    {
+      "at": 0,
+      "gap": 0.5,
+      "count": 5,
+      "type": "enemy13der",
+      "scale": 1.5,
+      "loops": 100,
+      "origin_x": [
+        "max",
+        100
+      ],
+      "origin_y": "mid",
+      "target_x": [
+        "max",
+        -240
+      ],
+      "target_y": "mid"
+    },
+    {
+      "at": 1,
+      "kind": "map",
+      "map": "map1",
+      "speed": 100,
+      "loops": 1,
+      "direction": "bottom",
+      "origin_x": 0,
+      "origin_y": -520
+    },
+    {
       "at": 5,
       "gap": 1,
       "count": 20,
@@ -42,7 +132,7 @@
       "gap": 0.5,
       "count": 10,
       "type": "trenDiagonalIzq",
-      "origin_x": -40,
+      "origin_x": "mid",
       "origin_y": -40,
       "target_x": null,
       "target_y": null,
@@ -61,10 +151,7 @@
       "gap": 0.5,
       "count": 10,
       "type": "trenDiagonalDer",
-      "origin_x": [
-        "max",
-        40
-      ],
+      "origin_x": "mid",
       "origin_y": -40,
       "target_x": null,
       "target_y": null,
