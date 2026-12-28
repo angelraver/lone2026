@@ -24,15 +24,7 @@ static func get_def(type: String) -> Dictionary:
 static func defs() -> Dictionary:
 	if not _defs_cache.is_empty():
 		return _defs_cache
-	var file := FileAccess.open(DATA_PATH, FileAccess.READ)
-	if file == null:
-		push_error("EnemyDefs: could not open %s" % DATA_PATH)
-		return {}
-	var parsed = JSON.parse_string(file.get_as_text())
-	if typeof(parsed) != TYPE_DICTIONARY:
-		push_error("EnemyDefs: invalid JSON in %s" % DATA_PATH)
-		return {}
-	_defs_cache = parsed
+	_defs_cache = C.read_json_file(DATA_PATH)
 	return _defs_cache
 
 static func texture_path(def: Dictionary) -> String:
