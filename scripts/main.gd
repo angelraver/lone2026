@@ -1076,13 +1076,14 @@ func _update_enemies(delta: float) -> void:
 		# Each full path traversal = 1 pass. "loops" = total passes (default 1).
 		# Stationary paths (e.g. "quiet") loop in place instead of expiring.
 		var completed := false
+		var loops_limit := int(e.get("loops", 1))
 		while f >= last:
-			if _path_is_stationary(path):
+			if _path_is_stationary(path) or loops_limit <= 0:
 				f = fmod(f, maxf(last, 0.001))
 				break
 			f -= last
 			e.current_loop = int(e.current_loop) + 1
-			if int(e.current_loop) >= maxi(1, int(e.get("loops", 1))):
+			if int(e.current_loop) >= maxi(1, loops_limit):
 				_free_enemy(i)
 				completed = true
 				break

@@ -192,6 +192,23 @@ static func path_quiet(ctx: Dictionary) -> Array[Vector3]:
 	var pos := _path_target(ctx) if bool(ctx.get("has_target", false)) else Vector2(float(ctx.get("x", 0.0)), float(ctx.get("y", 0.0)))
 	return [Vector3(pos.x, pos.y, NAN), Vector3(pos.x, pos.y, NAN)]
 
+static func path_small_circle(ctx: Dictionary) -> Array[Vector3]:
+	var origin := Vector2(float(ctx.get("x", 0.0)), float(ctx.get("y", 0.0)))
+	var target := _path_target(ctx) if bool(ctx.get("has_target", false)) else origin
+	var positions := path_origin_to_target(ctx)
+	var body := maxf(float(ctx.get("w", C.ENEMY_SIZE)), float(ctx.get("h", C.ENEMY_SIZE)))
+	var radius := maxf(1.0, body)
+	var start_angle := PI / 4.0
+	var center := target - radius * Vector2(cos(start_angle), sin(start_angle))
+	var steps := maxi(8, int(ceil(TAU * radius / C.PATH_SAMPLE_PX)))
+	for i in range(1, steps + 1):
+		var a := start_angle - TAU * float(i) / float(steps)
+		var p := center + radius * Vector2(cos(a), sin(a))
+		if i == steps:
+			p = target
+		positions.append(Vector3(p.x, p.y, NAN))
+	return positions
+
 static func path_origin_to_target(ctx: Dictionary) -> Array[Vector3]:
 	var origin := Vector2(float(ctx.get("x", 0.0)), float(ctx.get("y", 0.0)))
 	var target := _path_target(ctx) if bool(ctx.get("has_target", false)) else origin
@@ -735,7 +752,11 @@ static func path_registry() -> Dictionary:
 		"right_to_left_perpen": path_right_to_left_perpen,
 		"left_to_right_loop": path_left_to_right_loop,
 		"right_to_left_loop": path_right_to_left_loop,
+		"small_circle": path_small_circle,
 	}
+
+static func is_infinite_loop_path(path_name: String) -> bool:
+	return path_name == "small_circle"
 
 const PATHS := {} # unused; kept for compatibility if referenced
 

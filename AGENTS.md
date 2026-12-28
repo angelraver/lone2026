@@ -394,7 +394,7 @@ Registry names: `right_curve_down_left`, `left_curve_up_right`, `quiet`, `top_do
 `zigzag_down_right`, `zigzag_down_left`, `up_down_right`, `up_down_left`,
 `up_down_right_short`, `up_down_left_short`, `angular_left`, `angular_right`,
 `left_to_right`, `right_to_left`, `left_to_right_perpen`, `right_to_left_perpen`,
-`left_to_right_loop`, `right_to_left_loop`. To add one, write a
+`left_to_right_loop`, `right_to_left_loop`, `small_circle`. To add one, write a
 `static func path_x(ctx) -> Array[Vector3]` and register it in `path_registry()`.
 
 `right_curve_down_left` / `left_curve_up_right` are the train hairpins: a straight
@@ -419,6 +419,7 @@ in opposite directions. `border_diamond` / `border_counter_diamond` are their
 
 `up_down_*` paths oscillate horizontally with smooth parabolic arcs inside a vertical
 band (`_sube_baja_horizontal`); `_short` variants limit amplitude to ~1/4 screen height.
+`small_circle` travels from `origin` to `target`, then draws a counterclockwise circle of radius = body size (diameter = 2x body) starting up-right, returning to `target` with `r = NAN` (no body rotation) and looping indefinitely (`P.is_infinite_loop_path` sets `loops = 0` unless a positive `loops` is specified; `_update_enemies` wraps `f` when `loops <= 0`).
 `left_to_right`/`right_to_left` cross diagonally to a random target Y;
 `*_perpen` keep origin Y. `*_loop` do a straight run to mid-screen, a full upward
 circular loop (diameter = half screen width), then continue to exit.

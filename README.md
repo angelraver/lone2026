@@ -70,6 +70,8 @@ Para colocar varios enemigos fijos en formación se usan `targets` o `lines` jun
 
 **lawnmower_sweep_down**. Barre horizontalmente hasta un borde, baja un paso (`spacing`/`step_down`), invierte el sentido y repite el patrón tipo corta-césped hasta salir por abajo. Se usa en jefes y en la serpiente (`snake_head`, `medusa`).
 
+**small_circle**. Parte de `origin_x`/`origin_y`, viaja en línea recta hasta `target_x`/`target_y` y allí traza una circunferencia pequeña de diámetro `2 * tamaño del cuerpo` (radio = `w`/`h` escalation), en sentido antihorario, iniciando hacia arriba-a-la-derecha y volviendo al `target` original sin rotar el cuerpo (`r = NAN`). Repite el circuito en loop indefinido (`loops: 0` por defecto); un `loops` positivo limita los pasos.
+
 **go_back_mid**. Toma el `x` del spawn como centro y barre derecha, centro, izquierda, centro. Es una rutina de boss (`boss1`).
 
 **border_clock**. Recorre el borde rectangular del playfield en sentido horario. Rutina de boss por el perímetro (`boss1`).
@@ -82,4 +84,4 @@ Para colocar varios enemigos fijos en formación se usan `targets` o `lines` jun
 
 ## Notas
 
-Los paths estacionarios como `quiet` permanecen en lugar en vez de expirar al completar el recorrido. Los bosses usan `routine`/`routines` para encadenar paths en lugar de depender de `loops` de salida. La propiedad `rotation_mode: "movement"` en la definición del enemigo rota el sprite según la dirección del movimiento (`P.apply_movement_rotations`); actualmente solo la usa `snake_head`. Para disparos de enemigos existen paths separados (`shoot_path_to_hero`, `shoot_path_double_down`) definidos en `scripts/paths.gd`.
+Los paths estacionarios como `quiet` permanecen en lugar en vez de expirar al completar el recorrido; `small_circle` fija `loops: 0` (loop indefinido) salvo que la wave especifique `loops` positivo. Los bosses usan `routine`/`routines` para encadenar paths en lugar de depender de `loops` de salida. La propiedad `rotation_mode: "movement"` en la definición del enemigo rota el sprite según la dirección del movimiento (`P.apply_movement_rotations`); actualmente solo la usa `snake_head`. Para disparos de enemigos existen paths separados (`shoot_path_to_hero`, `shoot_path_double_down`) definidos en `scripts/paths.gd`.

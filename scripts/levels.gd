@@ -2,6 +2,7 @@ extends RefCounted
 class_name Levels
 
 const C = preload("res://scripts/config.gd")
+const P = preload("res://scripts/paths.gd")
 const E = preload("res://scripts/enemy_defs.gd")
 const A = preload("res://scripts/ambient_defs.gd")
 const MAP = preload("res://scripts/map_defs.gd")
@@ -200,7 +201,8 @@ static func _wave_targets(wave: Dictionary, enemy_type: String) -> Array:
 static func _make_spawn(enemy_type: String, wave: Dictionary, spawn_at: float, wave_id: int, wave_count: int, target_spec = null, use_target_list: bool = false) -> Dictionary:
 	var def: Dictionary = E.get_def(enemy_type)
 	var path_override := String(wave.get("path", ""))
-	var loops := maxi(1, int(wave.get("loops", 1)))
+	var resolved_path := path_override if path_override != "" else String(def.get("path", ""))
+	var loops := maxi(0, int(wave.get("loops", 0 if P.is_infinite_loop_path(resolved_path) else 1)))
 	var powerup := String(wave.get("powerup", ""))
 	var shot = _wave_or_def(wave, def, "shot", "")
 	var shot_every := float(_wave_or_def(wave, def, "shot_every", 1.0))
