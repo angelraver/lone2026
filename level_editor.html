@@ -420,7 +420,7 @@ const state = {
   dirty: false
 };
 
-const KNOWN_WAVE_KEYS = new Set(["at", "gap", "count", "type", "loops", "powerup", "shot", "shoot_every", "shoot_once", "shot_type", "laser_duration", "laserduration", "laser_rotation_speed", "targets", "lines", "formation", "star_speed", "rotation", "rotation_speed", "origin_x", "origin_y", "target_x", "target_y", "scale", "kind", "map", "speed", "speed_px", "direction"]);
+const KNOWN_WAVE_KEYS = new Set(["at", "gap", "count", "type", "loops", "powerup", "shot", "shoot_every", "shoot_once", "shot_type", "laser_duration", "laserduration", "laser_rotation_speed", "targets", "lines", "formation", "star_speed", "rotation", "rotation_speed", "origin_x", "origin_y", "target_x", "target_y", "scale", "kind", "map", "speed", "speed_px", "direction", "z"]);
 const MAP_DIRECTIONS = ["static", "top", "right", "bottom", "left"];
 const SHOT_PATHS = ["", "shot_path_to_hero", "shot_path_double_down", "shot_path_triple_down", "shot_path_septuple_down", "shot_path_octuple_radial", "shot_path_quindecuple_radial", "laser_down", "laser_top", "laser_right", "laser_left", "laser_spin_cw"];
 const AMBIENT_CONTROL_ITEMS = [
@@ -435,6 +435,7 @@ dropPlaceholder.textContent = "DROP WAVE HERE";
 let draggingType = "";
 let draggingWaveIndex = -1;
 let currentDropIndex = -1;
+let currentDropSlot = -1;
 
 function setStatus(text, kind) {
   statusEl.className = "status" + (kind ? " " + kind : "");
@@ -1046,6 +1047,10 @@ function renderAmbientControlWave(wave, index) {
   head.appendChild(typeField);
 
   addMiniNumber(head, "SPEED", wave.star_speed ?? 1, 1, (value) => { wave.star_speed = Math.max(0, Math.round(value)); }, false);
+  addMiniNumber(head, "Z", wave.z ?? 0, 1, (value) => {
+    if (!value || value === 0) delete wave.z;
+    else wave.z = Math.round(value);
+  }, false, true);
 
   const del = document.createElement("button");
   del.className = "delete";
@@ -1079,6 +1084,10 @@ function renderAmbientObjectWave(wave, index) {
   addMiniNumber(head, "GAP", wave.gap ?? 0, 0.5, (value) => { wave.gap = value; }, false, true);
   addMiniNumber(head, "COUNT", wave.count ?? 1, 1, (value) => { wave.count = Math.max(1, Math.round(value)); }, false, true);
   addMiniNumber(head, "SPEED", wave.speed ?? Number((ambientDef(wave.type) || {}).speed ?? 0), 1, (value) => { wave.speed = value; }, false, true);
+  addMiniNumber(head, "Z", wave.z ?? 1, 1, (value) => {
+    if (!value || value === 1) delete wave.z;
+    else wave.z = Math.round(value);
+  }, false, true);
   addMiniText(head, "PATH", wave.path ?? "", (value) => { const v = value.trim(); if (v) wave.path = v; else delete wave.path; }, false, true);
   addMiniProp(head, "ORIGIN X", wave.origin_x, wave, "origin_x");
   addMiniProp(head, "ORIGIN Y", wave.origin_y, wave, "origin_y");
@@ -1317,6 +1326,11 @@ function renderWave(wave, index) {
   return card;
 }
 
+function waveZ(wave) {
+  if (wave.z !== undefined) return Number(wave.z) || 0;
+  return isAmbientControlWave(wave) ? 0 : 1;
+}
+
 function renderWaves() {
   dropZone.innerHTML = "";
   if (!state.level) return;
@@ -1328,8 +1342,10 @@ function renderWaves() {
     dropZone.appendChild(empty);
     return;
   }
-  waves.forEach((wave, index) => {
-    const card = renderWave(wave, index);
+  const order = waves.map((_, index) => index);
+  order.sort((a, b) => waveZ(waves[a]) - waveZ(waves[b]) || a - b);
+  order.forEach((index) => {
+    const card = renderWave(waves[index], index);
     card.draggable = true;
     card.dataset.index = String(index);
     card.addEventListener("dragstart", (event) => {
@@ -1386,7 +1402,7 @@ function waveLabel(wave, index) {
     return "MAP " + (index + 1) + " · " + String(wave.map || "-") + " · at " + (wave.at ?? 0);
   }
   if (isAmbientControlWave(wave)) {
-    return "AMBIENT " + (index + 1) + " · star_speed " + (wave.star_speed ?? 1) + " · at " + (wave.at ?? 0);
+    return "AMBIENT " + (index + 1) + " · star_speed " + (wave.star_speed ?? 1) + " · z " + (wave.z ?? 0) + " · at " + (wave.at ?? 0);
   }
   if (isAmbientObjectWave(wave)) {
     return "AMBIENT " + (index + 1) + " · " + wave.type + " · at " + (wave.at ?? 0);
@@ -1739,23 +1755,32 @@ function waveCards() {
   return Array.from(dropZone.querySelectorAll(".wave-card"));
 }
 
+function dropTargetIndex(cards, slot) {
+  if (slot < cards.length) return Number(cards[slot].dataset.index);
+  let maxIndex = -1;
+  for (const card of cards) maxIndex = Math.max(maxIndex, Number(card.dataset.index) || 0);
+  return maxIndex + 1;
+}
+
 function updateDropPreview(event) {
   const cards = waveCards().filter((card) => !card.classList.contains("dragging"));
-  let index = cards.length;
+  let slot = cards.length;
   for (let i = 0; i < cards.length; i++) {
     const rect = cards[i].getBoundingClientRect();
     if (event.clientY < rect.top + rect.height / 2) {
-      index = i;
+      slot = i;
       break;
     }
   }
-  if (index !== currentDropIndex) {
+  const index = dropTargetIndex(cards, slot);
+  if (slot !== currentDropSlot || index !== currentDropIndex) {
+    currentDropSlot = slot;
     currentDropIndex = index;
     cards.forEach((card, i) => {
-      card.classList.toggle("shift-up", i < index);
-      card.classList.toggle("shift-down", i >= index);
+      card.classList.toggle("shift-up", i < slot);
+      card.classList.toggle("shift-down", i >= slot);
     });
-    dropZone.insertBefore(dropPlaceholder, cards[index] || null);
+    dropZone.insertBefore(dropPlaceholder, cards[slot] || null);
   }
   const label = draggingWaveIndex >= 0 ? "MOVE WAVE HERE" : (draggingType ? "DROP " + draggingType + " HERE" : "DROP WAVE HERE");
   dropPlaceholder.textContent = label;
@@ -1764,6 +1789,7 @@ function updateDropPreview(event) {
 
 function clearDropFeedback() {
   currentDropIndex = -1;
+  currentDropSlot = -1;
   dropPlaceholder.remove();
   dropZone.classList.remove("dragover");
   for (const card of waveCards()) {

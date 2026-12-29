@@ -3,6 +3,7 @@ class_name Starfield
 
 const STAR_TEXTURE_PATH := "res://assets/images/star.png"
 const DEFAULT_SPEED := 1
+const DEFAULT_Z := 0
 const DEFAULT_INTENSITY := 0.10
 const SPEED_UNIT_PX := 30.0
 
@@ -29,6 +30,12 @@ func set_speed(value: int) -> void:
 
 func reset_speed() -> void:
 	speed = DEFAULT_SPEED
+
+func set_z(value: int) -> void:
+	z_index = value
+
+func reset_z() -> void:
+	z_index = DEFAULT_Z
 
 func set_intensity(value: float) -> void:
 	intensity = clampf(value, 0.0, 1.0)

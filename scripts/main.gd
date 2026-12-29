@@ -304,6 +304,7 @@ func _new_game() -> void:
 	hero_energy = 0
 	hero_speed = 0.0
 	stars_node.reset_speed()
+	stars_node.reset_z()
 	_clear_world()
 	level = L.level_config(current_level)
 	spawn_index = L.build_spawn_index(level)
@@ -327,6 +328,7 @@ func start_level(level_num: int) -> void:
 	level_intro_active = true
 	_clear_world()
 	stars_node.reset()
+	stars_node.reset_z()
 	hero.visible = false
 	_clear_nodes(ambients_node)
 	ambients.clear()
@@ -636,7 +638,7 @@ func _spawn_ambient(entry: Dictionary) -> void:
 	var node := Sprite2D.new()
 	node.texture = def.texture
 	node.centered = false
-	node.z_index = 1
+	node.z_index = int(entry.get("z", 1))
 	node.scale = Vector2(scale, scale)
 	var rotation_dir := clampi(int(entry.get("rotation", 0)), -1, 1)
 	var rotation_speed := maxf(0.0, float(entry.get("rotation_speed", 0.0)))
@@ -838,6 +840,7 @@ func _load_level_enemys() -> void:
 			continue
 		if String(enemy.get("kind", "")) == "star_speed":
 			stars_node.set_speed(int(enemy.get("star_speed", 1)))
+			stars_node.set_z(int(enemy.get("z", 0)))
 			enemy["spawned"] = true
 			continue
 		if String(enemy.get("kind", "")) == "ambient":
