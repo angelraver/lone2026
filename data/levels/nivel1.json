@@ -3,6 +3,19 @@
   "music": "Arcade Hazard1",
   "waves": [
     {
+      "at": 0,
+      "gap": 0,
+      "count": 1,
+      "type": "background1",
+      "scale": 2,
+      "path": "top_down",
+      "origin_x": -50,
+      "origin_y": -1900,
+      "target_x": 0,
+      "target_y": 10000,
+      "speed": 10
+    },
+    {
       "at": 1,
       "gap": 0,
       "count": 1,

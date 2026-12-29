@@ -17,7 +17,7 @@ const Snake = preload("res://scripts/snake.gd")
 
 const TITLE_SCENE := "res://scenes/title.tscn"
 const LASER_TEXTURE_PATH := "res://assets/images/laser.png"
-const god_mode := true
+const GOD_MODE := true
 const HERO_BANKING := true
 
 @onready var playfield_node: Node2D = $Background/Playfield
@@ -567,7 +567,7 @@ func _draw_hero() -> void:
 		if audio:
 			audio.play_explosion1()
 		hero_hit = false
-		if god_mode:
+		if GOD_MODE:
 			hero.visible = true
 		else:
 			if lives > 0:

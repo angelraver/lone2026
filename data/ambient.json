@@ -23,5 +23,16 @@
     ],
     "path": "top_down",
     "speed": 80
+  },
+  "background1": {
+    "texture": "background1.png",
+    "w": 756,
+    "h": 1344,
+    "origin_x": 0,
+    "origin_y": -1000,
+    "target_x": 0,
+    "target_y": 1000,
+    "path": "top_down",
+    "speed": 80
   }
 }

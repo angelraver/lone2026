@@ -353,7 +353,7 @@ static func _make_ambient_spawn(obj_type: String, wave: Dictionary, spawn_at: fl
 		"w": int(def.get("w", 40)),
 		"h": int(def.get("h", 40)),
 		"scale": _resolve_scale(wave, def),
-		"speed": float(def.get("speed", 33.0)),
+		"speed": float(_wave_or_def(wave, def, "speed", 33.0)),
 		"path": String(wave.get("path", def.get("path", "top_down"))),
 		"has_path_override": wave.has("path"),
 		"target": [target_pos.x, target_pos.y],

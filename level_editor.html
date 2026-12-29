@@ -1078,6 +1078,7 @@ function renderAmbientObjectWave(wave, index) {
 
   addMiniNumber(head, "GAP", wave.gap ?? 0, 0.5, (value) => { wave.gap = value; }, false, true);
   addMiniNumber(head, "COUNT", wave.count ?? 1, 1, (value) => { wave.count = Math.max(1, Math.round(value)); }, false, true);
+  addMiniNumber(head, "SPEED", wave.speed ?? Number((ambientDef(wave.type) || {}).speed ?? 0), 1, (value) => { wave.speed = value; }, false, true);
   addMiniText(head, "PATH", wave.path ?? "", (value) => { const v = value.trim(); if (v) wave.path = v; else delete wave.path; }, false, true);
   addMiniProp(head, "ORIGIN X", wave.origin_x, wave, "origin_x");
   addMiniProp(head, "ORIGIN Y", wave.origin_y, wave, "origin_y");
@@ -1560,8 +1561,10 @@ function addWave(type, insertIndex) {
       type: type,
       scale: 1,
     };
-    if (state.ambient[type]) wave.path = String(def.path || "top_down");
-    else wave.loops = 1;
+    if (state.ambient[type]) {
+      wave.path = String(def.path || "top_down");
+      if (def.speed !== undefined && def.speed !== null) wave.speed = Number(def.speed);
+    } else wave.loops = 1;
     for (const key of ["origin_x", "origin_y", "target_x", "target_y"]) {
       if (def[key] !== undefined && def[key] !== null) wave[key] = def[key];
     }

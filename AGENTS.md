@@ -347,7 +347,7 @@ Each wave:
 - Inside enemy/ambient `origin_x`/`origin_y`/`target_x`/`target_y` or wave `target`, each value accepts a number, `null` (type-based default), `rand`, `max`, `rand_half` (y), `mid`, or `[base, offset]`. `_wave_or_def()` gives the wave priority over the def.
 - `mid` resolves to `max_x / 2.0` for `x` and `max_y / 2.0` for `y`, where `max_x = max(0, PLAY_W - w)` and `max_y = max(0, PLAY_H - h)` (not `PLAY_W/2` / `PLAY_H/2` directly).
 - `scale` (optional, on wave or def): uniform multiplier `> 0` (invalid `<= 0` -> `1.0`) applied to enemy/ambient `w`, `h`, collision rect, explosion and sprite scale.
-- Waves with `kind: "ambient"` spawn `Sprite2D` objects from `data/ambient.json` and additionally accept `rotation` (`-1` CCW, `0` none, `1` CW) and `rotation_speed` (deg/s); ambient `origin_x/y` and `target_x/y` use the same resolvers as enemies.
+- Waves with `kind: "ambient"` spawn `Sprite2D` objects from `data/ambient.json` and additionally accept `rotation` (`-1` CCW, `0` none, `1` CW), `rotation_speed` (deg/s) and `speed` (px/s, via `_wave_or_def()` so the wave overrides the def); ambient `origin_x/y` and `target_x/y` use the same resolvers as enemies.
 - `type` is a key from `data/enemies.json` (or `data/ambient.json` for ambient waves); `path` optionally overrides the def's path.
 - `loops` = total path passes/repetitions (default 1); enemy is freed when passes complete.
 - `powerup` (optional): `"speed"|"power"|"energy"`. When the last enemy in that wave is destroyed, that powerup spawns at its position.
