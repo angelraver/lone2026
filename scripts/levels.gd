@@ -205,8 +205,8 @@ static func _make_spawn(enemy_type: String, wave: Dictionary, spawn_at: float, w
 	var loops := maxi(0, int(wave.get("loops", 0 if P.is_infinite_loop_path(resolved_path) else 1)))
 	var powerup := String(wave.get("powerup", ""))
 	var shot = _wave_or_def(wave, def, "shot", "")
-	var shot_every := float(_wave_or_def(wave, def, "shot_every", 1.0))
-	var shot_once := bool(_wave_or_def(wave, def, "shot_once", false))
+	var shoot_every := float(_wave_or_def(wave, def, "shoot_every", 1.0))
+	var shoot_once := bool(_wave_or_def(wave, def, "shoot_once", false))
 	var shot_type := String(_wave_or_def(wave, def, "shot_type", ""))
 	var dur_val = _wave_or_def(wave, def, "laser_duration", null)
 	if dur_val == null:
@@ -251,8 +251,8 @@ static func _make_spawn(enemy_type: String, wave: Dictionary, spawn_at: float, w
 		"s": float(def.get("speed", C.ENEMY_SPEED_PX)),
 		"hp": int(def.get("hp", 1)),
 		"shot": shot,
-		"shot_every": shot_every,
-		"shot_once": shot_once,
+		"shoot_every": shoot_every,
+		"shoot_once": shoot_once,
 		"shot_type": shot_type,
 		"laser_duration": laser_duration,
 		"laser_rotation_speed": laser_rotation_speed,
@@ -309,7 +309,7 @@ static func _expand_wave(wave: Dictionary) -> Array:
 			body["hp"] = int(body_def.get("hp", 1))
 			body["s"] = float(body_def.get("speed", C.ENEMY_SPEED_PX))
 			body["shot"] = ""
-			body["shot_once"] = false
+			body["shoot_once"] = false
 			body["group_id"] = group_id
 			body["group_role"] = "body"
 			body["group_slot"] = i + 1

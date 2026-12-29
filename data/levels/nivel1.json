@@ -13,8 +13,8 @@
       "origin_y": -200,
       "target_x": "mid",
       "target_y": "mid",
-      "shot": "laser_down",
-      "shot_every": 1
+      "shot": "shot_path_quindecuple_radial",
+      "shoot_every": 1
     },
     {
       "at": 1,
@@ -26,7 +26,7 @@
       "origin_x": 0,
       "origin_y": 100,
       "shot": "laser_down",
-      "shot_every": 1
+      "shoot_every": 1
     },
     {
       "at": 145,
@@ -38,7 +38,7 @@
       "origin_x": 40,
       "origin_y": 40,
       "shot": "laser_down",
-      "shot_every": 1
+      "shoot_every": 1
     },
     {
       "at": 1,
@@ -50,7 +50,7 @@
       "origin_x": "rand",
       "origin_y": -100,
       "shot": "shot_path_triple_down",
-      "shot_every": 2
+      "shoot_every": 2
     },
     {
       "at": 0,
@@ -101,11 +101,10 @@
       "origin_y": -40,
       "target_x": null,
       "target_y": null,
-      "shoot": "shoot_path_to_hero",
+      "shot": "shot_path_to_hero",
       "shoot_every": 2,
       "shoot_once": true,
-      "scale": 1,
-      "shot_once": true
+      "scale": 1
     },
     {
       "at": 10,
@@ -125,7 +124,7 @@
       "powerup": "power",
       "shoot_once": true,
       "scale": 1,
-      "shot_every": 0
+      "shoot_every": 0
     },
     {
       "at": 15,
@@ -139,9 +138,6 @@
       "loops": 1,
       "powerup": "speed",
       "shot": "shot_path_to_hero",
-      "shot_every": 2,
-      "shot_once": true,
-      "shoot": "shoot_path_to_hero",
       "shoot_every": 2,
       "shoot_once": true,
       "scale": 1
@@ -158,9 +154,6 @@
       "loops": 1,
       "powerup": "speed",
       "shot": "shot_path_to_hero",
-      "shot_every": 2,
-      "shot_once": true,
-      "shoot": "shoot_path_to_hero",
       "shoot_every": 2,
       "shoot_once": true,
       "scale": 1
@@ -181,9 +174,6 @@
       "target_y": null,
       "loops": 2,
       "shot": "shot_path_to_hero",
-      "shot_every": 2,
-      "shot_once": true,
-      "shoot": "shoot_path_to_hero",
       "shoot_every": 2,
       "shoot_once": true,
       "scale": 1
@@ -198,7 +188,7 @@
       "origin_x": 200,
       "origin_y": -100,
       "shot": "shot_path_triple_down",
-      "shot_every": 1.5,
+      "shoot_every": 1.5,
       "powerup": "speed"
     },
     {
@@ -212,7 +202,6 @@
       "target_y": null,
       "loops": 1,
       "powerup": "power",
-      "shot_once": true,
       "shoot_once": true,
       "scale": 1
     },
@@ -230,7 +219,6 @@
       "target_y": null,
       "loops": 1,
       "powerup": "power",
-      "shot_once": true,
       "shoot_once": true,
       "scale": 1
     },
@@ -248,11 +236,8 @@
       "target_y": null,
       "loops": 1,
       "powerup": "speed",
-      "shot_every": 2,
       "shot": "shot_path_to_hero",
-      "shot_once": true,
       "shoot_every": 2,
-      "shoot": "shoot_path_to_hero",
       "shoot_once": true,
       "scale": 1
     },
@@ -267,9 +252,6 @@
       "target_y": null,
       "loops": 2,
       "shot": "shot_path_to_hero",
-      "shot_every": 2,
-      "shot_once": true,
-      "shoot": "shoot_path_to_hero",
       "shoot_every": 2,
       "shoot_once": true,
       "scale": 1
@@ -288,7 +270,6 @@
       "target_x": null,
       "target_y": null,
       "loops": 1,
-      "shot_once": true,
       "shoot_once": true,
       "scale": 1
     },
@@ -305,7 +286,6 @@
       "target_x": null,
       "target_y": null,
       "loops": 1,
-      "shot_once": true,
       "shoot_once": true,
       "scale": 1
     },
@@ -320,7 +300,6 @@
       "target_y": null,
       "loops": 2,
       "powerup": "power",
-      "shot_once": true,
       "shoot_once": true,
       "scale": 1
     },
@@ -335,9 +314,6 @@
       "target_y": null,
       "loops": 1,
       "shot": "shot_path_to_hero",
-      "shot_every": 2,
-      "shot_once": true,
-      "shoot": "shoot_path_to_hero",
       "shoot_every": 2,
       "shoot_once": true,
       "scale": 1
@@ -354,9 +330,6 @@
       "loops": 1,
       "powerup": "speed",
       "shot": "shot_path_to_hero",
-      "shot_every": 2,
-      "shot_once": true,
-      "shoot": "shoot_path_to_hero",
       "shoot_every": 2,
       "shoot_once": true,
       "scale": 1
@@ -376,9 +349,6 @@
       "loops": 1,
       "powerup": "speed",
       "shot": "shot_path_to_hero",
-      "shot_every": 2,
-      "shot_once": true,
-      "shoot": "shoot_path_to_hero",
       "shoot_every": 2,
       "shoot_once": true,
       "scale": 1
@@ -394,9 +364,6 @@
       "target_y": null,
       "loops": 1,
       "shot": "shot_path_to_hero",
-      "shot_every": 2,
-      "shot_once": true,
-      "shoot": "shoot_path_to_hero",
       "shoot_every": 2,
       "shoot_once": true,
       "scale": 1
@@ -412,7 +379,7 @@
       "target_y": null,
       "loops": 1,
       "powerup": "power",
-      "shot_once": true,
+      "shoot_once": true,
       "scale": 1
     },
     {
@@ -442,9 +409,6 @@
       "target_y": null,
       "loops": 1,
       "shot": "shot_path_to_hero",
-      "shot_every": 2,
-      "shot_once": true,
-      "shoot": "shoot_path_to_hero",
       "shoot_every": 2,
       "shoot_once": true,
       "scale": 1
@@ -463,9 +427,6 @@
       "target_y": null,
       "loops": 1,
       "shot": "shot_path_to_hero",
-      "shot_every": 2,
-      "shot_once": true,
-      "shoot": "shoot_path_to_hero",
       "shoot_every": 2,
       "shoot_once": true,
       "scale": 1
@@ -482,9 +443,6 @@
       "loops": 1,
       "powerup": "power",
       "shot": "shot_path_to_hero",
-      "shot_every": 2,
-      "shot_once": true,
-      "shoot": "shoot_path_to_hero",
       "shoot_every": 2,
       "shoot_once": true,
       "scale": 1
@@ -508,9 +466,7 @@
         "spacing": 40
       },
       "shot": "shot_path_double_down",
-      "shot_every": 1.5,
-      "shoot": "shoot_path_double_down",
-      "shoot_every": 3,
+      "shoot_every": 1.5,
       "scale": 1
     }
   ]

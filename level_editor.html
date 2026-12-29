@@ -420,7 +420,7 @@ const state = {
   dirty: false
 };
 
-const KNOWN_WAVE_KEYS = new Set(["at", "gap", "count", "type", "loops", "powerup", "shoot", "shoot_every", "shoot_once", "shot", "shot_every", "shot_once", "shot_type", "laser_duration", "laserduration", "laser_rotation_speed", "targets", "lines", "formation", "star_speed", "rotation", "rotation_speed", "origin_x", "origin_y", "target_x", "target_y", "scale", "kind", "map", "speed", "speed_px", "direction"]);
+const KNOWN_WAVE_KEYS = new Set(["at", "gap", "count", "type", "loops", "powerup", "shot", "shoot_every", "shoot_once", "shot_type", "laser_duration", "laserduration", "laser_rotation_speed", "targets", "lines", "formation", "star_speed", "rotation", "rotation_speed", "origin_x", "origin_y", "target_x", "target_y", "scale", "kind", "map", "speed", "speed_px", "direction"]);
 const MAP_DIRECTIONS = ["static", "top", "right", "bottom", "left"];
 const SHOT_PATHS = ["", "shot_path_to_hero", "shot_path_double_down", "shot_path_triple_down", "shot_path_septuple_down", "shot_path_octuple_radial", "shot_path_quindecuple_radial", "laser_down", "laser_top", "laser_right", "laser_left", "laser_spin_cw"];
 const AMBIENT_CONTROL_ITEMS = [
@@ -1237,11 +1237,11 @@ function renderWave(wave, index) {
   shotSelect.addEventListener("change", () => {
     if (shotSelect.value) {
       wave.shot = shotSelect.value;
-      if (wave.shot_every === undefined) wave.shot_every = 1;
+      if (wave.shoot_every === undefined) wave.shoot_every = 1;
     } else {
       delete wave.shot;
-      delete wave.shot_every;
-      delete wave.shot_once;
+      delete wave.shoot_every;
+      delete wave.shoot_once;
     }
     markDirty();
   });
@@ -1249,21 +1249,21 @@ function renderWave(wave, index) {
   shotField.appendChild(shotSelect);
   head.appendChild(shotField);
 
-  addMiniNumber(head, "SHOT EVERY", wave.shot_every ?? 1, 0.05, (value) => {
-    wave.shot_every = value;
-    if (!wave.shot && value === 1) delete wave.shot_every;
+  addMiniNumber(head, "SHOOT EVERY", wave.shoot_every ?? 1, 0.05, (value) => {
+    wave.shoot_every = value;
+    if (!wave.shot && value === 1) delete wave.shoot_every;
   }, false);
 
   const onceField = document.createElement("div");
   onceField.className = "mini mini-check";
   const onceLabel = document.createElement("label");
-  onceLabel.textContent = "SHOT ONCE";
+  onceLabel.textContent = "SHOOT ONCE";
   const onceInput = document.createElement("input");
   onceInput.type = "checkbox";
-  onceInput.checked = Boolean(wave.shot_once);
+  onceInput.checked = Boolean(wave.shoot_once);
   onceInput.addEventListener("change", () => {
-    if (onceInput.checked) wave.shot_once = true;
-    else delete wave.shot_once;
+    if (onceInput.checked) wave.shoot_once = true;
+    else delete wave.shoot_once;
     markDirty();
   });
   onceField.appendChild(onceLabel);

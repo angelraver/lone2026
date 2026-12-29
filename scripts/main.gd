@@ -177,7 +177,7 @@ func _load_assets() -> void:
 			"hp": int(d.get("hp", 1)),
 			"speed": float(d.get("speed", C.ENEMY_SPEED_PX)),
 			"shot": d.get("shot", ""),
-			"shot_every": float(d.get("shot_every", 1.0)),
+			"shoot_every": float(d.get("shoot_every", 1.0)),
 			"shot_type": String(d.get("shot_type", "")),
 			"laser_duration": d.get("laser_duration", d.get("laserduration", null)),
 			"laser_rotation_speed": d.get("laser_rotation_speed", null),
@@ -947,12 +947,12 @@ func _load_level_enemys() -> void:
 			"loops": int(enemy.loops),
 			"current_loop": 0,
 			"shot": enemy.get("shot", ""),
-			"shot_every": float(enemy.get("shot_every", 1.0)),
-			"shot_once": bool(enemy.get("shot_once", false)),
+			"shoot_every": float(enemy.get("shoot_every", 1.0)),
+			"shoot_once": bool(enemy.get("shoot_once", false)),
 			"shot_type": String(enemy.get("shot_type", def.get("shot_type", ""))),
 			"laser_duration": enemy.get("laser_duration", def.get("laser_duration", null)),
 			"laser_rotation_speed": enemy.get("laser_rotation_speed", def.get("laser_rotation_speed", null)),
-			"shot_cd": _enemy_shot_every(enemy),
+			"shot_cd": _enemy_shoot_every(enemy),
 			"speed_px": float(enemy.get("s", def.speed)),
 			"shot_fired": false,
 			"shot_idx": 0,
@@ -1052,13 +1052,13 @@ func _update_enemies(delta: float) -> void:
 		var shot_def = e.get("shot", "")
 		var shot_paths := _normalize_shot_paths(shot_def)
 		var can_shot := shot_paths.size() > 0 and not (String(e.get("group_role", "")) == "body")
-		var shot_once := bool(e.get("shot_once", false))
-		if can_shot and not (shot_once and bool(e.get("shot_fired", false))):
-			var every_s := _enemy_shot_every(e)
+		var shoot_once := bool(e.get("shoot_once", false))
+		if can_shot and not (shoot_once and bool(e.get("shot_fired", false))):
+			var every_s := _enemy_shoot_every(e)
 			var cd := float(e.get("shot_cd", 0.0)) - delta
 			e.shot_cd = cd
 			if cd <= 0.0:
-				if not shot_once:
+				if not shoot_once:
 					e.shot_cd = every_s
 				e.shot_fired = true
 				var shot_idx := int(e.get("shot_idx", 0))
@@ -1296,8 +1296,8 @@ func _free_enemy(index: int, destroyed: bool = false) -> void:
 # Enemy shots / explosions
 # -------------------------
 
-func _enemy_shot_every(enemy: Dictionary) -> float:
-	return maxf(0.05, float(enemy.get("shot_every", 1.0)))
+func _enemy_shoot_every(enemy: Dictionary) -> float:
+	return maxf(0.05, float(enemy.get("shoot_every", 1.0)))
 
 func _normalize_shot_paths(shot_def) -> Array[String]:
 	var out: Array[String] = []

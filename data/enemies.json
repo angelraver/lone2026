@@ -411,6 +411,6 @@
     "origin_y": -200,
     "shot_type": "laser",
     "shot": "laser_down",
-    "shot_every": 3.0
+    "shoot_every": 3.0
   }
 }

@@ -11,7 +11,7 @@ static var _missing_warned: Dictionary = {}
 # Single source of truth for enemies lives in data/enemies.json.
 # To add a new enemy:
 # 1) add its texture to assets/images
-# 2) add an entry in data/enemies.json (keyed by enemy name -> texture/frames/size/hp/speed/path/shot/shot_every)
+# 2) add an entry in data/enemies.json (keyed by enemy name -> texture/frames/size/hp/speed/path/shot/shoot_every)
 static func get_def(type: String) -> Dictionary:
 	var all_defs := defs()
 	if not all_defs.has(type):

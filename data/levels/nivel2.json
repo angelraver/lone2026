@@ -8,7 +8,7 @@
       "type": "yellowDown",
       "loops": 2,
       "shot": "shot_path_to_hero",
-      "shot_every": 1
+      "shoot_every": 1
     },
     {
       "at": 5,
@@ -45,7 +45,7 @@
       "type": "yellowDown",
       "loops": 2,
       "shot": "shot_path_to_hero",
-      "shot_every": 1
+      "shoot_every": 1
     },
     {
       "at": 35,
@@ -75,7 +75,7 @@
       "type": "yellowDown",
       "loops": 2,
       "shot": "shot_path_to_hero",
-      "shot_every": 1
+      "shoot_every": 1
     },
     {
       "at": 55,
