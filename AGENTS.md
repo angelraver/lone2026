@@ -168,7 +168,7 @@ Enemy path sampling uses `PATH_SAMPLE_PX` spacing and enemies advance by `speed_
 ```gdscript
 _update_debug_time(delta)
 if pause: return
-if screen in [levelStart, action]: stars_node.step_motion(delta, false)
+if screen in [levelStart, action]: stars_node.step_motion(delta)
 if screen == action:
     _update_ambients(delta)
     _update_terrain(delta)
@@ -181,7 +181,7 @@ if screen == action:
 _tick_state_machine()
 ```
 
-`title.gd._process(delta)` only calls `stars_node.step_motion(delta, true)`.
+`title.gd._process(delta)` only calls `stars_node.step_motion(delta)`.
 
 Pausing (`pause == true`) stops `_process` logic and `TimeTimer`. Because `AnimatedSprite2D`
 keeps animating on its own, `_set_anim_paused()` sets `speed_scale` to 0/1 on every
@@ -452,12 +452,20 @@ circular loop (diameter = half screen width), then continue to exit.
   keep `centered = false`), so large bosses show the blast at the shot impact point
   instead of their corner. Boss death booms are 20 random `40x40` blasts within the
   boss rect; hero death uses `hero_size`.
-- **Stars**: `scenes/starfield.tscn` / `scripts/starfield.gd` scrolls row strings at
-  `C.STAR_SPEED * C.STAR_SPEED_UNIT_PX` px/s (`step_motion(delta, slow)` ignores
-  `slow`), spawns rows by distance (`STAR_LINE_SPACING`) and recycles pooled
-  `Sprite2D`s at sub-pixel positions. The title scene passes `slow = true`;
-  gameplay main passes `slow = false`.
-- **Laser beam**: `spawn_laser(origin_pos, dir, owner_kind, damage, duration = 0.0, rotation_speed = 0.0, source = null)` creates a `Sprite2D` under `World/Lasers` (`z_index = 20`) using `res://assets/images/laser.png` (safe load with `push_warning` + procedural fallback). `dir` accepts a cardinal `Vector2` (`laser_down`, `laser_top`, `laser_right`, `laser_left`, `laser_spin_cw`) or a float `dir_y` (-1 up, 1 down); horizontal beams rotate ±90° with `node.offset = Vector2(-w/2, -len/2)` to pivot at their center while keeping `centered = false`. `_update_lasers(delta)` runs in `_process` only during `action` and `not pause`: `WARN` shows a thin blinking amber guide for `C.LASER_WARN_SEC` without damage, then `ACTIVE` grows at `C.LASER_EXTEND_PX_PER_SEC` up to `C.LASER_MAX_LEN_PX` for `C.LASER_ACTIVE_SEC` with bright `modulate`, and `_update_laser_damage()` in `_on_tick()` hits every `C.LASER_DAMAGE_EVERY_SEC` using `_laser_rect()` + `hit_pos`/`40x40` explosions (`hit_pos - Vector2(20, 20)`). `_clear_world()` clears `lasers` and `lasers_node`.
+- **Stars**: `scenes/starfield.tscn` / `scripts/starfield.gd` owns all star state
+  and tuning: `speed` (default `DEFAULT_SPEED = 1`, set via `set_speed()` /
+  `reset_speed()`), `intensity` (default `DEFAULT_INTENSITY = 0.10`, probability
+  per cell, set via `set_intensity()`), `field_size` (passed to `setup(texture,
+  size, density)`, default `Vector2(720, 720)`), `STAR_TEXTURE_PATH` (loaded by
+  `setup()`), `SPEED_UNIT_PX = 30`, `cell_w = 10`, `line_spacing = 100`,
+  `depth_levels = 8`, `depth_step = 10`. Row strings are generated adaptively
+  across `field_size` (no fixed 720x720 pattern or screen-size constants in `C`);
+  `step_motion(delta)` scrolls them at `speed * SPEED_UNIT_PX` px/s, spawns rows
+  by distance and recycles pooled `Sprite2D`s at sub-pixel positions. Level
+  `star_speed` event waves call `stars_node.set_speed()`; `_new_game()` calls
+  `stars_node.reset_speed()`. Both title and main call `setup()` with the playfield
+  size and `step_motion(delta)`.
+- **Laser beam**: `spawn_laser(origin_pos, dir, owner_kind, damage, duration = 0.0, rotation_speed = 0.0, source = null)` creates a `Sprite2D` under `World/Lasers` (`z_index = 19`) using `res://assets/images/laser.png` (safe load with `push_warning` + procedural fallback). `dir` accepts a cardinal `Vector2` (`laser_down`, `laser_top`, `laser_right`, `laser_left`, `laser_spin_cw`) or a float `dir_y` (-1 up, 1 down); horizontal beams rotate ±90° with `node.offset = Vector2(-w/2, -len/2)` to pivot at their center while keeping `centered = false`. `_update_lasers(delta)` runs in `_process` only during `action` and `not pause`: `WARN` shows a thin blinking amber guide for `C.LASER_WARN_SEC` without damage, then `ACTIVE` grows at `C.LASER_EXTEND_PX_PER_SEC` up to `C.LASER_MAX_LEN_PX` for `C.LASER_ACTIVE_SEC` with bright `modulate`, and `_update_laser_damage()` in `_on_tick()` hits every `C.LASER_DAMAGE_EVERY_SEC` using `_laser_rect()` + `hit_pos`/`40x40` explosions (`hit_pos - Vector2(20, 20)`). `_clear_world()` clears `lasers` and `lasers_node`.
   - Continuous / rotating lasers: enemy defs and waves accept `laser_duration` (or `laserduration`) in seconds and `laser_rotation_speed` in deg/s (positive = clockwise from initial vertical up). With `laser_duration > 0`, the beam starts directly `ACTIVE` at full length, is never cut short by `C.LASER_ACTIVE_SEC` or off-screen rect checks, follows its source enemy via `source`, and ends when `active_age >= laser_duration` or the source enemy is freed (`e.removed`). `laser_spin_cw` defaults to 90 deg/s when `laser_rotation_speed` is omitted.
 - **Ambient objects**: data-driven `Sprite2D` objects from `data/ambient.json`
   (`AmbientDefs`, `A`), spawned by level waves (`kind: "ambient"`) and moved by path
@@ -473,7 +481,6 @@ UNIT = 40        PLAY_W = 720       PLAY_H = 720
 LOGIC_TICK = 0.045      ENEMY_SPEED_PX = 133   PLAYER_SPEED_PX = 178
 SHOT_SPEED_PX = 444    ENEMY_SHOT_SPEED_PX = 222 ENEMY_SIZE = 40
 HERO_W = 80  HERO_H = 72  ANIM_FPS = 15
-STAR_SPEED = 1    STAR_SPEED_UNIT_PX = 30    STAR_LINE_SPACING = 100
 POWERUP_SPEED_PX = 67    PATH_SAMPLE_PX = 4    SHOT_SIZE = 10
 LASER_WARN_SEC = 0.55    LASER_EXTEND_PX_PER_SEC = 2200   LASER_ACTIVE_SEC = 0.9
 LASER_WIDTH_PX = 24      LASER_MAX_LEN_PX = 720   LASER_DAMAGE_EVERY_SEC = 0.12

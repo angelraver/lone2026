@@ -91,7 +91,6 @@ var key_up := false
 var key_down := false
 var shot_pressed := false
 
-var tex_star: Texture2D
 var tex_shot: Texture2D
 var tex_shot2: Texture2D
 var tex_explosion: Texture2D
@@ -116,7 +115,7 @@ func _ready() -> void:
 	_load_assets()
 	_ensure_lasers_node()
 	_setup_visuals()
-	stars_node.setup(tex_star)
+	stars_node.setup(null, Vector2(C.PLAY_W, C.PLAY_H))
 	start_level(INITIAL_LEVEL)
 	time_timer.wait_time = 0.5
 	time_timer.timeout.connect(_on_time_tick)
@@ -127,7 +126,7 @@ func _process(delta: float) -> void:
 	if pause:
 		return
 	if screen_name in ["levelStart", "action"]:
-		stars_node.step_motion(delta, false)
+		stars_node.step_motion(delta)
 	if screen_name == "action":
 		_update_ambients(delta)
 		_update_maps(delta)
@@ -141,7 +140,6 @@ func _process(delta: float) -> void:
 	_tick_state_machine()
 
 func _load_assets() -> void:
-	tex_star = load("res://assets/images/star.png")
 	tex_shot = load("res://assets/images/shot.png")
 	tex_shot2 = load("res://assets/images/shot2.png")
 	tex_explosion = load("res://assets/images/explosion1.png")
@@ -304,7 +302,7 @@ func _new_game() -> void:
 	hero_power = 0
 	hero_energy = 0
 	hero_speed = 0.0
-	C.STAR_SPEED = 1
+	stars_node.reset_speed()
 	_clear_world()
 	level = L.level_config(current_level)
 	spawn_index = L.build_spawn_index(level)
@@ -841,7 +839,7 @@ func _load_level_enemys() -> void:
 			enemy["spawned"] = true
 			continue
 		if String(enemy.get("kind", "")) == "star_speed":
-			C.STAR_SPEED = maxi(0, int(enemy.get("star_speed", 1)))
+			stars_node.set_speed(int(enemy.get("star_speed", 1)))
 			enemy["spawned"] = true
 			continue
 		if String(enemy.get("kind", "")) == "ambient":

@@ -26,14 +26,6 @@ const PATH_SAMPLE_PX := 4.0
 const HUD_MARGIN := 10.0
 const HUD_LINE_H := 30.0
 
-# Star background (pixels per second)
-static var STAR_SPEED := 1
-const STAR_SPEED_UNIT_PX := 30.0
-const STAR_LINE_SPACING := 100.0
-const STAR_MAX_OFFSET := 80.0
-const STAR_CELL_W := 10.0
-const STAR_DEPTH_STEP := 10.0
-
 # Shots
 const SHOT_SIZE := 10.0
 

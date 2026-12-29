@@ -68,7 +68,7 @@ func _ready() -> void:
 	options_button.position = Vector2(C.PLAY_X, menu_y + 20.0)
 	options_button.size = Vector2(C.PLAY_W, 40.0)
 
-	stars_node.setup(load("res://assets/images/star.png"))
+	stars_node.setup(null, Vector2(C.PLAY_W, C.PLAY_H))
 	stars_node.reset()
 
 	_build_menus()
@@ -82,7 +82,7 @@ func _ready() -> void:
 		audio.stop_bgm()
 
 func _process(delta: float) -> void:
-	stars_node.step_motion(delta, true)
+	stars_node.step_motion(delta)
 
 func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("move_up"):

@@ -1,54 +1,77 @@
 extends Node2D
 class_name Starfield
 
-const C = preload("res://scripts/config.gd")
+const STAR_TEXTURE_PATH := "res://assets/images/star.png"
+const DEFAULT_SPEED := 1
+const DEFAULT_INTENSITY := 0.10
+const SPEED_UNIT_PX := 30.0
 
+var speed: int = DEFAULT_SPEED
+var intensity: float = DEFAULT_INTENSITY
+var field_size := Vector2(720.0, 720.0)
+var cell_w := 10.0
+var line_spacing := 100.0
+var depth_levels := 8
+var depth_step := 10.0
 var tex_star: Texture2D
 var star_lines: Array = []
 var star_pool: Array[Sprite2D] = []
 
-func setup(texture: Texture2D) -> void:
-	tex_star = texture
+func setup(texture: Texture2D = null, size: Vector2 = Vector2.ZERO, density: float = -1.0) -> void:
+	tex_star = texture if texture != null else load(STAR_TEXTURE_PATH)
+	if size.x > 0.0 and size.y > 0.0:
+		field_size = size
+	if density >= 0.0:
+		intensity = clampf(density, 0.0, 1.0)
+
+func set_speed(value: int) -> void:
+	speed = maxi(0, value)
+
+func reset_speed() -> void:
+	speed = DEFAULT_SPEED
+
+func set_intensity(value: float) -> void:
+	intensity = clampf(value, 0.0, 1.0)
+
+func _max_offset() -> float:
+	return float(depth_levels) * depth_step
+
+func _cols() -> int:
+	return maxi(1, int(ceil(field_size.x / maxf(1.0, cell_w))))
+
+func _visible_row_count() -> int:
+	return maxi(1, int(ceil(field_size.y / maxf(1.0, line_spacing))) + 3)
 
 func reset() -> void:
-	star_lines = [
-		{"blocks": " 1            5                3      4         ", "y": 570.0},
-		{"blocks": "                      4   6                     ", "y": 470.0},
-		{"blocks": "   66      6  1  2     2 6  6                   ", "y": 370.0},
-		{"blocks": "  4      5    32                       7        ", "y": 270.0},
-		{"blocks": "                       8        6               ", "y": 170.0},
-		{"blocks": "               861          6                   ", "y": 70.0},
-	]
-	# Pre-fill above and below so movement starts seamless with no pop-in.
-	var top_y := 70.0
-	while top_y > -C.STAR_LINE_SPACING * 2.0:
-		top_y -= C.STAR_LINE_SPACING
-		star_lines.append(_new_star_line(top_y))
-	var bottom_y := 570.0
-	while bottom_y < C.PLAY_H + C.STAR_LINE_SPACING:
-		bottom_y += C.STAR_LINE_SPACING
-		star_lines.append(_new_star_line(bottom_y))
+	star_lines.clear()
+	var h := maxf(1.0, field_size.y)
+	var spacing := maxf(1.0, line_spacing)
+	var y := -spacing * 2.0
+	while y <= h + spacing:
+		star_lines.append(_new_star_line(y))
+		y += spacing
 	hide_all()
-	_ensure_star_pool(220)
+	_ensure_star_pool(int(ceil(float(_cols() * _visible_row_count()) * maxf(0.1, intensity) * 2.0)))
 
 func hide_all() -> void:
 	for s in star_pool:
 		if is_instance_valid(s):
 			s.visible = false
 
-func step_motion(delta: float, _slow: bool = false) -> void:
-	var speed := float(C.STAR_SPEED) * C.STAR_SPEED_UNIT_PX
-	var amount := speed * delta
+func step_motion(delta: float) -> void:
+	var amount := float(speed) * SPEED_UNIT_PX * delta
 	for line in star_lines:
 		line.y = float(line.y) + amount
-	# Spawn new lines above the playfield so they enter smoothly.
+	var spacing := maxf(1.0, line_spacing)
+	# Spawn new lines above the field so they enter smoothly.
 	var top_y := _topmost_y()
-	while top_y > -C.STAR_LINE_SPACING:
-		top_y -= C.STAR_LINE_SPACING
+	while top_y > -spacing:
+		top_y -= spacing
 		star_lines.append(_new_star_line(top_y))
-	# Recycle lines that scrolled far below the playfield.
+	# Recycle lines that scrolled far below the field.
+	var bottom_limit := maxf(1.0, field_size.y) + _max_offset()
 	for i in range(star_lines.size() - 1, -1, -1):
-		if float(star_lines[i].y) > C.PLAY_H + C.STAR_MAX_OFFSET:
+		if float(star_lines[i].y) > bottom_limit:
 			star_lines.remove_at(i)
 	_place_stars()
 
@@ -86,7 +109,7 @@ func _place_stars() -> void:
 			if ch == " ":
 				continue
 			var star: Sprite2D = star_pool[idx]
-			star.position = Vector2(i * C.STAR_CELL_W, float(line.y) - (int(ch) * C.STAR_DEPTH_STEP))
+			star.position = Vector2(i * cell_w, float(line.y) - (int(ch) * depth_step))
 			star.visible = true
 			idx += 1
 	for j in range(idx, star_pool.size()):
@@ -94,9 +117,9 @@ func _place_stars() -> void:
 
 func _new_star_line(y: float) -> Dictionary:
 	var blocks := ""
-	for i in range(int(C.PLAY_W / C.STAR_CELL_W)):
+	for i in range(_cols()):
 		var block := " "
-		if C.randi_limit(10) == 1:
-			block = str(C.randi_limit(8) + 1)
-		blocks = blocks + block
+		if randf() < intensity:
+			block = str(randi() % depth_levels + 1)
+		blocks += block
 	return {"blocks": blocks, "y": y}
