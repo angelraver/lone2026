@@ -168,7 +168,7 @@ Enemy path sampling uses `PATH_SAMPLE_PX` spacing and enemies advance by `speed_
 ```gdscript
 _update_debug_time(delta)
 if pause: return
-if screen in [levelStart, action]: stars_node.step_motion(delta)
+if screen == action: stars_node.step_motion(delta)
 if screen == action:
     _update_ambients(delta)
     _update_terrain(delta)
@@ -194,16 +194,18 @@ keeps animating on its own, `_set_anim_paused()` sets `speed_scale` to 0/1 on ev
 through `L.resolve_level` and completion advances through `L.next_level`; it is
 the seam for a future level selector.
 
-`screen_name` holds one of: `levelStart`, `action`, `gameOver`, `levelCompleted`.
-`_on_tick` dispatches to `_level_start_screen`, `_action_screen`,
-`_game_over_screen`, `_level_completed_screen`.
+`screen_name` holds one of: `action`, `gameOver`, `levelCompleted`.
+`_on_tick` dispatches to `_action_screen`, `_game_over_screen`,
+`_level_completed_screen`.
 
 - **title** (`title.tscn`): animated logo, slow stars, `> start <` / `> options <`
   buttons with Up/Down cursor; Enter/X activates. Options panel uses the same
   cursor/keys for `MUSIC`, `FX`, `BACK`. Starting changes to `main.tscn`.
-- **levelStart**: shows "LEVEL n / GET READY!". After 3.0 s of `global_time` ->
-  `action` (times reset to 0). `_new_game()` builds level + spawn index on first tick.
-- **action**: collisions, HUD, spawning, free/cleanup. Debug HUD (top-right,
+- **action**: begins with an integrated level-intro phase (`level_intro_active`):
+  `_new_game()` builds level + spawn index on first tick, shows "LEVEL n / GET READY!"
+  over active gameplay (debug TIME/HUD and level JSON spawns/maps run immediately
+  from tick 0), and hides the banner after 3.0 s of `global_time` without resetting
+  time (Enter does not pause during intro). Then: collisions, HUD, spawning, free/cleanup. Debug HUD (top-right,
   outside the playfield, F2 toggle) shows LEVEL, KILLS, POWER, SPEED and real
   TIME in seconds (starts when action begins, freezes on pause); `HitsTaken`
   shows `KILLED` (`hero_hits_taken`); no LIVES legend. `god_mode := true` keeps

@@ -55,10 +55,11 @@ var debug_time_seconds: float = 0.0
 var debug_time_running: bool = false
 
 var INITIAL_LEVEL: int = 1
-var screen_name: String = "levelStart"
+var screen_name: String = "action"
 var pause: bool = false
 var game_over: bool = false
 var set_new_game: bool = false
+var level_intro_active: bool = true
 
 var current_level: int = INITIAL_LEVEL
 var level: Dictionary = {}
@@ -125,7 +126,7 @@ func _process(delta: float) -> void:
 	_update_debug_time(delta)
 	if pause:
 		return
-	if screen_name in ["levelStart", "action"]:
+	if screen_name == "action":
 		stars_node.step_motion(delta)
 	if screen_name == "action":
 		_update_ambients(delta)
@@ -317,12 +318,13 @@ func _new_game() -> void:
 
 func start_level(level_num: int) -> void:
 	current_level = L.resolve_level(level_num, INITIAL_LEVEL)
-	screen_name = "levelStart"
+	screen_name = "action"
 	debug_time_seconds = 0.0
-	debug_time_running = false
+	debug_time_running = true
 	tick_accum = 0.0
-	mark_time = global_time
+	mark_time = 0.0
 	set_new_game = true
+	level_intro_active = true
 	_clear_world()
 	stars_node.reset()
 	hero.visible = false
@@ -330,7 +332,7 @@ func start_level(level_num: int) -> void:
 	ambients.clear()
 	lbl_press_enter.visible = false
 	lbl_copyr.visible = false
-	_hide_action_hud()
+	_show_action_hud()
 	_hide_center_texts()
 
 func _hide_action_hud() -> void:
@@ -350,7 +352,7 @@ func _show_action_hud() -> void:
 	lbl_hits_taken.text = "KILLED " + str(hero_hits_taken)
 
 func _apply_debug_hud_visibility() -> void:
-	var should_show := debug_hud_on and screen_name in ["levelStart", "action"]
+	var should_show := debug_hud_on and screen_name == "action"
 	for l in [lbl_level, lbl_kills, lbl_power, lbl_speed, lbl_time, lbl_hits_taken]:
 		l.visible = should_show
 
@@ -371,7 +373,7 @@ func _update_debug_time(delta: float) -> void:
 func _on_time_tick() -> void:
 	if screen_name == "action" and pause:
 		return
-	if screen_name in ["action", "levelStart", "gameOver", "levelCompleted"]:
+	if screen_name in ["action", "gameOver", "levelCompleted"]:
 		global_time += 0.5
 
 func _tick_state_machine() -> void:
@@ -382,8 +384,6 @@ func _tick_state_machine() -> void:
 
 func _on_tick() -> void:
 	match screen_name:
-		"levelStart":
-			_level_start_screen()
 		"action":
 			_action_screen()
 		"gameOver":
@@ -421,6 +421,8 @@ func _input(event: InputEvent) -> void:
 func _handle_enter() -> void:
 	match screen_name:
 		"action":
+			if level_intro_active:
+				return
 			pause = not pause
 			_set_anim_paused(pause)
 			if audio:
@@ -446,34 +448,30 @@ func _handle_enter() -> void:
 # Screens
 # -------------------------
 
-func _level_start_screen() -> void:
+func _action_screen() -> void:
 	if set_new_game:
 		_new_game()
-	lbl_press_enter.visible = false
-	lbl_copyr.visible = false
-	_hide_action_hud()
-	lbl_center_top.visible = true
-	lbl_center_top.text = "LEVEL " + str(current_level)
-	lbl_center_top.position = Vector2(C.PLAY_X, C.PLAY_H / 2.0 - 150)
-	lbl_center_mid.visible = true
-	lbl_center_mid.text = "GET READY!"
-	lbl_center_mid.position = Vector2(C.PLAY_X, C.PLAY_H / 2.0 - 50)
-	lbl_center_bottom.visible = false
+	_show_action_hud()
+	if level_intro_active:
+		lbl_press_enter.visible = false
+		lbl_copyr.visible = false
+		lbl_center_top.visible = true
+		lbl_center_top.text = "LEVEL " + str(current_level)
+		lbl_center_top.position = Vector2(C.PLAY_X, C.PLAY_H / 2.0 - 150)
+		lbl_center_mid.visible = true
+		lbl_center_mid.text = "GET READY!"
+		lbl_center_mid.position = Vector2(C.PLAY_X, C.PLAY_H / 2.0 - 50)
+		lbl_center_bottom.visible = false
+		if is_equal_approx(global_time - mark_time, 3.0):
+			level_intro_active = false
+			_hide_center_texts()
+	else:
+		lbl_press_enter.visible = false
+		lbl_copyr.visible = false
 
-	if is_equal_approx(global_time - mark_time, 3.0):
-		screen_name = "action"
-		debug_time_seconds = 0.0
-		debug_time_running = true
-		mark_time = 0.0
-		global_time = 0.0
-		_hide_center_texts()
-		_show_action_hud()
-
-func _action_screen() -> void:
 	_check_collisions()
 	_update_laser_damage()
 	_check_powerup_collisions()
-	_show_action_hud()
 	_draw_enemy_shots()
 	_draw_enemys()
 	_draw_shots()
