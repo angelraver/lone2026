@@ -464,8 +464,11 @@ circular loop (diameter = half screen width), then continue to exit.
   across `field_size` (no fixed 720x720 pattern or screen-size constants in `C`);
   `step_motion(delta)` scrolls them at `speed * SPEED_UNIT_PX` px/s, spawns rows
   by distance and recycles pooled `Sprite2D`s at sub-pixel positions. Level
-  `star_speed` event waves call `stars_node.set_speed()`; `_new_game()` calls
-  `stars_node.reset_speed()`. Both title and main call `setup()` with the playfield
+  `star_speed`/`star_intensity` event waves call `stars_node.set_speed()` /
+  `stars_node.set_intensity()`; `star_speed` waves also accept wave-only `z`
+  (default `0`) via `stars_node.set_z()` so stars can be stacked among ambient
+  layers. `_new_game()` calls `stars_node.reset_speed()` / `reset_z()` and
+  `start_level()` calls `stars_node.reset()`. Both title and main call `setup()` with the playfield
   size and `step_motion(delta)`.
 - **Laser beam**: `spawn_laser(origin_pos, dir, owner_kind, damage, duration = 0.0, rotation_speed = 0.0, source = null)` creates a `Sprite2D` under `World/Lasers` (`z_index = 19`) using `res://assets/images/laser.png` (safe load with `push_warning` + procedural fallback). `dir` accepts a cardinal `Vector2` (`laser_down`, `laser_top`, `laser_right`, `laser_left`, `laser_spin_cw`) or a float `dir_y` (-1 up, 1 down); horizontal beams rotate ±90° with `node.offset = Vector2(-w/2, -len/2)` to pivot at their center while keeping `centered = false`. `_update_lasers(delta)` runs in `_process` only during `action` and `not pause`: `WARN` shows a thin blinking amber guide for `C.LASER_WARN_SEC` without damage, then `ACTIVE` grows at `C.LASER_EXTEND_PX_PER_SEC` up to `C.LASER_MAX_LEN_PX` for `C.LASER_ACTIVE_SEC` with bright `modulate`, and `_update_laser_damage()` in `_on_tick()` hits every `C.LASER_DAMAGE_EVERY_SEC` using `_laser_rect()` + `hit_pos`/`40x40` explosions (`hit_pos - Vector2(20, 20)`). `_clear_world()` clears `lasers` and `lasers_node`.
   - Continuous / rotating lasers: enemy defs and waves accept `laser_duration` (or `laserduration`) in seconds and `laser_rotation_speed` in deg/s (positive = clockwise from initial vertical up). With `laser_duration > 0`, the beam starts directly `ACTIVE` at full length, is never cut short by `C.LASER_ACTIVE_SEC` or off-screen rect checks, follows its source enemy via `source`, and ends when `active_age >= laser_duration` or the source enemy is freed (`e.removed`). `laser_spin_cw` defaults to 90 deg/s when `laser_rotation_speed` is omitted.

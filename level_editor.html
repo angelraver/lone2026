@@ -1331,6 +1331,10 @@ function renderWave(wave, index) {
   return card;
 }
 
+function sortedWaveIndices(waves) {
+  return waves.map((_, index) => index).sort((a, b) => (Number(waves[a].at) || 0) - (Number(waves[b].at) || 0) || a - b);
+}
+
 function renderWaves() {
   dropZone.innerHTML = "";
   if (!state.level) return;
@@ -1342,8 +1346,7 @@ function renderWaves() {
     dropZone.appendChild(empty);
     return;
   }
-  const order = waves.map((_, index) => index);
-  order.sort((a, b) => (Number(waves[a].at) || 0) - (Number(waves[b].at) || 0) || a - b);
+  const order = sortedWaveIndices(waves);
   order.forEach((index) => {
     const card = renderWave(waves[index], index);
     card.draggable = true;
@@ -1536,7 +1539,22 @@ function renderTimeline() {
   }
 }
 
-function addWave(type, insertIndex) {
+function suggestedAt(slot) {
+  const waves = state.level.waves || [];
+  const cards = waveCards();
+  const prev = slot > 0 && cards[slot - 1] ? waves[Number(cards[slot - 1].dataset.index)] : null;
+  const next = slot >= 0 && slot < cards.length ? waves[Number(cards[slot].dataset.index)] : null;
+  const prevAt = prev ? Number(prev.at) || 0 : null;
+  const nextAt = next ? Number(next.at) || 0 : null;
+  let at;
+  if (prevAt !== null && nextAt !== null) at = (prevAt + nextAt) / 2;
+  else if (nextAt !== null) at = Math.max(0, nextAt - 1);
+  else if (prevAt !== null) at = prevAt + 1;
+  else at = 0;
+  return Math.round(Math.max(0, at) * 100) / 100;
+}
+
+function addWave(type, insertIndex, dropSlot) {
   if (!state.level) return;
   const mapKey = isMapType(type) ? type.slice(4) : "";
   if (mapKey && !state.maps[mapKey]) {
@@ -1552,12 +1570,13 @@ function addWave(type, insertIndex) {
   for (const wave of state.level.waves) {
     lastAt = Math.max(lastAt, Number(wave.at) || 0);
   }
+  const targetAt = typeof insertIndex === "number" ? suggestedAt(dropSlot) : lastAt + 5;
   let wave;
   if (mapKey) {
     const def = state.maps[mapKey];
     const dims = mapDimensions(def, state.tilesets[String(def.tiles || "")] || null);
     wave = {
-      at: lastAt + 5,
+      at: targetAt,
       kind: "map",
       map: mapKey,
       speed: Number(def.speed_px ?? 0),
@@ -1567,11 +1586,11 @@ function addWave(type, insertIndex) {
       origin_y: -dims.h,
     };
   } else if (type === "star_speed") {
-    wave = { at: lastAt + 5, star_speed: 1, star_intensity: 0.1 };
+    wave = { at: targetAt, star_speed: 1, star_intensity: 0.1 };
   } else {
     const def = state.ambient[type] || state.enemies[type] || {};
     wave = {
-      at: lastAt + 5,
+      at: targetAt,
       gap: 0,
       count: 1,
       type: type,
@@ -1675,6 +1694,9 @@ function legacyCopy(text) {
 
 function levelExportText() {
   const cloned = JSON.parse(JSON.stringify(state.level));
+  if (Array.isArray(cloned.waves)) {
+    cloned.waves = sortedWaveIndices(cloned.waves).map((i) => cloned.waves[i]);
+  }
   stripWaveOrigins(cloned);
   return JSON.stringify(cloned, null, 2);
 }
@@ -1802,7 +1824,7 @@ function moveWave(fromIndex, slotIndex) {
   if (!state.level || !Array.isArray(state.level.waves)) return;
   const waves = state.level.waves;
   if (fromIndex < 0 || fromIndex >= waves.length) return;
-  const order = waves.map((_, i) => i).sort((a, b) => (Number(waves[a].at) || 0) - (Number(waves[b].at) || 0) || a - b);
+  const order = sortedWaveIndices(waves);
   const display = order.filter((i) => i !== fromIndex);
   const slot = Math.max(0, Math.min(slotIndex, display.length));
   const prev = slot > 0 ? (Number(waves[display[slot - 1]].at) || 0) : null;
@@ -1861,7 +1883,7 @@ dropZone.addEventListener("drop", (event) => {
     moveWave(movingIndex, slot);
     return;
   }
-  if (type) addWave(type, index);
+  if (type) addWave(type, index, slot);
 });
 document.addEventListener("dragend", () => {
   draggingType = "";

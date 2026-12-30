@@ -4,115 +4,23 @@
   "waves": [
     {
       "at": 0,
-      "star_speed": 10,
-      "star_intensity": 0.1,
-      "z": 2
-    },
-    {
-      "at": 10,
-      "gap": 0,
-      "count": 1,
-      "type": "jupiter",
-      "scale": 1,
-      "path": "origin_to_target",
-      "speed": 5,
-      "origin_x": 240,
-      "origin_y": -1000,
-      "target_x": 240,
-      "target_y": 1000
-    },
-    {
-      "at": 111,
       "gap": 0,
       "count": 1,
       "type": "background1",
       "scale": 2,
       "path": "top_down",
       "origin_x": -50,
-      "origin_y": -1900,
+      "origin_y": -1600,
       "target_x": 0,
-      "target_y": 10000,
+      "target_y": 9999999,
       "speed": 10
     },
     {
-      "at": 111,
-      "gap": 0,
-      "count": 1,
-      "type": "gorrion",
+      "at": 0,
+      "star_speed": 25,
       "scale": 1,
-      "loops": 100,
-      "origin_x": "mid",
-      "origin_y": -200,
-      "target_x": "mid",
-      "target_y": "mid",
-      "shot": "shot_path_quindecuple_radial",
-      "shoot_every": 1
-    },
-    {
-      "at": 111,
-      "gap": 1,
-      "count": 10,
-      "type": "enemy27izq",
-      "scale": 1,
-      "loops": 1,
-      "origin_x": 0,
-      "origin_y": 100,
-      "shot": "laser_down",
-      "shoot_every": 1
-    },
-    {
-      "at": 145,
-      "gap": 0,
-      "count": 1,
-      "type": "enemy27der",
-      "scale": 1,
-      "loops": 1,
-      "origin_x": 40,
-      "origin_y": 40,
-      "shot": "laser_down",
-      "shoot_every": 1
-    },
-    {
-      "at": 111,
-      "gap": 1,
-      "count": 20,
-      "type": "enemy14",
-      "scale": 1.5,
-      "loops": 1,
-      "origin_x": "rand",
-      "origin_y": -100,
-      "shot": "shot_path_triple_down",
-      "shoot_every": 2
-    },
-    {
-      "at": 111,
-      "gap": 0.5,
-      "count": 5,
-      "type": "enemy13izq",
-      "scale": 1.5,
-      "loops": 100,
-      "origin_x": -40,
-      "origin_y": "mid",
-      "target_x": 200,
-      "target_y": "mid"
-    },
-    {
-      "at": 111,
-      "gap": 0.5,
-      "count": 5,
-      "type": "enemy13der",
-      "scale": 1.5,
-      "loops": 100,
-      "origin_x": [
-        "max",
-        100
-      ],
-      "origin_y": "mid",
-      "target_x": [
-        "max",
-        -240
-      ],
-      "target_y": "mid"
+      "star_intensity": 0.5,
+      "z": 2
     },
     {
       "at": 1,
@@ -137,6 +45,19 @@
       "shoot_every": 2,
       "shoot_once": true,
       "scale": 1
+    },
+    {
+      "at": 10,
+      "gap": 0,
+      "count": 1,
+      "type": "jupiter",
+      "scale": 1,
+      "path": "origin_to_target",
+      "speed": 5,
+      "origin_x": 240,
+      "origin_y": -1000,
+      "target_x": 240,
+      "target_y": 1000
     },
     {
       "at": 10,
@@ -183,6 +104,11 @@
       "shot": "shot_path_to_hero",
       "shoot_every": 2,
       "shoot_once": true,
+      "scale": 1
+    },
+    {
+      "at": 30,
+      "star_speed": 30,
       "scale": 1
     },
     {
@@ -277,6 +203,10 @@
       "shoot_every": 2,
       "shoot_once": true,
       "scale": 1
+    },
+    {
+      "at": 60,
+      "star_speed": 10
     },
     {
       "at": 60,
@@ -417,6 +347,74 @@
       "scale": 1
     },
     {
+      "at": 111,
+      "gap": 0,
+      "count": 1,
+      "type": "gorrion",
+      "scale": 1,
+      "loops": 100,
+      "origin_x": "mid",
+      "origin_y": -200,
+      "target_x": "mid",
+      "target_y": "mid",
+      "shot": "shot_path_quindecuple_radial",
+      "shoot_every": 1
+    },
+    {
+      "at": 111,
+      "gap": 1,
+      "count": 10,
+      "type": "enemy27izq",
+      "scale": 1,
+      "loops": 1,
+      "origin_x": 0,
+      "origin_y": 100,
+      "shot": "laser_down",
+      "shoot_every": 1
+    },
+    {
+      "at": 111,
+      "gap": 1,
+      "count": 20,
+      "type": "enemy14",
+      "scale": 1.5,
+      "loops": 1,
+      "origin_x": "rand",
+      "origin_y": -100,
+      "shot": "shot_path_triple_down",
+      "shoot_every": 2
+    },
+    {
+      "at": 111,
+      "gap": 0.5,
+      "count": 5,
+      "type": "enemy13izq",
+      "scale": 1.5,
+      "loops": 100,
+      "origin_x": -40,
+      "origin_y": "mid",
+      "target_x": 200,
+      "target_y": "mid"
+    },
+    {
+      "at": 111,
+      "gap": 0.5,
+      "count": 5,
+      "type": "enemy13der",
+      "scale": 1.5,
+      "loops": 100,
+      "origin_x": [
+        "max",
+        100
+      ],
+      "origin_y": "mid",
+      "target_x": [
+        "max",
+        -240
+      ],
+      "target_y": "mid"
+    },
+    {
       "at": 115,
       "gap": 0.5,
       "count": 30,
@@ -466,6 +464,10 @@
       "scale": 1
     },
     {
+      "at": 135,
+      "star_speed": 50
+    },
+    {
       "at": 140,
       "type": "snake_head",
       "origin_x": -40,
@@ -482,6 +484,18 @@
       "shot": "shot_path_double_down",
       "shoot_every": 1.5,
       "scale": 1
+    },
+    {
+      "at": 145,
+      "gap": 0,
+      "count": 1,
+      "type": "enemy27der",
+      "scale": 1,
+      "loops": 1,
+      "origin_x": 40,
+      "origin_y": 40,
+      "shot": "laser_down",
+      "shoot_every": 1
     }
   ]
 }
