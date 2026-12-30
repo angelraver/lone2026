@@ -97,3 +97,6 @@ Para colocar varios enemigos fijos en formación se usan `targets` o `lines` jun
 ## Notas
 
 Los paths estacionarios como `quiet` permanecen en lugar en vez de expirar al completar el recorrido; `small_circle` fija `loops: 0` (loop indefinido) salvo que la wave especifique `loops` positivo. Los bosses usan `routine`/`routines` para encadenar paths en lugar de depender de `loops` de salida. La propiedad `rotation_mode: "movement"` en la definición del enemigo rota el sprite según la dirección del movimiento (`P.apply_movement_rotations`); actualmente solo la usa `snake_head`. Para disparos de enemigos existen paths separados (`shot_path_to_hero`, `shot_path_double_down`) definidos en `scripts/paths.gd`.
+
+promt
+en level_editor.html a los bloques de wave de tipo MAP agrega los campos target_x y target_y y recable como movemos el durante el game play para que tome esos valores como destino así que DIRECTION ahora solo tiene como valores "static" y "move", no más top, right, bottom y left. de manera tal que ahora el map si está en DIRECTION move tiene que moverse del punto origin al punto target. y cuando el target se alcanza el loop se cumple. si hay loop mayor que cero se repite el movimiento. 

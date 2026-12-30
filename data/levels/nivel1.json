@@ -10,8 +10,21 @@
       "loops": 999,
       "direction": "bottom",
       "origin_x": 0,
-      "origin_y": -400,
+      "origin_y": -500,
       "z": 1
+    },
+    {
+      "at": 0,
+      "gap": 0,
+      "count": 1,
+      "type": "background1",
+      "scale": 2,
+      "path": "vertical_to_target",
+      "origin_x": -50,
+      "origin_y": -1600,
+      "target_x": 0,
+      "target_y": 99999,
+      "speed": 10
     },
     {
       "at": 1,
@@ -28,35 +41,11 @@
       "target_y": "mid"
     },
     {
-      "at": 1.5,
-      "gap": 0,
-      "count": 1,
-      "type": "background1",
-      "scale": 2,
-      "path": "vertical_to_target",
-      "origin_x": -50,
-      "origin_y": -1600,
-      "target_x": 0,
-      "target_y": 99999,
-      "speed": 10
-    },
-    {
       "at": 2,
       "star_speed": 25,
       "scale": 1,
       "star_intensity": 0.5,
       "z": 3
-    },
-    {
-      "at": 5,
-      "kind": "map",
-      "map": "map2",
-      "speed": 50,
-      "loops": 999,
-      "direction": "bottom",
-      "origin_x": 0,
-      "origin_y": -1000,
-      "z": 1
     },
     {
       "at": 5,
@@ -552,6 +541,17 @@
       "origin_y": 40,
       "shot": "laser_down",
       "shoot_every": 1
+    },
+    {
+      "at": 1000,
+      "kind": "map",
+      "map": "map2",
+      "speed": 50,
+      "loops": 999,
+      "direction": "bottom",
+      "origin_x": 0,
+      "origin_y": 0,
+      "z": 1
     }
   ]
 }
