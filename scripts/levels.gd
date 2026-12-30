@@ -360,7 +360,7 @@ static func _make_ambient_spawn(obj_type: String, wave: Dictionary, spawn_at: fl
 		"has_target": has_target,
 		"rotation": int(wave.get("rotation", def.get("rotation", 0))),
 		"rotation_speed": float(wave.get("rotation_speed", def.get("rotation_speed", 0.0))),
-		"z": int(wave.get("z", 1)),
+		"z": int(wave.get("z", 0)),
 		"spawned": false,
 		"wave_id": wave_id,
 		"wave_count": total_count,
@@ -433,6 +433,7 @@ static func _expand_map_wave(wave: Dictionary) -> Array:
 		"h": size.y,
 		"speed": speed,
 		"loops": loops,
+		"z": int(wave.get("z", 0)),
 		"direction": _normalize_map_direction(wave.get("direction", "static")),
 		"spawned": false,
 	}]

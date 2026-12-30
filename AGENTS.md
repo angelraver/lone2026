@@ -225,7 +225,7 @@ integer bucket used to look up spawns.
 
 - Origin is top-left. All sprites keep `centered = false`; positions are top-left and
   collision rects use `(x, y, w, h)` directly.
-- z-order: background 0/1, terrain 2, lasers 19, hero and enemies 20, explosions 30, HUD via CanvasLayer.
+- z-order (single 0-based axis, higher draws on top): stars/ambients/maps default `0` (wave `z` overrides), lasers `4`, hero and enemies (plus shots/powerups) `5`, explosions `10`, HUD via CanvasLayer. A wave with `z: 6` covers hero/enemies.
 - `C.UNIT = 40` is the base gameplay unit. Hero is 80x72; enemies default to 40x40, but
   bosses can be much larger (e.g. 200x172 / 200x250). `C.HUD_MARGIN = 10` for playfield padding.
 - `scale` (wave or def, positive uniform) multiplies an enemy/ambient's `w`, `h`,
@@ -349,7 +349,7 @@ Each wave:
 - Inside enemy/ambient `origin_x`/`origin_y`/`target_x`/`target_y` or wave `target`, each value accepts a number, `null` (type-based default), `rand`, `max`, `rand_half` (y), `mid`, or `[base, offset]`. `_wave_or_def()` gives the wave priority over the def.
 - `mid` resolves to `max_x / 2.0` for `x` and `max_y / 2.0` for `y`, where `max_x = max(0, PLAY_W - w)` and `max_y = max(0, PLAY_H - h)` (not `PLAY_W/2` / `PLAY_H/2` directly).
 - `scale` (optional, on wave or def): uniform multiplier `> 0` (invalid `<= 0` -> `1.0`) applied to enemy/ambient `w`, `h`, collision rect, explosion and sprite scale.
-- Waves with `kind: "ambient"` spawn `Sprite2D` objects from `data/ambient.json` and additionally accept `rotation` (`-1` CCW, `0` none, `1` CW), `rotation_speed` (deg/s), `speed` (px/s, via `_wave_or_def()` so the wave overrides the def) and `z` (wave-only `z_index`, default `1`, so one ambient can be drawn above another); ambient `origin_x/y` and `target_x/y` use the same resolvers as enemies.
+- Waves with `kind: "ambient"` spawn `Sprite2D` objects from `data/ambient.json` and additionally accept `rotation` (`-1` CCW, `0` none, `1` CW), `rotation_speed` (deg/s), `speed` (px/s, via `_wave_or_def()` so the wave overrides the def) and `z` (wave-only `z_index`, default `0`, so one ambient can be drawn above another); ambient `origin_x/y` and `target_x/y` use the same resolvers as enemies.
 - `type` is a key from `data/enemies.json` (or `data/ambient.json` for ambient waves); `path` optionally overrides the def's path.
 - `loops` = total path passes/repetitions (default 1); enemy is freed when passes complete.
 - `powerup` (optional): `"speed"|"power"|"energy"`. When the last enemy in that wave is destroyed, that powerup spawns at its position.
@@ -380,6 +380,9 @@ returns the next id or `0` after the last. Wave enemies carry
 - `main.gd` calls `_setup_terrain()` in `_new_game()`, scrolls `Terrain` with
   `_update_terrain(delta)` only in `action` and when `pause == false`, and clears
   it in `_clear_world()`.
+- Map waves (`kind: "map"` / `"map": ...`) accept wave-only `z` (`z_index`,
+  default `0`) propagated via `_expand_map_wave()` to `_spawn_map()`, so maps
+  stack with stars and ambients (both default `0`) on the same Z axis.
 
 ## Paths
 
@@ -472,13 +475,13 @@ circular loop (diameter = half screen width), then continue to exit.
   layers. `_new_game()` calls `stars_node.reset_speed()` / `reset_z()` and
   `start_level()` calls `stars_node.reset()`. Both title and main call `setup()` with the playfield
   size and `step_motion(delta)`.
-- **Laser beam**: `spawn_laser(origin_pos, dir, owner_kind, damage, duration = 0.0, rotation_speed = 0.0, source = null)` creates a `Sprite2D` under `World/Lasers` (`z_index = 19`) using `res://assets/images/laser.png` (safe load with `push_warning` + procedural fallback). `dir` accepts a cardinal `Vector2` (`laser_down`, `laser_top`, `laser_right`, `laser_left`, `laser_spin_cw`) or a float `dir_y` (-1 up, 1 down); horizontal beams rotate ±90° with `node.offset = Vector2(-w/2, -len/2)` to pivot at their center while keeping `centered = false`. `_update_lasers(delta)` runs in `_process` only during `action` and `not pause`: `WARN` shows a thin blinking amber guide for `C.LASER_WARN_SEC` without damage, then `ACTIVE` grows at `C.LASER_EXTEND_PX_PER_SEC` up to `C.LASER_MAX_LEN_PX` for `C.LASER_ACTIVE_SEC` with bright `modulate`, and `_update_laser_damage()` in `_on_tick()` hits every `C.LASER_DAMAGE_EVERY_SEC` using `_laser_rect()` + `hit_pos`/`40x40` explosions (`hit_pos - Vector2(20, 20)`). `_clear_world()` clears `lasers` and `lasers_node`.
+- **Laser beam**: `spawn_laser(origin_pos, dir, owner_kind, damage, duration = 0.0, rotation_speed = 0.0, source = null)` creates a `Sprite2D` under `World/Lasers` (`z_index = 4`) using `res://assets/images/laser.png` (safe load with `push_warning` + procedural fallback). `dir` accepts a cardinal `Vector2` (`laser_down`, `laser_top`, `laser_right`, `laser_left`, `laser_spin_cw`) or a float `dir_y` (-1 up, 1 down); horizontal beams rotate ±90° with `node.offset = Vector2(-w/2, -len/2)` to pivot at their center while keeping `centered = false`. `_update_lasers(delta)` runs in `_process` only during `action` and `not pause`: `WARN` shows a thin blinking amber guide for `C.LASER_WARN_SEC` without damage, then `ACTIVE` grows at `C.LASER_EXTEND_PX_PER_SEC` up to `C.LASER_MAX_LEN_PX` for `C.LASER_ACTIVE_SEC` with bright `modulate`, and `_update_laser_damage()` in `_on_tick()` hits every `C.LASER_DAMAGE_EVERY_SEC` using `_laser_rect()` + `hit_pos`/`40x40` explosions (`hit_pos - Vector2(20, 20)`). `_clear_world()` clears `lasers` and `lasers_node`.
   - Continuous / rotating lasers: enemy defs and waves accept `laser_duration` (or `laserduration`) in seconds and `laser_rotation_speed` in deg/s (positive = clockwise from initial vertical up). With `laser_duration > 0`, the beam starts directly `ACTIVE` at full length, is never cut short by `C.LASER_ACTIVE_SEC` or off-screen rect checks, follows its source enemy via `source`, and ends when `active_age >= laser_duration` or the source enemy is freed (`e.removed`). `laser_spin_cw` defaults to 90 deg/s when `laser_rotation_speed` is omitted.
 - **Ambient objects**: data-driven `Sprite2D` objects from `data/ambient.json`
   (`AmbientDefs`, `A`), spawned by level waves (`kind: "ambient"`) and moved by path
   at px/s. `rotation` (`-1`/`0`/`1`) + `rotation_speed` (deg/s) spin around the
   object center via `node.offset = Vector2(-base_w/2, -base_h/2)`; `scale` scales
-  both texture and dimensions; `z` (wave-only, default `1`) sets `node.z_index`.
+  both texture and dimensions; `z` (wave-only, default `0`) sets `node.z_index`.
   `_clear_world()` / screen transitions clear `ambients_node` and `ambients`.
 
 ## Key constants (`config.gd`)

@@ -215,7 +215,7 @@ func _setup_visuals() -> void:
 
 	hero.sprite_frames = sf_hero
 	hero.centered = false
-	hero.z_index = 20
+	hero.z_index = 5
 	hero.visible = false
 	hero.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	if HERO_BANKING:
@@ -654,7 +654,7 @@ func _spawn_ambient(entry: Dictionary) -> void:
 	var node := Sprite2D.new()
 	node.texture = def.texture
 	node.centered = false
-	node.z_index = int(entry.get("z", 1))
+	node.z_index = int(entry.get("z", 0))
 	node.scale = Vector2(scale, scale)
 	var rotation_dir := clampi(int(entry.get("rotation", 0)), -1, 1)
 	var rotation_speed := maxf(0.0, float(entry.get("rotation_speed", 0.0)))
@@ -720,7 +720,7 @@ func _spawn_map(entry: Dictionary) -> void:
 	var node := Sprite2D.new()
 	node.texture = tex
 	node.centered = false
-	node.z_index = 2
+	node.z_index = int(entry.get("z", 0))
 	node.position = pos
 	maps_node.add_child(node)
 	var size: Vector2 = map_data.get("size", Vector2.ZERO)
@@ -932,7 +932,7 @@ func _load_level_enemys() -> void:
 				boss_phase = "idle"
 		else:
 			path_points = _enemy_path(etype, resolved_path_name, ctx)
-		var node := SpriteAnim.node(def.sprite_frames, spawn_pos, 20, Vector2(draw_w, draw_h))
+		var node := SpriteAnim.node(def.sprite_frames, spawn_pos, 5, Vector2(draw_w, draw_h))
 		node.scale = Vector2(scale, scale)
 		var initial_r := 0.0
 		if String(enemy.get("group_role", "")) == "head" and path_points.size() > 0 and not is_nan(path_points[0].z):
@@ -1388,7 +1388,7 @@ func _free_enemy_shot(index: int) -> void:
 	Projectiles.free_at(enemy_shots, index)
 
 func _spawn_explosion(pos: Vector2, size: Vector2) -> void:
-	var node := SpriteAnim.node(sf_explosion, pos, 30)
+	var node := SpriteAnim.node(sf_explosion, pos, 10)
 	node.scale = Vector2(size.x / 40.0, size.y / 40.0)
 	node.animation_finished.connect(_on_explosion_finished.bind(node))
 	explosions_node.add_child(node)
@@ -1457,7 +1457,6 @@ func _ensure_lasers_node() -> void:
 		return
 	var node := Node2D.new()
 	node.name = "Lasers"
-	node.z_index = 19
 	world.add_child(node)
 	var explosions: Node = world.get_node_or_null("Explosions")
 	if explosions != null:
@@ -1479,6 +1478,7 @@ func spawn_laser(origin_pos: Vector2, dir: Variant, owner_kind: String = "hero",
 	var node := Sprite2D.new()
 	node.texture = tex_laser
 	node.centered = false
+	node.z_index = 4
 	lasers_node.add_child(node)
 	var laser := {
 		"node": node,

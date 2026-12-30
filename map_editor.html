@@ -477,7 +477,26 @@ async function loadFolder(files) {
   }
 }
 
-function exportText() { return JSON.stringify(state.map, null, 2); }
+function formatJsonCompactArrays(value, indent = 0) {
+  if (Array.isArray(value)) {
+    if (value.length === 0) return "[]";
+    const primitive = value.every((item) => item === null || typeof item !== "object");
+    if (primitive) return "[" + value.map((item) => JSON.stringify(item)).join(", ") + "]";
+    const pad = " ".repeat(indent + 2);
+    const body = value.map((item) => pad + formatJsonCompactArrays(item, indent + 2));
+    return "[\n" + body.join(",\n") + "\n" + " ".repeat(indent) + "]";
+  }
+  if (value !== null && typeof value === "object") {
+    const entries = Object.entries(value);
+    if (entries.length === 0) return "{}";
+    const pad = " ".repeat(indent + 2);
+    const body = entries.map(([key, val]) => pad + JSON.stringify(key) + ": " + formatJsonCompactArrays(val, indent + 2));
+    return "{\n" + body.join(",\n") + "\n" + " ".repeat(indent) + "}";
+  }
+  return JSON.stringify(value);
+}
+
+function exportText() { return formatJsonCompactArrays(state.map); }
 function legacyCopy(text) {
   const area = document.createElement("textarea");
   area.value = text; area.setAttribute("readonly", "");

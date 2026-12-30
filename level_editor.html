@@ -104,6 +104,10 @@
     border-radius: 6px;
   }
   aside { position: sticky; top: 78px; }
+  .palette {
+    max-height: calc(100vh - 92px);
+    overflow-y: auto;
+  }
   .panel-title {
     padding: 10px 12px;
     border-bottom: 1px solid var(--line);
@@ -118,14 +122,6 @@
     display: flex;
     flex-direction: column;
     gap: 8px;
-    max-height: calc(100vh - 150px);
-    overflow: auto;
-  }
-  #ambientList, #mapList {
-    max-height: calc((100vh - 210px) / 3);
-  }
-  #enemyList {
-    max-height: calc((100vh - 210px) * 2 / 3);
   }
   .enemy-card {
     display: grid;
@@ -364,7 +360,7 @@
 </header>
 <div id="status" class="status">Choose the project <b>data</b> folder to load levels.json, enemies.json, ambient.json, maps/grids and level files.</div>
 <main id="main" class="hidden">
-  <aside>
+  <aside class="palette">
     <div class="panel-title">ENEMIES <span id="enemyCount">0</span></div>
     <div id="enemyList" class="enemy-list"></div>
     <div class="panel-title" style="margin-top:14px">AMBIENT <span id="ambientCount">0</span></div>
@@ -1046,16 +1042,16 @@ function renderAmbientControlWave(wave, index) {
   typeField.appendChild(typeValue);
   head.appendChild(typeField);
 
+  addMiniNumber(head, "Z", wave.z ?? 0, 1, (value) => {
+    if (!value || value === 0) delete wave.z;
+    else wave.z = Math.round(value);
+  }, false, true);
   addMiniNumber(head, "SPEED", wave.star_speed ?? 1, 1, (value) => { wave.star_speed = Math.max(0, Math.round(value)); }, false);
   addMiniNumber(head, "INTENSITY", wave.star_intensity ?? 0.1, 0.01, (value) => {
     const v = Math.max(0, Math.min(1, Number(value)));
     if (!Number.isFinite(v)) return;
     wave.star_intensity = Math.round(v * 100) / 100;
   }, false);
-  addMiniNumber(head, "Z", wave.z ?? 0, 1, (value) => {
-    if (!value || value === 0) delete wave.z;
-    else wave.z = Math.round(value);
-  }, false, true);
 
   const del = document.createElement("button");
   del.className = "delete";
@@ -1086,13 +1082,13 @@ function renderAmbientObjectWave(wave, index) {
   typeField.appendChild(typeValue);
   head.appendChild(typeField);
 
+  addMiniNumber(head, "Z", wave.z ?? 0, 1, (value) => {
+    if (!value || value === 0) delete wave.z;
+    else wave.z = Math.round(value);
+  }, false, true);
   addMiniNumber(head, "GAP", wave.gap ?? 0, 0.5, (value) => { wave.gap = value; }, false, true);
   addMiniNumber(head, "COUNT", wave.count ?? 1, 1, (value) => { wave.count = Math.max(1, Math.round(value)); }, false, true);
   addMiniNumber(head, "SPEED", wave.speed ?? Number((ambientDef(wave.type) || {}).speed ?? 0), 1, (value) => { wave.speed = value; }, false, true);
-  addMiniNumber(head, "Z", wave.z ?? 1, 1, (value) => {
-    if (!value || value === 1) delete wave.z;
-    else wave.z = Math.round(value);
-  }, false, true);
   addMiniText(head, "PATH", wave.path ?? "", (value) => { const v = value.trim(); if (v) wave.path = v; else delete wave.path; }, false, true);
   addMiniProp(head, "ORIGIN X", wave.origin_x, wave, "origin_x");
   addMiniProp(head, "ORIGIN Y", wave.origin_y, wave, "origin_y");
@@ -1148,6 +1144,10 @@ function renderMapWave(wave, index) {
   typeField.appendChild(typeValue);
   head.appendChild(typeField);
 
+  addMiniNumber(head, "Z", wave.z ?? 0, 1, (value) => {
+    if (!value || value === 0) delete wave.z;
+    else wave.z = Math.round(value);
+  }, false, true);
   addMiniNumber(head, "SPEED", wave.speed ?? def.speed_px ?? 0, 1, (value) => { wave.speed = value; }, false, true);
   const loopsInput = addMiniNumber(head, "LOOPS", wave.loops ?? 1, 1, (value) => { wave.loops = value; }, false, true);
   loopsInput.title = "Number of full displacement routines (0 = repeat forever)";

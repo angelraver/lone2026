@@ -4,7 +4,7 @@ const C = preload("res://scripts/config.gd")
 const SpriteAnim = preload("res://scripts/sprite_anim.gd")
 
 static func spawn_player(container: Node, items: Array, frames: SpriteFrames, pos: Vector2) -> void:
-	var node := SpriteAnim.node(frames, pos, 20)
+	var node := SpriteAnim.node(frames, pos, 5)
 	container.add_child(node)
 	items.append({
 		"x": pos.x,
@@ -16,7 +16,7 @@ static func spawn_player(container: Node, items: Array, frames: SpriteFrames, po
 	})
 
 static func spawn_enemy(container: Node, items: Array, frames: SpriteFrames, pos: Vector2, dir: Vector2) -> void:
-	var node := SpriteAnim.node(frames, pos, 20)
+	var node := SpriteAnim.node(frames, pos, 5)
 	container.add_child(node)
 	items.append({
 		"x": pos.x,

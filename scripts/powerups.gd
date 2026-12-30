@@ -12,7 +12,7 @@ static func spawn(container: Node, items: Array, def: Dictionary, type: String, 
 	if source_size != Vector2.ZERO:
 		spawn_pos = pos + (source_size - Vector2(w, h)) / 2.0
 	var frames: SpriteFrames = def.get("sprite_frames", null)
-	var node := SpriteAnim.node(frames, spawn_pos, 20, Vector2(w, h))
+	var node := SpriteAnim.node(frames, spawn_pos, 5, Vector2(w, h))
 	container.add_child(node)
 	items.append({
 		"type": type,
