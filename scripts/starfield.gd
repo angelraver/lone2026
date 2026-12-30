@@ -40,6 +40,9 @@ func reset_z() -> void:
 func set_intensity(value: float) -> void:
 	intensity = clampf(value, 0.0, 1.0)
 
+func reset_intensity() -> void:
+	intensity = DEFAULT_INTENSITY
+
 func _max_offset() -> float:
 	return float(depth_levels) * depth_step
 

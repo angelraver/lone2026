@@ -3,6 +3,12 @@
   "music": "Arcade Hazard1",
   "waves": [
     {
+      "at": 0,
+      "star_speed": 10,
+      "star_intensity": 0.1,
+      "z": 2
+    },
+    {
       "at": 10,
       "gap": 0,
       "count": 1,
@@ -16,7 +22,7 @@
       "target_y": 1000
     },
     {
-      "at": 0,
+      "at": 111,
       "gap": 0,
       "count": 1,
       "type": "background1",
@@ -134,11 +140,6 @@
     },
     {
       "at": 10,
-      "star_speed": 50,
-      "scale": 1
-    },
-    {
-      "at": 10,
       "gap": 0.5,
       "count": 10,
       "type": "trenDer",
@@ -182,11 +183,6 @@
       "shot": "shot_path_to_hero",
       "shoot_every": 2,
       "shoot_once": true,
-      "scale": 1
-    },
-    {
-      "at": 30,
-      "star_speed": 30,
       "scale": 1
     },
     {
@@ -281,10 +277,6 @@
       "shoot_every": 2,
       "shoot_once": true,
       "scale": 1
-    },
-    {
-      "at": 60,
-      "star_speed": 10
     },
     {
       "at": 60,
@@ -472,10 +464,6 @@
       "shoot_every": 2,
       "shoot_once": true,
       "scale": 1
-    },
-    {
-      "at": 135,
-      "star_speed": 50
     },
     {
       "at": 140,

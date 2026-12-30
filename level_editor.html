@@ -420,11 +420,11 @@ const state = {
   dirty: false
 };
 
-const KNOWN_WAVE_KEYS = new Set(["at", "gap", "count", "type", "loops", "powerup", "shot", "shoot_every", "shoot_once", "shot_type", "laser_duration", "laserduration", "laser_rotation_speed", "targets", "lines", "formation", "star_speed", "rotation", "rotation_speed", "origin_x", "origin_y", "target_x", "target_y", "scale", "kind", "map", "speed", "speed_px", "direction", "z"]);
+const KNOWN_WAVE_KEYS = new Set(["at", "gap", "count", "type", "loops", "powerup", "shot", "shoot_every", "shoot_once", "shot_type", "laser_duration", "laserduration", "laser_rotation_speed", "targets", "lines", "formation", "star_speed", "star_intensity", "rotation", "rotation_speed", "origin_x", "origin_y", "target_x", "target_y", "scale", "kind", "map", "speed", "speed_px", "direction", "z"]);
 const MAP_DIRECTIONS = ["static", "top", "right", "bottom", "left"];
 const SHOT_PATHS = ["", "shot_path_to_hero", "shot_path_double_down", "shot_path_triple_down", "shot_path_septuple_down", "shot_path_octuple_radial", "shot_path_quindecuple_radial", "laser_down", "laser_top", "laser_right", "laser_left", "laser_spin_cw"];
 const AMBIENT_CONTROL_ITEMS = [
-  { key: "star_speed", label: "Background Star Speed", defaultSpeed: 1, kind: "control" }
+  { key: "star_speed", label: "Background Star", defaultSpeed: 1, defaultIntensity: 0.1, kind: "control" }
 ];
 const DEFAULT_FPS = 15;
 const previews = new Map();
@@ -696,7 +696,7 @@ function ambientDef(type) {
 }
 
 function isAmbientControlWave(wave) {
-  return !!wave && wave.star_speed !== undefined && !wave.type;
+  return !!wave && (wave.star_speed !== undefined || wave.star_intensity !== undefined) && !wave.type;
 }
 
 function isAmbientObjectWave(wave) {
@@ -1034,19 +1034,24 @@ function renderAmbientControlWave(wave, index) {
   const head = document.createElement("div");
   head.className = "wave-head";
   head.appendChild(makeAmbientIcon());
-  addMiniNumber(head, "AT", wave.at ?? 0, 0.5, (value) => { wave.at = value; }, true);
+  addMiniNumber(head, "AT", wave.at ?? 0, 0.5, (value) => { wave.at = value; renderWaves(); }, true);
 
   const typeField = document.createElement("div");
   typeField.className = "mini mini-type-text";
   const typeLabel = document.createElement("label");
   typeLabel.textContent = "TYPE";
   const typeValue = document.createElement("span");
-  typeValue.textContent = "Background Star Speed";
+  typeValue.textContent = "Background Star";
   typeField.appendChild(typeLabel);
   typeField.appendChild(typeValue);
   head.appendChild(typeField);
 
   addMiniNumber(head, "SPEED", wave.star_speed ?? 1, 1, (value) => { wave.star_speed = Math.max(0, Math.round(value)); }, false);
+  addMiniNumber(head, "INTENSITY", wave.star_intensity ?? 0.1, 0.01, (value) => {
+    const v = Math.max(0, Math.min(1, Number(value)));
+    if (!Number.isFinite(v)) return;
+    wave.star_intensity = Math.round(v * 100) / 100;
+  }, false);
   addMiniNumber(head, "Z", wave.z ?? 0, 1, (value) => {
     if (!value || value === 0) delete wave.z;
     else wave.z = Math.round(value);
@@ -1069,7 +1074,7 @@ function renderAmbientObjectWave(wave, index) {
   head.className = "wave-head";
   head.appendChild(makeCanvas(wave.type, 64, 34));
 
-  addMiniNumber(head, "AT", wave.at ?? 0, 0.5, (value) => { wave.at = value; }, true);
+  addMiniNumber(head, "AT", wave.at ?? 0, 0.5, (value) => { wave.at = value; renderWaves(); }, true);
 
   const typeField = document.createElement("div");
   typeField.className = "mini mini-type-text";
@@ -1131,7 +1136,7 @@ function renderMapWave(wave, index) {
   const tileset = state.tilesets[String(def.tiles || "")] || null;
   head.appendChild(makeMapIcon(def, tileset));
 
-  addMiniNumber(head, "AT", wave.at ?? 0, 0.5, (value) => { wave.at = value; }, true);
+  addMiniNumber(head, "AT", wave.at ?? 0, 0.5, (value) => { wave.at = value; renderWaves(); }, true);
 
   const typeField = document.createElement("div");
   typeField.className = "mini mini-type-text";
@@ -1179,7 +1184,7 @@ function renderWave(wave, index) {
   head.className = "wave-head";
   head.appendChild(makeCanvas(wave.type, 64, 34));
 
-  addMiniNumber(head, "AT", wave.at ?? 0, 0.5, (value) => { wave.at = value; }, true);
+  addMiniNumber(head, "AT", wave.at ?? 0, 0.5, (value) => { wave.at = value; renderWaves(); }, true);
 
   const typeField = document.createElement("div");
   typeField.className = "mini mini-type-text";
@@ -1326,11 +1331,6 @@ function renderWave(wave, index) {
   return card;
 }
 
-function waveZ(wave) {
-  if (wave.z !== undefined) return Number(wave.z) || 0;
-  return isAmbientControlWave(wave) ? 0 : 1;
-}
-
 function renderWaves() {
   dropZone.innerHTML = "";
   if (!state.level) return;
@@ -1343,7 +1343,7 @@ function renderWaves() {
     return;
   }
   const order = waves.map((_, index) => index);
-  order.sort((a, b) => waveZ(waves[a]) - waveZ(waves[b]) || a - b);
+  order.sort((a, b) => (Number(waves[a].at) || 0) - (Number(waves[b].at) || 0) || a - b);
   order.forEach((index) => {
     const card = renderWave(waves[index], index);
     card.draggable = true;
@@ -1402,7 +1402,7 @@ function waveLabel(wave, index) {
     return "MAP " + (index + 1) + " · " + String(wave.map || "-") + " · at " + (wave.at ?? 0);
   }
   if (isAmbientControlWave(wave)) {
-    return "AMBIENT " + (index + 1) + " · star_speed " + (wave.star_speed ?? 1) + " · z " + (wave.z ?? 0) + " · at " + (wave.at ?? 0);
+    return "AMBIENT " + (index + 1) + " · star_speed " + (wave.star_speed ?? 1) + " · intensity " + (wave.star_intensity ?? 0.1) + " · z " + (wave.z ?? 0) + " · at " + (wave.at ?? 0);
   }
   if (isAmbientObjectWave(wave)) {
     return "AMBIENT " + (index + 1) + " · " + wave.type + " · at " + (wave.at ?? 0);
@@ -1567,7 +1567,7 @@ function addWave(type, insertIndex) {
       origin_y: -dims.h,
     };
   } else if (type === "star_speed") {
-    wave = { at: lastAt + 5, star_speed: 1 };
+    wave = { at: lastAt + 5, star_speed: 1, star_intensity: 0.1 };
   } else {
     const def = state.ambient[type] || state.enemies[type] || {};
     wave = {
@@ -1798,16 +1798,38 @@ function clearDropFeedback() {
   }
 }
 
-function moveWave(fromIndex, toIndex) {
+function moveWave(fromIndex, slotIndex) {
   if (!state.level || !Array.isArray(state.level.waves)) return;
   const waves = state.level.waves;
   if (fromIndex < 0 || fromIndex >= waves.length) return;
-  let target = toIndex;
-  if (fromIndex < target) target -= 1;
-  target = Math.max(0, Math.min(target, waves.length - 1));
-  if (target === fromIndex) return;
-  const [moved] = waves.splice(fromIndex, 1);
-  waves.splice(target, 0, moved);
+  const order = waves.map((_, i) => i).sort((a, b) => (Number(waves[a].at) || 0) - (Number(waves[b].at) || 0) || a - b);
+  const display = order.filter((i) => i !== fromIndex);
+  const slot = Math.max(0, Math.min(slotIndex, display.length));
+  const prev = slot > 0 ? (Number(waves[display[slot - 1]].at) || 0) : null;
+  const next = slot < display.length ? (Number(waves[display[slot]].at) || 0) : null;
+  let newAt;
+  if (prev === null && next === null) newAt = Number(waves[fromIndex].at) || 0;
+  else if (prev === null) newAt = next - 1;
+  else if (next === null) newAt = prev + 1;
+  else newAt = (prev + next) / 2;
+  newAt = Math.round(Math.max(0, newAt) * 100) / 100;
+
+  if ((prev !== null && newAt <= prev) || (next !== null && newAt >= next)) {
+    newAt = prev !== null ? prev : Math.max(0, next);
+    waves[fromIndex].at = Math.round(Math.max(0, newAt) * 100) / 100;
+    let cur = waves[fromIndex].at;
+    for (let i = slot; i < display.length; i++) {
+      const v = Number(waves[display[i]].at) || 0;
+      if (v <= cur) {
+        cur = Math.round((cur + 0.5) * 100) / 100;
+        waves[display[i]].at = cur;
+      } else {
+        break;
+      }
+    }
+  } else {
+    waves[fromIndex].at = newAt;
+  }
   markDirty();
   renderMeta();
   renderWaves();
@@ -1829,13 +1851,14 @@ dropZone.addEventListener("dragleave", (event) => {
 dropZone.addEventListener("drop", (event) => {
   event.preventDefault();
   const index = currentDropIndex;
+  const slot = currentDropSlot;
   const movingIndex = draggingWaveIndex;
   const type = draggingType || event.dataTransfer.getData("text/plain");
   clearDropFeedback();
   draggingType = "";
   draggingWaveIndex = -1;
   if (movingIndex >= 0) {
-    moveWave(movingIndex, index);
+    moveWave(movingIndex, slot);
     return;
   }
   if (type) addWave(type, index);

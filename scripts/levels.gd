@@ -388,12 +388,20 @@ static func _expand_ambient_wave(wave: Dictionary) -> Array:
 
 static func _expand_event_wave(wave: Dictionary) -> Array:
 	var events: Array = []
+	var at := float(wave.get("at", 0.0))
 	if wave.has("star_speed"):
 		events.append({
-			"spawnAt": float(wave.get("at", 0.0)),
+			"spawnAt": at,
 			"kind": "star_speed",
 			"star_speed": int(wave.get("star_speed", 1)),
 			"z": int(wave.get("z", 0)),
+			"spawned": false,
+		})
+	if wave.has("star_intensity"):
+		events.append({
+			"spawnAt": at,
+			"kind": "star_intensity",
+			"star_intensity": float(wave.get("star_intensity", 0.1)),
 			"spawned": false,
 		})
 	return events
@@ -445,7 +453,7 @@ static func level_config(n: int) -> Dictionary:
 				continue
 			if String(w.get("kind", "")) == "map" or (String(w.get("map", "")) != "" and String(w.get("type", "")) == ""):
 				enemys.append_array(_expand_map_wave(w))
-			elif w.has("star_speed") and String(w.get("type", "")) == "":
+			elif (w.has("star_speed") or w.has("star_intensity")) and String(w.get("type", "")) == "":
 				enemys.append_array(_expand_event_wave(w))
 			elif A.defs().has(String(w.get("type", ""))):
 				enemys.append_array(_expand_ambient_wave(w))

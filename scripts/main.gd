@@ -304,6 +304,7 @@ func _new_game() -> void:
 	hero_energy = 0
 	hero_speed = 0.0
 	stars_node.reset_speed()
+	stars_node.reset_intensity()
 	stars_node.reset_z()
 	_clear_world()
 	level = L.level_config(current_level)
@@ -327,8 +328,10 @@ func start_level(level_num: int) -> void:
 	set_new_game = true
 	level_intro_active = true
 	_clear_world()
-	stars_node.reset()
+	stars_node.reset_speed()
+	stars_node.reset_intensity()
 	stars_node.reset_z()
+	stars_node.reset()
 	hero.visible = false
 	_clear_nodes(ambients_node)
 	ambients.clear()
@@ -841,6 +844,10 @@ func _load_level_enemys() -> void:
 		if String(enemy.get("kind", "")) == "star_speed":
 			stars_node.set_speed(int(enemy.get("star_speed", 1)))
 			stars_node.set_z(int(enemy.get("z", 0)))
+			enemy["spawned"] = true
+			continue
+		if String(enemy.get("kind", "")) == "star_intensity":
+			stars_node.set_intensity(float(enemy.get("star_intensity", 0.1)))
 			enemy["spawned"] = true
 			continue
 		if String(enemy.get("kind", "")) == "ambient":
