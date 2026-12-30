@@ -196,7 +196,7 @@
     "origin_x": 40,
     "origin_y": 40
   },
-    "enemy18": {
+  "enemy18": {
     "class": "creep",
     "texture": "enemy18.png",
     "frames": 2,
@@ -204,7 +204,7 @@
     "h": 41,
     "hp": 1,
     "speed": 222,
-    "path": "up_down_right_short",
+    "path": "z_path",
     "origin_x": 40,
     "origin_y": 40
   },

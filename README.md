@@ -36,6 +36,8 @@ Para colocar varios enemigos fijos en formación se usan `targets` o `lines` jun
 
 **origin_to_target**. Se mueve en línea recta desde el origen hasta el target. Se usa para movimiento dirigido a un punto, también en objetos ambient que cruzan hacia un destino.
 
+**z_path**. Traza una "Z" desde `origin` hasta `target` (esquinas opuestas): primero una línea horizontal de longitud `(|dx| + |dy|) / 2`, luego una diagonal a 45° que baja/sube `|dy|` y retrocede horizontalmente `|dy|`, y finalmente otra línea horizontal de la misma longitud hasta el target. Se usa en objetos ambient de fondo.
+
 **right_curve_down_left**. Avanza a la derecha, hace una curva en U hacia abajo y vuelve a la izquierda (hairpin). Representa un tren que entra por la izquierda, gira y regresa (`trenDer`).
 
 **left_curve_up_right**. Avanza a la izquierda, hace una curva en U hacia arriba y vuelve a la derecha; es el espejo del anterior (`enemy1izq`).

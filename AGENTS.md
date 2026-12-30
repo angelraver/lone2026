@@ -50,7 +50,7 @@ Input actions are defined in `project.godot` (`[input]`), not in code:
 
 - Move: Arrow keys **or** WASD (`move_left` = Left/A, `move_right` = Right/D,
   `move_up` = Up/W, `move_down` = Down/S)
-- Shot: **X** (`shot`)
+- Shot: **X** (`shot`) — each press fires a 3-shot burst spaced `HERO_SHOT_GAP_SEC = 0.1` s (`C.HERO_SHOT_BURST = 3`), driven by `_update_hero_burst(delta)` in `_process` and canceled on death/level clear.
 - Debug HUD: **F2** (`debug_hud`) toggles the development-only HUD in gameplay; it does not pause/block the game. It is on by default during development.
 - Title menu: Up/Down (`move_up`/`move_down`) moves the `> ... <` cursor; **Enter**
   (`start_pause`) or **X** (`shot`) activates the selected button. Options panel uses
@@ -391,6 +391,7 @@ paths and enemies keep their existing rotations unless they request it.
 
 Registry names: `right_curve_down_left`, `left_curve_up_right`, `quiet`, `top_down`,
 `top_down_random`, `vertical_point`, `vertical_to_target`, `origin_to_target`,
+`z_path`,
 `lawnmower_sweep_down`, `go_back_mid`, `border_clock`,
 `border_counter_clock`, `border_diamond`, `border_counter_diamond`,
 `zigzag_down_right`, `zigzag_down_left`, `up_down_right`, `up_down_left`,
@@ -412,6 +413,7 @@ screen border with an equal, opposite angle, then continue to the bottom
 `vertical_point` moves vertically from the spawn `y` to `PLAY_H / 5.0`.
 `vertical_to_target` keeps `target.x` and moves from the spawn `y` to `target.y`.
 `origin_to_target` moves in a straight line from `origin` to `target`.
+`z_path` draws a Z from `origin` to `target` (opposite corners): a horizontal run of `(|dx| + |dy|) / 2`, a 45° diagonal spanning `|dy|` vertically and horizontally back, then a matching horizontal run to `target`.
 `lawnmower_sweep_down` runs horizontally to a border, drops by `step_down`
 (the snake `spacing`), reverses, and repeats until below the playfield.
 `go_back_mid` treats spawn `x` as the center and sweeps right/center/left/center.
@@ -440,7 +442,7 @@ circular loop (diameter = half screen width), then continue to exit.
   `current_loop >= max(1, loops)` the creep is freed. Bosses switch from the entry
   `path` to `routine` paths instead of using `loops`.
 - **Enemy shots:** driven by `shot` (string or array of shot-path names) on a time cooldown (`shoot_every` seconds, `delta`). `shot`/`shoot_every`/`shoot_once`/`shot_type`/`laser_duration`/`laser_rotation_speed` come from the enemy def in `data/enemies.json` and can be overridden per wave (`_wave_or_def()`). The cooldown starts when the enemy spawns, so the first shot happens after one full `shoot_every` interval rather than immediately. With `shoot_once: true`, each enemy fires one volley and then stops. Each shot resolves via `P.build_shot_path(...)` (e.g. `shot_path_to_hero`, `shot_path_double_down`, `shot_path_triple_down`, `shot_path_septuple_down`, `shot_path_octuple_radial`, `shot_path_quindecuple_radial`); paths may return multiple shots. If the enemy def or wave sets `"shot_type": "laser"` (or `shot` is `"laser_down"`/`"laser_top"`/`"laser_right"`/`"laser_left"`), the firing event calls `spawn_laser(origin, dir, "enemy", 1)` instead of creating bullets, anchored `C.LASER_ORIGIN_INSET_PX` (10px) inside the corresponding enemy edge toward its center (`_laser_origin_for()`) so the beam appears to emerge from within the body.
-- **Player shots**: move up at `SHOT_SPEED_PX`, freed at `y < 0`.
+- **Player shots**: each press triggers a 3-shot burst (`C.HERO_SHOT_BURST = 3`) spaced `C.HERO_SHOT_GAP_SEC = 0.1` s via `_update_hero_burst(delta)` in `_process`; shots move up at `SHOT_SPEED_PX`, freed at `y < 0`.
 - **Enemy shots**: spawn with a normalized direction toward the hero, move at
   `ENEMY_SHOT_SPEED_PX`, freed when far off-screen.
 - **Collisions** (`_check_collisions`): enemy vs player shot (`kill_count++`, mark

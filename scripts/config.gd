@@ -28,6 +28,8 @@ const HUD_LINE_H := 30.0
 
 # Shots
 const SHOT_SIZE := 10.0
+const HERO_SHOT_BURST := 3
+const HERO_SHOT_GAP_SEC := 0.05
 
 # Vertical laser beam
 const LASER_WARN_SEC := 0.55

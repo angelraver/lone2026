@@ -90,7 +90,8 @@ var key_left := false
 var key_right := false
 var key_up := false
 var key_down := false
-var shot_pressed := false
+var burst_shots_left := 0
+var burst_timer := 0.0
 
 var tex_shot: Texture2D
 var tex_shot2: Texture2D
@@ -138,6 +139,7 @@ func _process(delta: float) -> void:
 		_update_lasers(delta)
 		if not game_over:
 			_update_hero(delta)
+			_update_hero_burst(delta)
 	_tick_state_machine()
 
 func _load_assets() -> void:
@@ -280,6 +282,8 @@ func _clear_world() -> void:
 	powerups.clear()
 	wave_powerups.clear()
 	snake_groups.clear()
+	burst_shots_left = 0
+	burst_timer = 0.0
 
 func _clear_nodes(node: Node) -> void:
 	for c in node.get_children():
@@ -299,7 +303,8 @@ func _new_game() -> void:
 	key_right = false
 	key_up = false
 	key_down = false
-	shot_pressed = false
+	burst_shots_left = 0
+	burst_timer = 0.0
 	hero_power = 0
 	hero_energy = 0
 	hero_speed = 0.0
@@ -421,7 +426,8 @@ func _input(event: InputEvent) -> void:
 	elif event.is_action_released("move_down"):
 		key_down = false
 	if event.is_action_pressed("shot"):
-		shot_pressed = true
+		burst_shots_left = C.HERO_SHOT_BURST
+		burst_timer = 0.0
 
 func _handle_enter() -> void:
 	match screen_name:
@@ -580,24 +586,31 @@ func _draw_hero() -> void:
 func _spawn_player_shot(spawn_pos: Vector2) -> void:
 	Projectiles.spawn_player(player_shots_node, shots, sf_shot, spawn_pos)
 
-func _draw_shots() -> void:
-	if shot_pressed and hero.visible and not game_over:
-		var shot_w := C.SHOT_SIZE
-		var base_x := hero.position.x + hero_size.x / 2 - shot_w / 2
-		var y := hero.position.y
-		var shot_count := 1 + maxi(0, hero_power)
-		# power 0: [base]. power 1: [base - shot_w, base + shot_w] (full shot-width offset).
-		var start_x := base_x - shot_w * float(shot_count - 1)
-		for i in range(shot_count):
-			_spawn_player_shot(Vector2(start_x + shot_w * 2.0 * float(i), y))
-		if audio:
-			audio.play_shot()
-		shot_pressed = false
-		shot_count += 1
-	elif shot_pressed:
-		# consume press if no shot can be fired (dead/over) to avoid stuck fire
-		shot_pressed = false
+func _update_hero_burst(delta: float) -> void:
+	if burst_shots_left <= 0:
+		return
+	if not hero.visible:
+		burst_shots_left = 0
+		burst_timer = 0.0
+		return
+	burst_timer -= delta
+	if burst_timer <= 0.0:
+		_fire_player_shot()
+		burst_shots_left -= 1
+		burst_timer = C.HERO_SHOT_GAP_SEC
 
+func _fire_player_shot() -> void:
+	var shot_w := C.SHOT_SIZE
+	var base_x := hero.position.x + hero_size.x / 2 - shot_w / 2
+	var y := hero.position.y
+	var shot_count := 1 + maxi(0, hero_power)
+	var start_x := base_x - shot_w * float(shot_count - 1)
+	for i in range(shot_count):
+		_spawn_player_shot(Vector2(start_x + shot_w * 2.0 * float(i), y))
+	if audio:
+		audio.play_shot()
+
+func _draw_shots() -> void:
 	Projectiles.free_hit(shots)
 
 func _update_player_shots(delta: float) -> void:

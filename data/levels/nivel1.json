@@ -6,24 +6,66 @@
       "at": 0,
       "gap": 0,
       "count": 1,
-      "type": "background1",
+      "type": "asteroid1",
       "scale": 2,
       "path": "top_down",
+      "speed": 80,
+      "origin_x": 0,
+      "origin_y": 0,
+      "target_x": 0,
+      "target_y": [
+        "max",
+        200
+      ],
+      "rotation": 1,
+      "rotation_speed": 20
+    },
+    {
+      "at": 0.5,
+      "kind": "map",
+      "map": "map2",
+      "speed": 50,
+      "loops": 3,
+      "direction": "bottom",
+      "origin_x": 0,
+      "origin_y": 0
+    },
+    {
+      "at": 1,
+      "gap": 0.5,
+      "count": 10,
+      "type": "enemy18",
+      "loops": 1,
+      "origin_x": -40,
+      "origin_y": 100,
+      "target_x": [
+        "max",
+        40
+      ],
+      "target_y": "mid"
+    },
+    {
+      "at": 1.5,
+      "gap": 0,
+      "count": 1,
+      "type": "background1",
+      "scale": 2,
+      "path": "vertical_to_target",
       "origin_x": -50,
       "origin_y": -1600,
       "target_x": 0,
-      "target_y": 9999999,
+      "target_y": 99999,
       "speed": 10
     },
     {
-      "at": 0,
+      "at": 2,
       "star_speed": 25,
       "scale": 1,
       "star_intensity": 0.5,
       "z": 2
     },
     {
-      "at": 1,
+      "at": 2.5,
       "kind": "map",
       "map": "map1",
       "speed": 100,

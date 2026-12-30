@@ -246,6 +246,34 @@ static func path_origin_to_target(ctx: Dictionary) -> Array[Vector3]:
 		positions.append(Vector3(p.x, p.y, NAN))
 	return positions
 
+static func path_z_path(ctx: Dictionary) -> Array[Vector3]:
+	var origin := Vector2(float(ctx.get("x", 0.0)), float(ctx.get("y", 0.0)))
+	var target := _path_target(ctx) if bool(ctx.get("has_target", false)) else origin
+	var dx := target.x - origin.x
+	var dy := target.y - origin.y
+	var adx := absf(dx)
+	var ady := absf(dy)
+	var speed := C.PATH_SAMPLE_PX
+	if adx < 0.001 and ady < 0.001:
+		return [Vector3(origin.x, origin.y, NAN), Vector3(target.x, target.y, NAN)]
+	var sx := 1.0 if dx >= 0.0 else -1.0
+	var seg := (adx + ady) / 2.0
+	var p0 := origin
+	var p1 := origin + Vector2(sx * seg, 0.0)
+	var p2 := p1 + Vector2(-sx * ady, dy)
+	var p3 := target
+	var positions: Array[Vector3] = [Vector3(p0.x, p0.y, NAN)]
+	if seg > 0.001:
+		_append_straight(positions, p0, Vector2(sx, 0.0), seg, NAN, speed)
+	if ady > 0.001:
+		_append_diagonal(positions, p1, p2, speed)
+	var last := Vector2(positions[positions.size() - 1].x, positions[positions.size() - 1].y)
+	var tail_len := last.distance_to(p3)
+	if tail_len > 0.001:
+		_append_straight(positions, last, (p3 - last).normalized(), tail_len, NAN, speed)
+	positions[positions.size() - 1] = Vector3(p3.x, p3.y, NAN)
+	return positions
+
 static func apply_movement_rotations(points: Array[Vector3], down_rotation: float = 0.0) -> Array[Vector3]:
 	var out: Array[Vector3] = []
 	var size := points.size()
@@ -772,6 +800,7 @@ static func path_registry() -> Dictionary:
 		"right_to_left_perpen": path_right_to_left_perpen,
 		"left_to_right_loop": path_left_to_right_loop,
 		"right_to_left_loop": path_right_to_left_loop,
+		"z_path": path_z_path,
 		"small_circle": path_small_circle,
 		"path_small_circle": path_small_circle,
 		"small_circle_counter": path_small_circle_counter,
