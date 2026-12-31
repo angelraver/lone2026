@@ -94,9 +94,36 @@ Para colocar varios enemigos fijos en formación se usan `targets` o `lines` jun
 
 **border_counter_diamond**. Recorre el diamante en sentido antihorario. Rutina de boss.
 
+## Cómo hacer un map continuo (scroll vertical infinito)
+
+Objetivo: una sola imagen (mapa) que baje de forma continua y se repita sin saltos, dando sensación de avance vertical sin fin (un “tubo”/ambiente cerrado). Se logra con las herramientas existentes (`direction:"move"` + reset por `loops`), sin código nuevo.
+
+**Cálculo (playfield 720x720, tile 40px):**
+- 1 pantalla = `720 / 40 = 18` filas (y 18 columnas = 720px de ancho).
+- Para que nunca haya hueco y el reset sea invisible: imagen de **2 pantallas = 36 filas** (`36 * 40 = 1440px`).
+- Las 36 filas = **el mismo bloque de 18 filas repetido 2 veces** (filas 1–18 idénticas a 19–36). El periodo (distancia de repetición) es 720px. El arte debe “tilear” verticalmente: la fila 18 conecta con la fila 1.
+
+**Wave (ej. `data/levels/nivelX.json`)**:
+```json
+{
+  "at": 0,
+  "kind": "map",
+  "map": "map2",
+  "direction": "move",
+  "speed": 50,
+  "loops": 0,
+  "origin_x": 0,
+  "origin_y": -720,
+  "target_x": 0,
+  "target_y": 0,
+  "z": 0
+}
+```
+
+**Por qué calza:** arranca en `origin_y = -720` con `h = 1440`, cubriendo `-720..720` (pantalla 0..720 llena). Baja hasta `target_y = 0` (recorrido = 720px = 1 periodo) siempre cubriendo pantalla; al llegar resetea a `origin_y = -720` y, como el bloque visible es idéntico, el salto es invisible. `loops: 0` repite infinito. `target_x == origin_x` (solo vertical). Regla: `target_y - origin_y` = 1 periodo (720px).
+
+Nota: un mapa de 1 sola pantalla (18 filas) con una sola wave deja hueco al bajar; la variante limpia es 36 filas (arriba). Los `top/right/bottom/left` legacy ya no aplican: solo `static|move`.
+
 ## Notas
 
 Los paths estacionarios como `quiet` permanecen en lugar en vez de expirar al completar el recorrido; `small_circle` fija `loops: 0` (loop indefinido) salvo que la wave especifique `loops` positivo. Los bosses usan `routine`/`routines` para encadenar paths en lugar de depender de `loops` de salida. La propiedad `rotation_mode: "movement"` en la definición del enemigo rota el sprite según la dirección del movimiento (`P.apply_movement_rotations`); actualmente solo la usa `snake_head`. Para disparos de enemigos existen paths separados (`shot_path_to_hero`, `shot_path_double_down`) definidos en `scripts/paths.gd`.
-
-promt
-en level_editor.html a los bloques de wave de tipo MAP agrega los campos target_x y target_y y recable como movemos el durante el game play para que tome esos valores como destino así que DIRECTION ahora solo tiene como valores "static" y "move", no más top, right, bottom y left. de manera tal que ahora el map si está en DIRECTION move tiene que moverse del punto origin al punto target. y cuando el target se alcanza el loop se cumple. si hay loop mayor que cero se repite el movimiento. 
