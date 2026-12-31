@@ -407,10 +407,7 @@ static func _expand_event_wave(wave: Dictionary) -> Array:
 	return events
 
 static func _normalize_map_direction(v) -> String:
-	var d := String(v).strip_edges().to_lower()
-	if d in ["static", "top", "right", "bottom", "left"]:
-		return d
-	return "static"
+	return "move" if String(v).strip_edges().to_lower() == "move" else "static"
 
 static func _expand_map_wave(wave: Dictionary) -> Array:
 	var map_name := String(wave.get("map", "")).strip_edges()
@@ -423,6 +420,8 @@ static func _expand_map_wave(wave: Dictionary) -> Array:
 	var loops := maxi(0, int(wave.get("loops", 1)))
 	var x := _resolve_x(_wave_or_def(wave, grid, "origin_x", null), "", size)
 	var y := _resolve_y(_wave_or_def(wave, grid, "origin_y", null), "", size)
+	var target_x := _resolve_x(_wave_or_def(wave, grid, "target_x", x), "", size)
+	var target_y := _resolve_y(_wave_or_def(wave, grid, "target_y", y), "", size)
 	return [{
 		"spawnAt": float(wave.get("at", 0.0)),
 		"kind": "map",
@@ -435,6 +434,8 @@ static func _expand_map_wave(wave: Dictionary) -> Array:
 		"loops": loops,
 		"z": int(wave.get("z", 0)),
 		"direction": _normalize_map_direction(wave.get("direction", "static")),
+		"target_x": target_x,
+		"target_y": target_y,
 		"spawned": false,
 	}]
 

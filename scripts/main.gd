@@ -168,6 +168,7 @@ func _load_assets() -> void:
 	# Cache enemy sprite frames/defs once
 	var defs := E.defs()
 	for t in defs.keys():
+
 		var d: Dictionary = defs[t]
 		var routines_val = d.get("routines", d.get("rutines", d.get("routine", [])))
 		enemy_tex_cache[t] = {
@@ -731,6 +732,8 @@ func _spawn_map(entry: Dictionary) -> void:
 		"y": pos.y,
 		"origin_x": pos.x,
 		"origin_y": pos.y,
+		"target_x": float(entry.get("target_x", pos.x)),
+		"target_y": float(entry.get("target_y", pos.y)),
 		"w": size.x,
 		"h": size.y,
 		"speed_px": maxf(0.0, float(entry.get("speed", map_data.get("speed_px", 80.0)))),
@@ -749,24 +752,20 @@ func _update_maps(delta: float) -> void:
 		if speed <= 0.0:
 			continue
 		var dist := speed * delta
-		var w := float(m.get("w", 0.0))
-		var h := float(m.get("h", 0.0))
+		var x := float(m.get("x", 0.0))
+		var y := float(m.get("y", 0.0))
+		var tx := float(m.get("target_x", x))
+		var ty := float(m.get("target_y", y))
+		var to_target := Vector2(tx - x, ty - y)
 		var done := false
-		match dir:
-			"top":
-				m.y -= dist
-				done = (m.y + h < 0.0)
-			"bottom":
-				m.y += dist
-				done = (m.y > C.PLAY_H)
-			"left":
-				m.x -= dist
-				done = (m.x + w < 0.0)
-			"right":
-				m.x += dist
-				done = (m.x > C.PLAY_W)
-			_:
-				continue
+		if to_target.length() <= dist:
+			m.x = tx
+			m.y = ty
+			done = true
+		else:
+			var step := to_target.normalized() * dist
+			m.x = x + step.x
+			m.y = y + step.y
 		var node: Sprite2D = m.node
 		node.position = Vector2(float(m.x), float(m.y))
 		if done:

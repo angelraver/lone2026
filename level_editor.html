@@ -417,7 +417,7 @@ const state = {
 };
 
 const KNOWN_WAVE_KEYS = new Set(["at", "gap", "count", "type", "loops", "powerup", "shot", "shoot_every", "shoot_once", "shot_type", "laser_duration", "laserduration", "laser_rotation_speed", "targets", "lines", "formation", "star_speed", "star_intensity", "rotation", "rotation_speed", "origin_x", "origin_y", "target_x", "target_y", "scale", "kind", "map", "speed", "speed_px", "direction", "z"]);
-const MAP_DIRECTIONS = ["static", "top", "right", "bottom", "left"];
+const MAP_DIRECTIONS = ["static", "move"];
 const SHOT_PATHS = ["", "shot_path_to_hero", "shot_path_double_down", "shot_path_triple_down", "shot_path_septuple_down", "shot_path_octuple_radial", "shot_path_quindecuple_radial", "laser_down", "laser_top", "laser_right", "laser_left", "laser_spin_cw"];
 const AMBIENT_CONTROL_ITEMS = [
   { key: "star_speed", label: "Background Star", defaultSpeed: 1, defaultIntensity: 0.1, kind: "control" }
@@ -1151,12 +1151,18 @@ function renderMapWave(wave, index) {
   addMiniNumber(head, "SPEED", wave.speed ?? def.speed_px ?? 0, 1, (value) => { wave.speed = value; }, false, true);
   const loopsInput = addMiniNumber(head, "LOOPS", wave.loops ?? 1, 1, (value) => { wave.loops = value; }, false, true);
   loopsInput.title = "Number of full displacement routines (0 = repeat forever)";
-  addMiniSelect(head, "DIRECTION", MAP_DIRECTIONS.map((value) => ({ value, label: value })), wave.direction ?? "bottom", (value) => {
+  const loopsRow = loopsInput.closest(".mini");
+  const dirValue = String(wave.direction || "static") === "move" ? "move" : "static";
+  if (dirValue !== String(wave.direction || "static")) wave.direction = dirValue;
+  addMiniSelect(head, "DIRECTION", MAP_DIRECTIONS.map((value) => ({ value, label: value })), dirValue, (value) => {
     wave.direction = value;
-    renderWaves();
+    if (loopsRow) loopsRow.style.display = value === "static" ? "none" : "";
   }, true);
+  if (loopsRow) loopsRow.style.display = dirValue === "static" ? "none" : "";
   addMiniProp(head, "ORIGIN X", wave.origin_x, wave, "origin_x");
   addMiniProp(head, "ORIGIN Y", wave.origin_y, wave, "origin_y");
+  addMiniProp(head, "TARGET X", wave.target_x, wave, "target_x");
+  addMiniProp(head, "TARGET Y", wave.target_y, wave, "target_y");
 
   const del = document.createElement("button");
   del.className = "delete";
@@ -1581,7 +1587,7 @@ function addWave(type, insertIndex, dropSlot) {
       map: mapKey,
       speed: Number(def.speed_px ?? 0),
       loops: 1,
-      direction: "bottom",
+      direction: "static",
       origin_x: 0,
       origin_y: -dims.h,
     };

@@ -1,4 +1,4 @@
-﻿{
+{
   "time": 180,
   "music": "Arcade Hazard1",
   "waves": [
@@ -6,12 +6,14 @@
       "at": 0,
       "kind": "map",
       "map": "map2",
-      "speed": 50,
+      "speed": 65,
       "loops": 999,
-      "direction": "bottom",
+      "direction": "move",
       "origin_x": 0,
       "origin_y": -500,
-      "z": 1
+      "z": 1,
+      "target_x": 0,
+      "target_y": 500
     },
     {
       "at": 0,
@@ -48,15 +50,17 @@
       "z": 3
     },
     {
-      "at": 5,
+      "at": 3,
       "kind": "map",
       "map": "map1",
-      "speed": 100,
-      "loops": 1,
-      "direction": "bottom",
+      "speed": 50,
+      "loops": 0,
+      "direction": "move",
       "origin_x": 0,
-      "origin_y": -520,
-      "z": 6
+      "origin_y": -1000,
+      "z": 1,
+      "target_x": 0,
+      "target_y": 1500
     },
     {
       "at": 5,
@@ -90,6 +94,19 @@
       "shoot_every": 2,
       "shoot_once": true,
       "scale": 1
+    },
+    {
+      "at": 5,
+      "kind": "map",
+      "map": "map2",
+      "speed": 65,
+      "loops": 999,
+      "direction": "move",
+      "origin_x": 0,
+      "origin_y": 0,
+      "z": 1,
+      "target_y": 500,
+      "target_x": 0
     },
     {
       "at": 10,
@@ -541,17 +558,6 @@
       "origin_y": 40,
       "shot": "laser_down",
       "shoot_every": 1
-    },
-    {
-      "at": 1000,
-      "kind": "map",
-      "map": "map2",
-      "speed": 50,
-      "loops": 999,
-      "direction": "bottom",
-      "origin_x": 0,
-      "origin_y": 0,
-      "z": 1
     }
   ]
 }
